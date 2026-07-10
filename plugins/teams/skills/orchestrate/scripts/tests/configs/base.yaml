@@ -1,0 +1,30 @@
+team:
+  roles:
+    cd:
+      name: "coder"
+      model: sonnet
+      agent_type: "orchestrate-coder"
+      conventions:
+        - step-tracking
+        - implement-with-notes
+      skills: []
+    r:
+      name: "reviewer"
+      model: opus
+      agent_type: "orchestrate-reviewer"
+      conventions:
+        - step-tracking
+      skills: []
+  process:
+    max_review_cycles: 3
+    fix_cycle: full
+
+ticket_system:
+  provider: beads
+  fallback: beans
+
+settings:
+  bash_timeout: 300000
+
+token_budget:
+  pipeline_hint: auto

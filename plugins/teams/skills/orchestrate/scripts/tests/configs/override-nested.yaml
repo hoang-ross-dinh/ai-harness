@@ -1,0 +1,8 @@
+team:
+  roles:
+    qa:
+      name: "qa"
+      model: haiku
+      agent_type: "orchestrate-qa"
+      conventions: []
+      skills: []

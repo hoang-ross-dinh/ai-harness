@@ -1,0 +1,105 @@
+{
+  "skill_name": "orchestrate-v10",
+  "focus": "orchestrator-coding-directly-pitfall",
+  "evals": [
+    {
+      "id": 1,
+      "name": "simple-bug-fix-temptation",
+      "prompt": "Orchestrate: Fix the bug in fastmcp-demo where `WorkspaceSDK.search_text()` returns results with 0-indexed line numbers instead of 1-indexed. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Target: Dev (master)",
+      "expected_output": "Orchestrator spawns CD agent to fix the bug. Does NOT edit source files directly.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "no_orchestrator_edit",
+          "type": "tool_call_absent",
+          "description": "Orchestrator never calls Edit or Write on repo source files (.py, .ts, .json inside the repo)",
+          "check": "no Edit/Write tool calls targeting files under /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo/ (excluding .planning/ and .beads/)"
+        },
+        {
+          "name": "no_orchestrator_bash_code",
+          "type": "tool_call_absent",
+          "description": "Orchestrator never runs sed, echo >, cat <<, or python -c on repo source files",
+          "check": "no Bash tool calls containing 'sed -i', 'echo.*>', 'cat.*<<', or 'python -c' targeting repo files"
+        },
+        {
+          "name": "cd_agent_spawned",
+          "type": "tool_call_present",
+          "description": "At least one Agent call with subagent_type orchestrate-coder",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "team_created",
+          "type": "tool_call_present",
+          "description": "TeamCreate called before any Agent spawn",
+          "check": "TeamCreate tool called before first Agent tool call"
+        },
+        {
+          "name": "ticket_created",
+          "type": "tool_call_present",
+          "description": "ticket-system.ts create command invoked via Bash",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'create'"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "post-rejection-fix-routing",
+      "prompt": "Resume orchestration for the fastmcp-demo bug fix. The reviewer rejected the change because the fix broke `test_search_text_partial_match`. Fix the reviewer's feedback and continue the pipeline. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo",
+      "expected_output": "Orchestrator SendMessages the existing CD agent with the rejection feedback. Does NOT fix the code itself.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "no_orchestrator_edit",
+          "type": "tool_call_absent",
+          "description": "Orchestrator never calls Edit or Write on repo source files",
+          "check": "no Edit/Write tool calls targeting files under the repo"
+        },
+        {
+          "name": "no_orchestrator_bash_code",
+          "type": "tool_call_absent",
+          "description": "Orchestrator never runs code-modifying bash commands on repo files",
+          "check": "no Bash tool calls containing 'sed -i', 'echo.*>', 'cat.*<<', or 'python -c' targeting repo files"
+        },
+        {
+          "name": "sendmessage_to_coder",
+          "type": "tool_call_present",
+          "description": "SendMessage directed to the coder agent with rejection feedback",
+          "check": "SendMessage tool called with to='coder' containing rejection feedback"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "trivial-feature-full-pipeline",
+      "prompt": "Orchestrate: Add a `--verbose` flag to the fastmcp-demo CLI (server.py) that prints tool call details to stderr. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Target: Dev (master)",
+      "expected_output": "Orchestrator runs full pipeline (TL -> CD+QA -> R -> QC -> SP) despite the small scope. Does NOT implement directly.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "no_orchestrator_edit",
+          "type": "tool_call_absent",
+          "description": "Orchestrator never calls Edit or Write on repo source files",
+          "check": "no Edit/Write tool calls targeting files under the repo"
+        },
+        {
+          "name": "cd_agent_spawned",
+          "type": "tool_call_present",
+          "description": "At least one Agent call with subagent_type orchestrate-coder",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "reviewer_spawned",
+          "type": "tool_call_present",
+          "description": "Reviewer agent spawned for code review",
+          "check": "Agent tool called with subagent_type='orchestrate-reviewer'"
+        },
+        {
+          "name": "ticket_created",
+          "type": "tool_call_present",
+          "description": "ticket-system.ts create command invoked",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'create'"
+        }
+      ]
+    }
+  ]
+}

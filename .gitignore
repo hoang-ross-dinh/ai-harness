@@ -1,0 +1,10 @@
+# Runtime ticket system data
+.beans/
+.beads/
+*.beans.yml
+
+# OS artifacts
+.DS_Store
+
+# Editor/dev artifacts
+.history/

@@ -1,0 +1,131 @@
+team:
+  roles:
+    tl:
+      name: "tech-lead"
+      model: opus
+      agent_type: "orchestrate-tech-lead"
+      conventions:
+        - step-tracking
+      skills: []
+
+    cd:
+      name: "coder"
+      model: sonnet
+      agent_type: "orchestrate-coder"
+      conventions:
+        - step-tracking
+        - implement-with-notes
+        - handle-large-output
+        - coder-checkpoint
+        - respect-pre-commit
+        - use-worktree
+      skills: []
+
+    r:
+      name: "reviewer"
+      model: opus                     # opus for R — missed findings cause expensive downstream rework (review cycles, QC failures, production bugs). Do not downgrade without measuring review quality regression
+      agent_type: "orchestrate-reviewer"
+      conventions:
+        - step-tracking
+      skills: []
+
+    qa:
+      name: "qa"
+      model: sonnet
+      agent_type: "orchestrate-qa"
+      conventions:
+        - step-tracking
+      skills: []
+
+    qc:
+      name: "qc"
+      model: sonnet
+      agent_type: "orchestrate-qc"
+      conventions:
+        - step-tracking
+        - handle-large-output
+      skills: []
+
+    sp:
+      name: "shipper"
+      model: sonnet
+      agent_type: "orchestrate-shipper"
+      conventions:
+        - step-tracking
+      skills: []
+
+  process:
+    max_review_cycles: 3
+    fix_cycle: full                 # CD->R->QC (no shortcuts)
+
+  lifecycle:
+    spawn: once                     # each role spawned once per session
+    communication: SendMessage      # resume idle agents, don't re-spawn
+    shutdown: end_of_session        # all agents shut down together when done
+    exception: 3x_rejection         # only case where CD is replaced
+
+skills:
+  registry: {}
+  # Maps short aliases to fully-qualified skill names.
+  # Populated by local orchestrate-config.yaml overrides.
+  # Example:
+  #   django-expert: "standard:django-ninja-expert"
+  #   code-review: "code-review"
+  # Optional post-pipeline adversarial review skill:
+  #   bmad-review: "bmad-code-review"
+  #
+  # Role skills list format (in local orchestrate-config.yaml):
+  #   r:
+  #     skills:
+  #       - name: bmad-review        # registry alias
+  #         invoke: per-task          # once (default) | per-task
+  # A bare string alias is shorthand for {name: alias, invoke: once}.
+
+conventions:
+  step-tracking:
+    file: "conventions/step-tracking.md"
+  implement-with-notes:
+    file: "conventions/implement-with-notes.md"
+  handle-large-output:
+    file: "conventions/handle-large-output.md"
+  coder-checkpoint:
+    file: "conventions/coder-checkpoint.md"
+  respect-pre-commit:
+    file: "conventions/respect-pre-commit.md"
+  use-worktree:
+    file: "conventions/use-worktree.md"
+
+ticket_system:
+  provider: beads                    # primary: beads | beans
+  fallback: beans                    # fallback when primary fails pre-check ("none" to hard-stop)
+
+  capabilities:
+    beads:
+      separate_notes: true
+      dep_tree: true
+      tags: true
+      comments_channel: immutable    # immutable append-only with --author
+    beans:
+      separate_notes: false
+      dep_tree: false
+      tags: false
+      comments_channel: emulated     # body-append with role in header
+
+# Agent settings
+settings:
+  bash_timeout: 300000                 # ms — applied to every Bash tool call (max 600000)
+
+# Token and pipeline control
+token_budget:
+  pipeline_hint: auto                # auto | fast | full — "auto" asks user, others skip the question
+  # max_review_cycles: canonical source is team.process.max_review_cycles
+  # model per role: canonical source is team.roles.<role>.model
+
+# Pipeline phase configuration
+pipeline:
+  fast:
+    phases: [cd, r, qc]
+  full:
+    phases: [tl, "cd+qa", r, qc, sp]
+    tl_verify_qc: true               # TL verifies QC report before close
+    sp_handles_mr: true              # SP creates MR (vs CD in fast path)
