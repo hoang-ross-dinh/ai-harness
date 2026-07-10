@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node --experimental-strip-types
-// journal.ts — Formats comments --json output into Teams Journal plain text
-// Usage: $TICKET_CLI comments <id> --json | ./journal.ts
+// team-journal.ts — Formats comments --json output into Teams Journal plain text
+// Usage: $TICKET_CLI comments <id> --json | ./team-journal.ts
 
 const chunks: string[] = [];
 
@@ -9,7 +9,7 @@ process.stdin.on('data', (chunk: string) => chunks.push(chunk));
 process.stdin.on('end', () => {
   const input = chunks.join('');
   if (!input.trim()) {
-    console.error('No input. Usage: $TICKET_CLI comments <id> --json | ./journal.ts');
+    console.error('No input. Usage: $TICKET_CLI comments <id> --json | ./team-journal.ts');
     process.exit(1);
   }
 

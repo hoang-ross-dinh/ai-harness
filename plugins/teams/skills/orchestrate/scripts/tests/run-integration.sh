@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Integration tests for ticket-system.ts, journal.ts, and merge-config.ts
+# Integration tests for ticket-system.ts, team-journal.ts, and merge-config.ts
 # Runs against real beads and backlog backends in a temp directory.
 #
 # Usage: ./run-integration.sh
@@ -12,7 +12,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TICKET_SCRIPT="$SKILLS_DIR/scripts/ticket-system.ts"
-JOURNAL_SCRIPT="$SKILLS_DIR/scripts/journal.ts"
+JOURNAL_SCRIPT="$SKILLS_DIR/scripts/team-journal.ts"
 MERGE_SCRIPT="$SKILLS_DIR/scripts/merge-config.ts"
 CONFIG_DIR="$SCRIPT_DIR/configs"
 
@@ -572,7 +572,7 @@ test_beads_comments() {
 test_journal_formatting() {
   section "Journal: Format Comments"
 
-  # Feed sample JSON to journal.ts
+  # Feed sample JSON to team-journal.ts
   local sample_json='[{"author":"coder","text":"SUMMARY: Implemented feature","created_at":"2026-07-10T04:35:00.000Z"},{"author":"reviewer","text":"VERDICT: APPROVED","created_at":"2026-07-10T05:00:00.000Z"}]'
   LAST_OUTPUT=$(echo "$sample_json" | "$JOURNAL_SCRIPT" 2>&1) && LAST_RC=0 || LAST_RC=$?
   assert_exit_code "$LAST_RC" "0" "journal exits 0"

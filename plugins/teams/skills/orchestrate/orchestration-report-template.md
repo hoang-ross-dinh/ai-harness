@@ -13,7 +13,7 @@ displays it to the user, then offers to sync it to Jira.
 
 **Provider-aware data sourcing:**
 - Both providers (beads, backlog) have structured, author-attributed comments — use `$TICKET_CLI comments <id> --json` for normalized extraction
-- For Teams Journal formatting: pipe through `{baseDir}/scripts/journal.ts`
+- For Teams Journal formatting: pipe through `{baseDir}/scripts/team-journal.ts`
 
 ## Template
 
@@ -163,7 +163,7 @@ If the user accepts:
 
 1. Generate the journal:
    ```bash
-   $TICKET_CLI comments <id> --json | {baseDir}/scripts/journal.ts
+   $TICKET_CLI comments <id> --json | {baseDir}/scripts/team-journal.ts
    ```
    This outputs the formatted journal with comments sorted chronologically, timestamps converted to local timezone.
 

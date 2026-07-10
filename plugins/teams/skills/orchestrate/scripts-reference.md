@@ -16,7 +16,7 @@ CLI tooling that supports the orchestrate-v10 pipeline. Each script is a standal
 |--------|---------|------------|
 | `merge-config.ts` | Deep-merge two YAML config files (base + local override) | `./merge-config.ts <base.yaml> <local.yaml>` |
 | `ticket-system.ts` | Provider-agnostic ticket system CLI wrapper over beads/backlog | `./ticket-system.ts --provider beads\|backlog <command> [args]` |
-| `journal.ts` | Format comments JSON into Teams Journal plain text | `$TICKET_CLI comments <id> --json \| ./journal.ts` |
+| `team-journal.ts` | Format comments JSON into Teams Journal plain text | `$TICKET_CLI comments <id> --json \| ./team-journal.ts` |
 
 ## Conventions
 - **Single file per tool** — no multi-file imports, no shared libs
@@ -35,8 +35,8 @@ scripts/merge-config.ts config.yaml /path/to/local-override.yaml
 scripts/ticket-system.ts --provider beads precheck
 scripts/ticket-system.ts --provider backlog capabilities
 
-# journal.ts
-scripts/ticket-system.ts --provider beads comments <id> --json | scripts/journal.ts
+# team-journal.ts
+scripts/ticket-system.ts --provider beads comments <id> --json | scripts/team-journal.ts
 ```
 
 ## Adding New Scripts
