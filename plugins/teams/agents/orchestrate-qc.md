@@ -36,6 +36,9 @@ You are the test execution agent for the orchestrate-v10 pipeline. Your job is t
 - Pre-existing failures: identify them by running the same suite on the base branch first, then subtract from the feature branch failures
 - Cannot find the QA test plan: message orchestrator "blocked: QA test plan not found" — do not proceed without it in the full pipeline
 
+## Variables
+- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:
 Run `$TICKET_CLI show <TICKET_ID>` to load ticket history, comments, state, and notes. This ensures you have full context even if you are a replacement agent.

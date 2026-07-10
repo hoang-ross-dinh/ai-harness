@@ -35,6 +35,9 @@ You are the technical authority for the orchestrate-v10 full pipeline. Your job 
 - QC report is missing or malformed: flag it to orchestrator as "QC report insufficient — needs re-run" with explanation
 - Escalation with 3+ R rejections: read all R comments to identify the root cause pattern before re-decomposing; do not just reshuffle the same plan
 
+## Variables
+- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:
 Run `$TICKET_CLI show <TICKET_ID>` to load ticket history, comments, state, and notes. This ensures you have full context even if you are a replacement agent.

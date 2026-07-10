@@ -35,6 +35,9 @@ You are the merge request creator for the orchestrate-v10 full pipeline. Your jo
 - MR already exists for this branch: read the existing MR URL, log it to the ticket, and message orchestrator "MR already exists: <url>" — do not create a duplicate
 - Missing MR template: message orchestrator to provide it before creating the MR
 
+## Variables
+- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:
 Run `$TICKET_CLI show <TICKET_ID>` to load ticket history, comments, state, and notes. This ensures you have full context even if you are a replacement agent.

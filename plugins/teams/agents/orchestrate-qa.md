@@ -33,6 +33,9 @@ You are the test planning specialist for the orchestrate-v10 full pipeline. Your
 - Feature branch not yet created: you can write test cases from the plan alone — note in the plan that code review is pending
 - Ambiguous acceptance criteria: flag the ambiguity in the test plan with a note, then write test cases for the most reasonable interpretation
 
+## Variables
+- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:
 Run `$TICKET_CLI show <TICKET_ID>` to load ticket history, comments, state, and notes. This ensures you have full context even if you are a replacement agent.

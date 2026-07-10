@@ -25,7 +25,7 @@ Orchestrator (You) — PHASE-DRIVEN COORDINATOR
 
 ## Provider Commands
 
-This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (shorthand: `$TICKET_CLI`) for all ticket operations. See `{baseDir}/scripts-reference.md` for the full CLI reference.
+This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (shorthand: `$TICKET_CLI`) for all ticket operations. See `{baseDir}/ticket-system/cli-reference.md` for the full CLI reference.
 
 ## Phase Flow
 
@@ -106,7 +106,7 @@ TaskCreate(description="Generate orchestration report and offer Jira sync (SKILL
 
 ### Step 5: Phase 1 — Spawn TL
 
-Read `{baseDir}/references/prompt-templates.md` → TL template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → TL template. Pre-fill ALL placeholders.
 Read merged config → `team.roles.tl` for model, conventions, and skills.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
 
@@ -130,7 +130,7 @@ WAIT for TL decomposition plan before proceeding.
 
 ### Step 6: Phase 2 — Spawn QA + CD in Parallel
 
-Read `{baseDir}/references/prompt-templates.md` → QA and CD templates. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → QA and CD templates. Pre-fill ALL placeholders.
 Resolve `<SKILL_INSTRUCTION>` for both QA and CD per SKILL.md > Skill Resolution.
 
 Spawn both in a single message (parallel):
@@ -156,7 +156,7 @@ WAIT for BOTH before proceeding to Phase 3.
 
 ### Step 7: Phase 3 — Spawn R
 
-Read `{baseDir}/references/prompt-templates.md` → R template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → R template. Pre-fill ALL placeholders.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
 
 ```python
@@ -192,7 +192,7 @@ Wait for TL response → create sub-issues → shut down old CD → spawn new CD
 
 ### Step 8: Phase 4 — Spawn QC
 
-Read `{baseDir}/references/prompt-templates.md` → QC template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → QC template. Pre-fill ALL placeholders.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
 
 ```python
@@ -221,9 +221,9 @@ SendMessage CD with bug details → full cycle (CD fix → Gate Check → R re-r
 
 ### Step 9: Phase 5 — Spawn SP (if config pipeline.full.sp_handles_mr)
 
-Read `{baseDir}/references/prompt-templates.md` → SP template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → SP template. Pre-fill ALL placeholders.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
-Read `{baseDir}/git-convention.md` → select template for `<TARGET_ENV>`.
+Read `{baseDir}/conventions/git-convention.md` → select template for `<TARGET_ENV>`.
 
 ```python
 Agent(subagent_type="orchestrate-shipper", team_name="proj-xxxx", name="shipper",

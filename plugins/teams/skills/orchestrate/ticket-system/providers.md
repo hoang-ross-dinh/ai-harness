@@ -1,7 +1,7 @@
 # Ticket System Provider Reference
 
 > On-demand reference for provider-specific operational context.
-> For CLI commands, see `scripts-reference.md`. For direct CLI debugging, see `guide-beads.md` / `guide-backlog.md`.
+> For CLI commands, see `cli-reference.md`. For direct CLI debugging, see `guide-beads.md` / `guide-backlog.md`.
 
 ## Provider: Beads
 

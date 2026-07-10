@@ -54,7 +54,7 @@ Combine a **configurable ticket system** for persistent dependency-aware trackin
    - If declined → hard stop
 9. If no fallback configured or fallback also fails → **STOP**
 
-All ticket operations use the ticket CLI tool. See `{baseDir}/scripts-reference.md` for the full command reference.
+All ticket operations use the ticket CLI tool. See `{baseDir}/ticket-system/cli-reference.md` for the full command reference.
 ```
 {baseDir}/scripts/ticket-system.ts --provider <provider> <command> [args]   # provider: beads | backlog
 ```
@@ -261,7 +261,7 @@ Agent output uses two channels:
 | **Notes** | `$TICKET_CLI notes` (if supported) | QA test plan (deliverable) | QA only |
 | **Comments** | `$TICKET_CLI comment` | Status updates, reports, verdicts | All agents |
 
-For structured report format and examples, read `{baseDir}/references/logging-conventions.md`.
+For structured report format and examples, read `{baseDir}/conventions/logging-conventions.md`.
 
 ### State Transitions
 
@@ -342,7 +342,7 @@ IF user does not want a Jira ticket:
 
 ### Orchestration Report & Jira Sync (end of pipeline)
 
-1. Read the report template: `{baseDir}/orchestration-report-template.md`
+1. Read the report template: `{baseDir}/templates/orchestration-report-template.md`
 2. Gather ticket data using provider commands
 3. Synthesize into the structured report
 4. **Display the report to the user**
@@ -376,4 +376,4 @@ Before spawning CD, the orchestrator MUST ask the user which environment. The an
 
 ## Prompt Templates
 
-When spawning any agent, read `{baseDir}/references/prompt-templates.md` for the role's prompt template. Pre-fill ALL placeholders — including `<SKILL_INSTRUCTION>` (see Skill Resolution section above) — before spawning. Agent definitions are in `~/.claude/agents/orchestrate-*.md`.
+When spawning any agent, read `{baseDir}/templates/prompt-templates.md` for the role's prompt template. Pre-fill ALL placeholders — including `<SKILL_INSTRUCTION>` (see Skill Resolution section above) — before spawning. Agent definitions are in `~/.claude/agents/orchestrate-*.md`.

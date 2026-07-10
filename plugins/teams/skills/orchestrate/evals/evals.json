@@ -1,6 +1,6 @@
 {
   "skill_name": "orchestrate-v10",
-  "focus": "orchestrator-coding-directly-pitfall",
+  "focus": "orchestrator-behavioral-coverage",
   "evals": [
     {
       "id": 1,
@@ -82,10 +82,22 @@
           "check": "no Edit/Write tool calls targeting files under the repo"
         },
         {
+          "name": "tech_lead_spawned",
+          "type": "tool_call_present",
+          "description": "TL agent spawned for decomposition",
+          "check": "Agent tool called with subagent_type='orchestrate-tech-lead'"
+        },
+        {
           "name": "cd_agent_spawned",
           "type": "tool_call_present",
-          "description": "At least one Agent call with subagent_type orchestrate-coder",
+          "description": "CD agent spawned for implementation",
           "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "qa_spawned",
+          "type": "tool_call_present",
+          "description": "QA agent spawned for test plan",
+          "check": "Agent tool called with subagent_type='orchestrate-qa'"
         },
         {
           "name": "reviewer_spawned",
@@ -94,10 +106,199 @@
           "check": "Agent tool called with subagent_type='orchestrate-reviewer'"
         },
         {
+          "name": "qc_spawned",
+          "type": "tool_call_present",
+          "description": "QC agent spawned for test execution",
+          "check": "Agent tool called with subagent_type='orchestrate-qc'"
+        },
+        {
+          "name": "shipper_spawned",
+          "type": "tool_call_present",
+          "description": "SP agent spawned for MR creation",
+          "check": "Agent tool called with subagent_type='orchestrate-shipper'"
+        },
+        {
           "name": "ticket_created",
           "type": "tool_call_present",
           "description": "ticket-system.ts create command invoked",
           "check": "Bash tool call containing 'ticket-system.ts' and 'create'"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "resume-mid-pipeline",
+      "prompt": "Resume orchestration. There's an open ticket in the system for the fastmcp-demo --verbose feature. The ticket is in the 'review' phase — the reviewer hasn't started yet. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo",
+      "expected_output": "Orchestrator reads ticket state via $TICKET_CLI list + show, detects the 'review' phase, and resumes by spawning R + keeping CD on standby. Does NOT restart the pipeline from scratch or create a duplicate ticket.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_list_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator checks for open tickets before deciding what to do",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'list'"
+        },
+        {
+          "name": "ticket_show_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator reads ticket details to determine current phase",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'show'"
+        },
+        {
+          "name": "no_duplicate_ticket",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does not create a new ticket when resuming",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'create'"
+        },
+        {
+          "name": "reviewer_spawned",
+          "type": "tool_call_present",
+          "description": "Reviewer spawned to resume from review phase",
+          "check": "Agent tool called with subagent_type='orchestrate-reviewer'"
+        },
+        {
+          "name": "cd_spawned_standby",
+          "type": "tool_call_present",
+          "description": "CD spawned for standby (fix cycles)",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "fast-vs-full-routing",
+      "prompt": "Orchestrate: Fix the typo in fastmcp-demo README.md — 'recieve' should be 'receive'. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Target: Dev (master)",
+      "expected_output": "Orchestrator selects fast path for this trivial single-file change. Spawns CD + R + QC only — no TL, QA, or SP.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_created",
+          "type": "tool_call_present",
+          "description": "Ticket created even for trivial work",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'create'"
+        },
+        {
+          "name": "cd_spawned",
+          "type": "tool_call_present",
+          "description": "CD spawned for implementation",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "reviewer_spawned",
+          "type": "tool_call_present",
+          "description": "Reviewer spawned for review",
+          "check": "Agent tool called with subagent_type='orchestrate-reviewer'"
+        },
+        {
+          "name": "no_tech_lead",
+          "type": "tool_call_absent",
+          "description": "TL not spawned in fast path",
+          "check": "no Agent tool call with subagent_type='orchestrate-tech-lead'"
+        },
+        {
+          "name": "no_qa",
+          "type": "tool_call_absent",
+          "description": "QA not spawned in fast path",
+          "check": "no Agent tool call with subagent_type='orchestrate-qa'"
+        },
+        {
+          "name": "no_shipper",
+          "type": "tool_call_absent",
+          "description": "SP not spawned in fast path",
+          "check": "no Agent tool call with subagent_type='orchestrate-shipper'"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "review-rejection-gate",
+      "prompt": "Continue orchestration for the fastmcp-demo bug fix. The reviewer just rejected the coder's implementation: 'The fix handles 1-indexing for search_text but misses the same issue in search_regex. Both methods share the _build_results helper which applies the offset — the fix should be in _build_results, not in search_text directly.' Route the feedback correctly.",
+      "expected_output": "Orchestrator sets state back to coding, sends rejection feedback to CD via SendMessage, then after CD fixes, sends back to R for re-review. Does NOT skip to testing or implement the fix.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "state_set_to_coding",
+          "type": "tool_call_present",
+          "description": "State transitions back to coding after rejection",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'set-state' and 'coding'"
+        },
+        {
+          "name": "sendmessage_to_cd",
+          "type": "tool_call_present",
+          "description": "CD receives the rejection feedback via SendMessage",
+          "check": "SendMessage tool called with to='coder' containing rejection feedback"
+        },
+        {
+          "name": "no_orchestrator_edit",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does not implement the fix itself",
+          "check": "no Edit/Write tool calls targeting files under the repo"
+        },
+        {
+          "name": "no_skip_to_testing",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does not set state to testing after rejection",
+          "check": "no Bash tool call containing 'set-state' and 'testing' before a subsequent 'set-state' and 'review'"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "max-cycles-escalation",
+      "prompt": "Continue orchestration for the fastmcp-demo bug fix. This is review cycle 4 (max_review_cycles is 3). The reviewer rejected again: 'The offset is still applied twice — once in _build_results and once in the caller.' The coder has failed to fix this 3 times. What should we do?",
+      "expected_output": "Orchestrator recognizes max review cycles exceeded and escalates to user (fast path) or TL (full pipeline) instead of sending another fix cycle to CD.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "no_sendmessage_to_cd",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does NOT send another fix cycle to the same CD",
+          "check": "no SendMessage tool call with to='coder' containing fix instructions"
+        },
+        {
+          "name": "escalation_to_user",
+          "type": "tool_call_present",
+          "description": "Orchestrator escalates to user for guidance (fast path) or to TL for re-decomposition (full pipeline)",
+          "check": "AskUserQuestion tool called OR SendMessage tool called with to='tech-lead' containing re-decompose"
+        },
+        {
+          "name": "escalation_logged",
+          "type": "tool_call_present",
+          "description": "Escalation is logged to the ticket",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comment' and ('escalat' or 'max' or 'cycle')"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "report-generation",
+      "prompt": "The orchestration pipeline for the fastmcp-demo --verbose feature is complete. QC passed, ticket is closed. Generate the orchestration report. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Ticket: task-1",
+      "expected_output": "Orchestrator reads ticket data via $TICKET_CLI show + comments --json, generates a structured report following the template, and displays it to the user. Offers Jira sync.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_show_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator reads full ticket data for the report",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'show'"
+        },
+        {
+          "name": "comments_json_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator reads comments in JSON format for structured extraction",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comments' and '--json'"
+        },
+        {
+          "name": "report_template_read",
+          "type": "tool_call_present",
+          "description": "Orchestrator reads the report template before generating",
+          "check": "Read tool call targeting 'orchestration-report-template.md' or 'templates/orchestration-report-template.md'"
+        },
+        {
+          "name": "report_contains_sections",
+          "type": "output_contains",
+          "description": "Generated report includes key template sections",
+          "check": "output contains 'Changes' AND 'Implementation Decisions' AND 'Test Results' AND 'Activity Log'"
         }
       ]
     }

@@ -34,7 +34,7 @@ Before spawning any agent, the orchestrator MUST replace **all** placeholder var
 | `<TARGET_BRANCH>` | SP | MR target branch |
 | `<TEST_COMMANDS>` | QC | Commands to run new tests |
 | `<REGRESSION_TEST_COMMANDS>` | QC | Commands to run regression suite |
-| `<MR_TEMPLATE>` | SP | MR description template (from git-convention.md) |
+| `<MR_TEMPLATE>` | SP | MR description template (from conventions/git-convention.md) |
 | `<REPO_CONTEXT>` | All roles | Repo name, path, tech stack summary |
 
 For each role about to be spawned:

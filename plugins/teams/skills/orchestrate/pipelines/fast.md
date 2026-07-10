@@ -15,7 +15,7 @@ Orchestrator (You) — coordinates CD/R/QC, handles branch + MR
 
 ## Provider Commands
 
-This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (shorthand: `$TICKET_CLI`) for all ticket operations. See `{baseDir}/scripts-reference.md` for the full CLI reference.
+This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (shorthand: `$TICKET_CLI`) for all ticket operations. See `{baseDir}/ticket-system/cli-reference.md` for the full CLI reference.
 
 ## Phase Flow
 
@@ -73,7 +73,7 @@ TaskCreate(description="Generate orchestration report and offer Jira sync (SKILL
 
 ### Step 6: Spawn CD
 
-Read `{baseDir}/references/prompt-templates.md` → CD template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → CD template. Pre-fill ALL placeholders.
 Read merged config → `team.roles.cd` for model, conventions, and skills.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
 
@@ -105,7 +105,7 @@ If all pass → proceed to Step 8.
 
 ### Step 8: Spawn R
 
-Read `{baseDir}/references/prompt-templates.md` → R template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → R template. Pre-fill ALL placeholders.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
 
 ```python
@@ -149,7 +149,7 @@ Repeat until approved or cycle > max_review_cycles.
 
 ### Step 10: Spawn QC
 
-Read `{baseDir}/references/prompt-templates.md` → QC template. Pre-fill ALL placeholders.
+Read `{baseDir}/templates/prompt-templates.md` → QC template. Pre-fill ALL placeholders.
 Resolve `<SKILL_INSTRUCTION>` per SKILL.md > Skill Resolution.
 
 ```python
@@ -182,7 +182,7 @@ SendMessage CD with bug details → full cycle (CD fix → Gate Check → R re-r
 
 ### Step 12: Create MR
 
-Before sending, read `{baseDir}/git-convention.md`, select the correct template for `<TARGET_ENV>`, and include it in the message.
+Before sending, read `{baseDir}/conventions/git-convention.md`, select the correct template for `<TARGET_ENV>`, and include it in the message.
 
 ```
 SendMessage(to="coder", message="QC passed. Create a GitLab MR:
