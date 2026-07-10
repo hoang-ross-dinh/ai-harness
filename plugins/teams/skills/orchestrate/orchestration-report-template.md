@@ -12,9 +12,8 @@ displays it to the user, then offers to sync it to Jira.
 5. Then offer: "Sync this report to Jira ticket PROJ-xxxx?"
 
 **Provider-aware data sourcing:**
-- Providers with `commentsChannel: immutable` (e.g., beads, backlog) have structured, author-attributed comments — use `$TICKET_CLI comments <id> --json` for normalized extraction
-- Providers with `commentsChannel: emulated` (e.g., beans — deprecated) store activity in the ticket body — parse `## [role] timestamp` sections
-- Skip report sections that can't be reliably reconstructed from the provider's data
+- Both providers (beads, backlog) have structured, author-attributed comments — use `$TICKET_CLI comments <id> --json` for normalized extraction
+- For Teams Journal formatting: pipe through `{baseDir}/scripts/journal.ts`
 
 ## Template
 
@@ -162,29 +161,13 @@ After step 5 (Jira report sync offer), offer a second action:
 
 If the user accepts:
 
-1. Fetch structured comments: `$TICKET_CLI comments <id> --json`
-   Returns: `[{ "author": "...", "text": "...", "created_at": "..." }]`
-2. Sort ascending by `created_at`.
-3. Convert each `created_at` from UTC to UTC+07:00. Format: `YYYY-MM-DD HH:MM:SS`.
-4. Build the journal string using this exact format:
+1. Generate the journal:
+   ```bash
+   $TICKET_CLI comments <id> --json | {baseDir}/scripts/journal.ts
+   ```
+   This outputs the formatted journal with comments sorted chronologically, timestamps converted to local timezone.
 
-```
-## Teams Journal
-
-*author* — YYYY-MM-DD HH:MM:SS:
-(full original comment text)
----
-*author* — YYYY-MM-DD HH:MM:SS:
-(full original comment text)
-```
-
-Rules:
-- `---` separator appears **between** comments, not after the last one
-- Full `text` field — no truncation or summarization
-- Include every comment regardless of author/role (tech-lead, coder, reviewer, qc, orchestrator, qa, shipper, user)
-- Comments ordered chronologically by `created_at`
-
-5. Post via Atlassian MCP `addCommentToJiraIssue`:
+2. Post via Atlassian MCP `addCommentToJiraIssue`:
    - `issueIdOrKey`: the Jira ticket ID (same as used for the report sync)
    - `comment`: the journal string from step 4
    - `contentFormat`: `"markdown"`

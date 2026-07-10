@@ -21,7 +21,7 @@ team:
 
 ticket_system:
   provider: beads
-  fallback: beans
+  fallback: backlog
 
 settings:
   bash_timeout: 300000

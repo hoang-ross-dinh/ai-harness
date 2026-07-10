@@ -56,7 +56,7 @@ Combine a **configurable ticket system** for persistent dependency-aware trackin
 
 All ticket operations use the ticket CLI tool. See `{baseDir}/scripts-reference.md` for the full command reference.
 ```
-{baseDir}/scripts/ticket-system.ts --provider <provider> <command> [args]   # provider: beads | backlog (beans deprecated)
+{baseDir}/scripts/ticket-system.ts --provider <provider> <command> [args]   # provider: beads | backlog
 ```
 
 **Shorthand**: Throughout this skill, `$TICKET_CLI` refers to `{baseDir}/scripts/ticket-system.ts --provider <provider>`. Example: `$TICKET_CLI show <id>` expands to the full path above.
@@ -309,7 +309,7 @@ $TICKET_CLI show <id>    # Read notes, metadata, comments
 | Orchestrator doing agent work | Orchestrator ONLY coordinates — never code, review, or test |
 | Telling subagent to read skill files by path | Subagents can't resolve skill paths — orchestrator reads and passes content |
 | Pushing MR without checking for conflicts | CD rebases before push; SP checks conflicts before creating MR |
-| Using hardcoded bd/beans commands directly | Always use the `ticket-system.ts` CLI tool — never invoke `bd` or `beans` commands directly |
+| Using hardcoded bd/backlog commands directly | Always use the `ticket-system.ts` CLI tool — never invoke `bd` or `backlog` commands directly |
 | Spawning agent without its conventions | Read config.yaml → role's conventions list, include in prompt |
 | Skipping infrastructure pre-check | Always run Step -1 before any ticket operation |
 | Skipping Phase 0 ticket resume check | Always check `$TICKET_CLI list` for open work before starting fresh |

@@ -16,6 +16,7 @@ CLI tooling that supports the orchestrate-v10 pipeline. Each script is a standal
 |--------|---------|------------|
 | `merge-config.ts` | Deep-merge two YAML config files (base + local override) | `./merge-config.ts <base.yaml> <local.yaml>` |
 | `ticket-system.ts` | Provider-agnostic ticket system CLI wrapper over beads/backlog | `./ticket-system.ts --provider beads\|backlog <command> [args]` |
+| `journal.ts` | Format comments JSON into Teams Journal plain text | `$TICKET_CLI comments <id> --json \| ./journal.ts` |
 
 ## Conventions
 - **Single file per tool** — no multi-file imports, no shared libs
@@ -31,8 +32,11 @@ Smoke-test each script after changes:
 scripts/merge-config.ts config.yaml /path/to/local-override.yaml
 
 # ticket-system.ts
-scripts/ticket-system.ts --provider beans capabilities
 scripts/ticket-system.ts --provider beads precheck
+scripts/ticket-system.ts --provider backlog capabilities
+
+# journal.ts
+scripts/ticket-system.ts --provider beads comments <id> --json | scripts/journal.ts
 ```
 
 ## Adding New Scripts
@@ -42,7 +46,7 @@ scripts/ticket-system.ts --provider beads precheck
 4. Return exit code 0/1
 5. Add an entry to the Scripts table above
 6. If TypeScript: stick to basic syntax compatible with `--experimental-strip-types` (no decorators, no const enum, no namespace)
-7. Provider-specific constants, mappings, and helpers belong inside the provider class (e.g. `BeansProvider.PRIORITY_MAP`), not at module scope
+7. Provider-specific constants, mappings, and helpers belong inside the provider class, not at module scope
 
 ---
 
@@ -101,7 +105,7 @@ When an optional operation is called on a provider that doesn't support it, the 
 
 | Flag | Purpose |
 |------|---------|
-| `--provider <beads\|backlog>` | Provider (or `TICKET_PROVIDER` env var). `beans` is deprecated — use `backlog` instead. |
+| `--provider <beads\|backlog>` | Provider (or `TICKET_PROVIDER` env var) |
 | `--limit N` | Max items for `list`/`ready` commands |
 | `--help` | Show usage help |
 
@@ -128,7 +132,6 @@ Valid roles for `--author`: `orchestrator`, `tech-lead`, `coder`, `reviewer`, `q
 For direct CLI debugging when `ticket-system.ts` doesn't cover a situation:
 - `ticket-system/guide-beads.md` — direct `bd` CLI usage
 - `ticket-system/guide-backlog.md` — direct `backlog` CLI usage
-- `ticket-system/guide-beans.md` — direct `beans` CLI usage (deprecated)
 
 ---
 

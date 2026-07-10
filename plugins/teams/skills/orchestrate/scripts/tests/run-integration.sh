@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Integration tests for ticket-system.ts and merge-config.ts
-# Runs against real beads and beans backends in a temp directory.
+# Integration tests for ticket-system.ts, journal.ts, and merge-config.ts
+# Runs against real beads and backlog backends in a temp directory.
 #
 # Usage: ./run-integration.sh
-# Prerequisites: bd, beans (deprecated), backlog, dolt, node 22+, git
+# Prerequisites: bd, backlog, dolt, node 22+, git
 
 set -euo pipefail
 
@@ -12,13 +12,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TICKET_SCRIPT="$SKILLS_DIR/scripts/ticket-system.ts"
+JOURNAL_SCRIPT="$SKILLS_DIR/scripts/journal.ts"
 MERGE_SCRIPT="$SKILLS_DIR/scripts/merge-config.ts"
 CONFIG_DIR="$SCRIPT_DIR/configs"
 
 TMPDIR_BASE="/tmp/or10-eval-$(date +%s)"
 
 BEADS_DIR="$TMPDIR_BASE/beads-workspace"
-BEANS_DIR="$TMPDIR_BASE/beans-workspace"
 BACKLOG_DIR="$TMPDIR_BASE/backlog-workspace"
 
 # ─── State ───────────────────────────────────────────────────────────────────
@@ -33,21 +33,14 @@ BEADS_TICKET_1=""
 BEADS_TICKET_2=""
 BEADS_PARENT_ID=""
 BEADS_CHILD_ID=""
-BEANS_TICKET_1=""
-BEANS_TICKET_2=""
 BACKLOG_TICKET_1=""
 BACKLOG_TICKET_2=""
 
 # ─── ID Extraction ──────────────────────────────────────────────────────────
 # Beads format: "✓ Created issue: <id> — <title>"
-# Beans format: "Created <id> <id>--<slug>.md"
 
 extract_beads_id() {
   echo "$1" | grep -oE 'Created issue: [^ ]+' | sed 's/Created issue: //'
-}
-
-extract_beans_id() {
-  echo "$1" | grep -oE 'Created [^ ]+' | head -1 | sed 's/Created //'
 }
 
 # Backlog format varies — try common patterns:
@@ -115,9 +108,8 @@ resolve_workdir() {
   local provider="$1"
   case "$provider" in
     beads)   echo "$BEADS_DIR" ;;
-    beans)   echo "$BEANS_DIR" ;;
     backlog) echo "$BACKLOG_DIR" ;;
-    *)       echo "$BEANS_DIR" ;;
+    *)       echo "$BACKLOG_DIR" ;;
   esac
 }
 
@@ -150,7 +142,7 @@ run_ticket_with_rc() {
 setup() {
   echo "Setting up test environment at $TMPDIR_BASE ..."
 
-  mkdir -p "$BEADS_DIR" "$BEANS_DIR" "$BACKLOG_DIR"
+  mkdir -p "$BEADS_DIR" "$BACKLOG_DIR"
 
   # Init beads workspace
   echo "  Initializing beads workspace..."
@@ -161,15 +153,6 @@ setup() {
     bd init 2>&1 | tail -1
     bd dolt start 2>&1 | head -1
     bd dolt test 2>&1 | tail -1
-  )
-
-  # Init beans workspace
-  echo "  Initializing beans workspace..."
-  (
-    cd "$BEANS_DIR"
-    git init -q
-    git commit --allow-empty -m "init" -q
-    beans init 2>&1
   )
 
   # Init backlog workspace
@@ -335,98 +318,6 @@ test_beads_validation_errors() {
   assert_exit_code "$LAST_RC" "1" "unknown command"
 }
 
-# ─── BEANS TESTS ─────────────────────────────────────────────────────────────
-
-test_beans_infrastructure() {
-  section "Beans: Infrastructure"
-
-  run_ticket_with_rc beans precheck
-  assert_exit_code "$LAST_RC" "0" "precheck exits 0"
-  assert_contains "$LAST_OUTPUT" "ready" "precheck says ready"
-
-  run_ticket_with_rc beans capabilities
-  assert_exit_code "$LAST_RC" "0" "capabilities exits 0"
-  assert_contains "$LAST_OUTPUT" "separateNotes: false" "capabilities: separateNotes"
-  assert_contains "$LAST_OUTPUT" "depTree: false" "capabilities: depTree"
-  assert_contains "$LAST_OUTPUT" "tags: false" "capabilities: tags"
-}
-
-test_beans_crud() {
-  section "Beans: CRUD Lifecycle"
-
-  # Create ticket 1
-  run_ticket_with_rc beans create "Fix pagination bug" --type bug --priority 2 --description "Pagination off-by-one"
-  assert_exit_code "$LAST_RC" "0" "create ticket 1"
-  BEANS_TICKET_1=$(extract_beans_id "$LAST_OUTPUT")
-  echo "    → ticket 1: $BEANS_TICKET_1"
-
-  # Create with external-ref
-  run_ticket_with_rc beans create "Add caching layer" --type task --priority 3 --description "Redis caching" --external-ref PROJ-1234
-  assert_exit_code "$LAST_RC" "0" "create with external-ref"
-  BEANS_TICKET_2=$(extract_beans_id "$LAST_OUTPUT")
-  echo "    → ticket 2: $BEANS_TICKET_2"
-
-  # Show should contain Jira ref embedded in description
-  run_ticket_with_rc beans show "$BEANS_TICKET_2"
-  assert_exit_code "$LAST_RC" "0" "show ticket 2"
-  assert_contains "$LAST_OUTPUT" "Jira: PROJ-1234" "show contains Jira ref"
-
-  # Set-state coding
-  run_ticket_with_rc beans set-state "$BEANS_TICKET_1" --phase coding --reason "Started work"
-  assert_exit_code "$LAST_RC" "0" "set-state coding"
-
-  # Set-state done (should map to completed)
-  run_ticket_with_rc beans set-state "$BEANS_TICKET_1" --phase done --reason "All tests pass"
-  assert_exit_code "$LAST_RC" "0" "set-state done"
-
-  # Comment
-  run_ticket_with_rc beans comment "$BEANS_TICKET_1" "SUMMARY: Review complete" --author reviewer
-  assert_exit_code "$LAST_RC" "0" "comment by reviewer"
-
-  # Claim
-  run_ticket_with_rc beans claim "$BEANS_TICKET_2"
-  assert_exit_code "$LAST_RC" "0" "claim"
-
-  # Close
-  run_ticket_with_rc beans close "$BEANS_TICKET_1" --reason "Bug resolved"
-  assert_exit_code "$LAST_RC" "0" "close"
-}
-
-test_beans_capability_gating() {
-  section "Beans: Capability Gating"
-
-  # notes not supported
-  run_ticket_with_rc beans notes "$BEANS_TICKET_2" "test plan content"
-  assert_exit_code "$LAST_RC" "1" "notes returns exit 1"
-  assert_contains "$LAST_OUTPUT" "not supported" "notes stderr"
-
-  # dep-tree not supported
-  run_ticket_with_rc beans dep-tree "$BEANS_TICKET_2"
-  assert_exit_code "$LAST_RC" "1" "dep-tree returns exit 1"
-  assert_contains "$LAST_OUTPUT" "not supported" "dep-tree stderr"
-
-  # tag not supported
-  run_ticket_with_rc beans tag "$BEANS_TICKET_2" "review-cycle:1"
-  assert_exit_code "$LAST_RC" "1" "tag returns exit 1"
-  assert_contains "$LAST_OUTPUT" "not supported" "tag stderr"
-}
-
-test_beans_validation_errors() {
-  section "Beans: Validation Errors"
-
-  # Missing --type
-  run_ticket_with_rc beans create "No type" --priority 1 --description "d"
-  assert_exit_code "$LAST_RC" "1" "create missing --type"
-
-  # Missing --reason on close
-  run_ticket_with_rc beans close "$BEANS_TICKET_2"
-  assert_exit_code "$LAST_RC" "1" "close missing --reason"
-
-  # Missing id on show
-  run_ticket_with_rc beans show
-  assert_exit_code "$LAST_RC" "1" "show missing id"
-}
-
 # ─── MERGE-CONFIG TESTS ─────────────────────────────────────────────────────
 
 run_merge() {
@@ -493,7 +384,7 @@ test_merge_provider_override() {
   run_merge "$CONFIG_DIR/base.yaml" "$CONFIG_DIR/override-provider.yaml"
   assert_exit_code "$LAST_RC" "0" "merge exits 0"
   assert_contains "$LAST_OUTPUT" "provider: beans" "provider overridden to beans"
-  assert_contains "$LAST_OUTPUT" "fallback: beans" "fallback preserved from base"
+  assert_contains "$LAST_OUTPUT" "fallback: backlog" "fallback preserved from base"
 }
 
 test_merge_roundtrip() {
@@ -676,6 +567,31 @@ test_beads_comments() {
   assert_exit_code "$LAST_RC" "0" "comments --json exits 0"
 }
 
+# ─── JOURNAL TESTS ──────────────────────────────────────────────────────────
+
+test_journal_formatting() {
+  section "Journal: Format Comments"
+
+  # Feed sample JSON to journal.ts
+  local sample_json='[{"author":"coder","text":"SUMMARY: Implemented feature","created_at":"2026-07-10T04:35:00.000Z"},{"author":"reviewer","text":"VERDICT: APPROVED","created_at":"2026-07-10T05:00:00.000Z"}]'
+  LAST_OUTPUT=$(echo "$sample_json" | "$JOURNAL_SCRIPT" 2>&1) && LAST_RC=0 || LAST_RC=$?
+  assert_exit_code "$LAST_RC" "0" "journal exits 0"
+  assert_contains "$LAST_OUTPUT" "## Teams Journal" "has Teams Journal header"
+  assert_contains "$LAST_OUTPUT" "*coder*" "has coder author"
+  assert_contains "$LAST_OUTPUT" "*reviewer*" "has reviewer author"
+  assert_contains "$LAST_OUTPUT" "SUMMARY: Implemented feature" "preserves full text"
+  assert_contains "$LAST_OUTPUT" "---" "has separator between comments"
+
+  # Empty array
+  LAST_OUTPUT=$(echo '[]' | "$JOURNAL_SCRIPT" 2>&1) && LAST_RC=0 || LAST_RC=$?
+  assert_exit_code "$LAST_RC" "0" "journal empty array exits 0"
+  assert_contains "$LAST_OUTPUT" "No comments" "empty array says no comments"
+
+  # No input
+  LAST_OUTPUT=$(echo '' | "$JOURNAL_SCRIPT" 2>&1) && LAST_RC=0 || LAST_RC=$?
+  assert_exit_code "$LAST_RC" "1" "journal no input exits 1"
+}
+
 # ─── CLI VALIDATION TESTS (provider-independent) ────────────────────────────
 
 test_cli_validation() {
@@ -717,12 +633,6 @@ main() {
   test_beads_dependencies
   test_beads_validation_errors
 
-  # Beans tests (deprecated provider)
-  test_beans_infrastructure
-  test_beans_crud
-  test_beans_capability_gating
-  test_beans_validation_errors
-
   # Backlog tests
   test_backlog_infrastructure
   test_backlog_crud
@@ -733,6 +643,9 @@ main() {
 
   # Comments tests (cross-provider)
   test_beads_comments
+
+  # Journal tests
+  test_journal_formatting
 
   # Merge-config tests
   test_merge_model_override

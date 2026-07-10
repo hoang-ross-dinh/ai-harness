@@ -96,8 +96,8 @@ conventions:
     file: "conventions/use-worktree.md"
 
 ticket_system:
-  provider: beads                    # primary: beads | beans
-  fallback: beans                    # fallback when primary fails pre-check ("none" to hard-stop)
+  provider: beads                    # primary: beads | backlog
+  fallback: backlog                  # fallback when primary fails pre-check ("none" to hard-stop)
 
   capabilities:
     beads:
@@ -105,11 +105,11 @@ ticket_system:
       dep_tree: true
       tags: true
       comments_channel: immutable    # immutable append-only with --author
-    beans:
-      separate_notes: false
-      dep_tree: false
-      tags: false
-      comments_channel: emulated     # body-append with role in header
+    backlog:
+      separate_notes: true
+      dep_tree: true                 # via sequence list
+      tags: true                     # labels
+      comments_channel: immutable
 
 # Agent settings
 settings:

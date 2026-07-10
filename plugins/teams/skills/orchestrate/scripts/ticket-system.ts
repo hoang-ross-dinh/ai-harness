@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node --experimental-strip-types
 // ticket-system.ts — Provider-agnostic ticket system CLI for orchestrate-v10
-// Run: ./ticket-system.ts --provider beads|beans|backlog <command> [args]
+// Run: ./ticket-system.ts --provider beads|backlog <command> [args]
 
 const { spawnSync } = require('node:child_process');
 const { parseArgs: nodeParseArgs } = require('node:util');
@@ -10,7 +10,7 @@ const { join } = require('node:path');
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 type Phase = 'coding' | 'review' | 'testing' | 'done' | 'merging';
-type ProviderName = 'beads' | 'beans' | 'backlog';
+type ProviderName = 'beads' | 'backlog';
 
 interface CreateArgs {
   title: string;
@@ -266,172 +266,6 @@ class BeadsProvider implements TicketProvider {
 
 }
 
-// ─── Beans Provider (DEPRECATED — use backlog instead) ──────────────────────
-
-const PHASE_TO_STATUS: Record<Phase, string> = {
-  coding: 'in-progress',
-  review: 'in-progress',
-  testing: 'in-progress',
-  done: 'completed',
-  merging: 'in-progress',
-};
-
-class BeansProvider implements TicketProvider {
-  readonly name: ProviderName = 'beans';
-
-  private static PRIORITY_MAP: Record<string, string> = {
-    '1': 'critical', '2': 'high', '3': 'normal', '4': 'low', '5': 'deferred',
-  };
-
-  private run(args: string[]): ExecResult {
-    return exec('beans', args);
-  }
-
-  private timestamp(): string {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
-
-  precheck(): ExecResult {
-    console.error('Warning: beans provider is deprecated. Consider switching to backlog (npm i -g backlog.md).');
-    const version = this.run(['version']);
-    if (!version.ok) {
-      return { ok: false, stdout: '', stderr: 'beans CLI is not installed or not in PATH.' };
-    }
-
-    const git = exec('git', ['rev-parse', '--git-dir']);
-    if (!git.ok) {
-      return { ok: false, stdout: '', stderr: 'Not inside a git repository. beans requires a git repo.' };
-    }
-
-    return { ok: true, stdout: `ready (deprecated — ${version.stdout})`, stderr: '' };
-  }
-
-  capabilities(): string {
-    return [
-      'separateNotes: false  (fallback: comment with "QA Test Plan" header)',
-      'depTree: false  (fallback: use ready + blocked)',
-      'tags: false  (fallback: embed in comment entries)',
-      'commentsChannel: emulated',
-    ].join('\n');
-  }
-
-  create(args: CreateArgs): ExecResult {
-    const parts: string[] = [];
-    if (args.externalRef) parts.push(`Jira: ${args.externalRef}`);
-    if (args.description) parts.push(args.description);
-    const beansPriority = BeansProvider.PRIORITY_MAP[args.priority] ?? args.priority;
-    const cmdArgs = ['create', args.title, '-t', args.type, '-p', beansPriority];
-    if (parts.length) cmdArgs.push('-d', parts.join('\n\n'));
-    cmdArgs.push('-s', 'todo');
-    if (args.parent) cmdArgs.push('--parent', args.parent);
-    return this.run(cmdArgs);
-  }
-
-  close(id: string, reason: string): ExecResult {
-    return this.run(['update', id, '-s', 'completed', '--body-append', `## Closed\n${reason}`]);
-  }
-
-  comment(id: string, message: string, author: string): ExecResult {
-    const header = `## [${author}] ${this.timestamp()}`;
-    return this.run(['update', id, '--body-append', `${header}\n${message}`]);
-  }
-
-  setState(id: string, phase: Phase, reason: string): ExecResult {
-    const status = PHASE_TO_STATUS[phase];
-    return this.run(['update', id, '-s', status, '--body-append', `## [Phase: ${phase}] ${reason}`]);
-  }
-
-  show(id: string): ExecResult {
-    return this.run(['show', id]);
-  }
-
-  private paginate(result: ExecResult, limit: number): ExecResult {
-    if (!result.ok || !result.stdout) return result;
-    const lines = result.stdout.split('\n');
-    const headerLines = 2;
-    const dataLines = lines.slice(headerLines);
-    if (dataLines.length <= limit) return result;
-    const truncated = [...lines.slice(0, headerLines), ...dataLines.slice(0, limit)];
-    truncated.push(`Showing ${limit} of ${dataLines.length} issues. Use --limit to show more.`);
-    return { ok: true, stdout: truncated.join('\n'), stderr: '' };
-  }
-
-  list(limit: number): ExecResult {
-    return this.paginate(this.run(['list']), limit);
-  }
-
-  ready(limit: number): ExecResult {
-    return this.paginate(this.run(['list', '--ready']), limit);
-  }
-
-  blocked(): ExecResult {
-    return this.run(['list', '--is-blocked']);
-  }
-
-  addDep(childId: string, dependsOnId: string): ExecResult {
-    return this.run(['update', childId, '--blocked-by', dependsOnId]);
-  }
-
-  claim(id: string): ExecResult {
-    return this.run(['update', id, '-s', 'in-progress']);
-  }
-
-  notes(_id: string, _content: string, _rewrite: boolean): ExecResult {
-    return { ok: false, stdout: '', stderr: "notes not supported by beans. Fallback: use comment with a '## QA Test Plan' header." };
-  }
-
-  depTree(_epicId: string): ExecResult {
-    return { ok: false, stdout: '', stderr: 'dep-tree not supported by beans. Fallback: use ready and blocked.' };
-  }
-
-  tag(_id: string, _tag: string, _remove: boolean): ExecResult {
-    return { ok: false, stdout: '', stderr: 'tag not supported by beans. Fallback: embed tag info in comment entries.' };
-  }
-
-  private parseBodyComments(body: string): { author: string; text: string; created_at: string | null }[] {
-    const comments: { author: string; text: string; created_at: string | null }[] = [];
-    const pattern = /## \[(\w[\w-]*)\]\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\n([\s\S]*?)(?=\n## \[|$)/g;
-    let match;
-    while ((match = pattern.exec(body)) !== null) {
-      const [, role, ts, text] = match;
-      const isoTs = ts ? `${ts.replace(' ', 'T')}:00.000Z` : null;
-      comments.push({ author: role, text: text.trim(), created_at: isoTs });
-    }
-    return comments;
-  }
-
-  comments(id: string, json: boolean): ExecResult {
-    if (!json) {
-      const result = this.run(['show', id]);
-      if (!result.ok) return result;
-      const lines = result.stdout.split('\n');
-      const commentLines: string[] = [];
-      let inComment = false;
-      for (const line of lines) {
-        if (/^## \[\w[\w-]*\]\s+\d{4}-\d{2}-\d{2}/.test(line)) {
-          inComment = true;
-        } else if (/^## \[/.test(line) || /^## (?!\[)/.test(line)) {
-          inComment = false;
-        }
-        if (inComment) commentLines.push(line);
-      }
-      return { ok: true, stdout: commentLines.join('\n').trim() || 'No comments found.', stderr: '' };
-    }
-    const result = this.run(['show', id, '--json']);
-    if (!result.ok) return result;
-    try {
-      const data = JSON.parse(result.stdout) as Record<string, unknown>;
-      const body = (data['body'] ?? '') as string;
-      const comments = this.parseBodyComments(body);
-      return { ok: true, stdout: JSON.stringify(comments, null, 2), stderr: '' };
-    } catch {
-      return { ok: true, stdout: '[]', stderr: '' };
-    }
-  }
-}
-
 // ─── Backlog Provider ────────────────────────────────────────────────────────
 
 class BacklogProvider implements TicketProvider {
@@ -609,7 +443,6 @@ class BacklogProvider implements TicketProvider {
 const VALID_PHASES: Phase[] = ['coding', 'review', 'testing', 'done', 'merging'];
 
 const HELP_TEXT = `Usage: ticket-system.ts --provider <beads|backlog> <command> [args] [--flags]
-  (beans is deprecated — use backlog instead)
 
 Commands:
   precheck                              Test provider readiness
@@ -619,21 +452,21 @@ Commands:
   comment <id> <msg> --author <role>    Add comment
   comments <id> [--json]                List comments (plain text or JSON array)
   set-state <id> --phase --reason       Transition phase
-  show <id>                              Show ticket details
+  show <id>                             Show ticket details
   list [--limit N]                      List tickets (default: 50)
   ready [--limit N]                     List unblocked tickets (default: 20)
   blocked                               List blocked tickets with deps
   add-dep <child> <depends-on>          Add dependency
   claim <id>                            Assign to current agent
-  notes <id> <content> [--rewrite]      Update notes (beads only)
-  dep-tree <epic-id>                    Show dependency tree (beads only)
-  tag <id> <tag> [--remove]             Add/remove label (beads only)
+  notes <id> <content> [--rewrite]      Update notes
+  dep-tree <epic-id>                    Show dependency tree
+  tag <id> <tag> [--remove]             Add/remove label
 
 Options:
-  --provider <beads|beans|backlog>  Provider (or TICKET_PROVIDER env var)
-  --limit N                         Max items for list/ready
-  --json                            Output normalized JSON (for comments)
-  --help                            Show this help`;
+  --provider <beads|backlog>  Provider (or TICKET_PROVIDER env var)
+  --limit N                   Max items for list/ready
+  --json                      Output normalized JSON (for comments)
+  --help                      Show this help`;
 
 function parseCliArgs(argv: string[]): { provider?: string; command?: string; positional: string[]; flags: Record<string, string>; help: boolean } {
   const { values, positionals } = nodeParseArgs({
@@ -802,13 +635,12 @@ if (!parsed.provider) {
   fail('No provider specified. Use --provider beads|backlog or set TICKET_PROVIDER env var.');
 }
 
-if (parsed.provider !== 'beads' && parsed.provider !== 'beans' && parsed.provider !== 'backlog') {
-  fail(`Unknown provider '${parsed.provider}'. Valid: beads, backlog (beans deprecated)`);
+if (parsed.provider !== 'beads' && parsed.provider !== 'backlog') {
+  fail(`Unknown provider '${parsed.provider}'. Valid: beads, backlog`);
 }
 
 const providers: Record<ProviderName, () => TicketProvider> = {
   beads: () => new BeadsProvider(),
-  beans: () => new BeansProvider(),
   backlog: () => new BacklogProvider(),
 };
 

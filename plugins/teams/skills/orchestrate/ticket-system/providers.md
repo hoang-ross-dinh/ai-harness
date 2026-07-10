@@ -1,7 +1,7 @@
 # Ticket System Provider Reference
 
 > On-demand reference for provider-specific operational context.
-> For CLI commands, see `scripts-reference.md`. For direct CLI debugging, see `guide-beads.md` / `guide-beans.md`.
+> For CLI commands, see `scripts-reference.md`. For direct CLI debugging, see `guide-beads.md` / `guide-backlog.md`.
 
 ## Provider: Beads
 
@@ -40,62 +40,6 @@ bd dep tree <epic-id>       # Visual progress
 bd ready --json             # What's unblocked?
 bd show <id>                # Read notes, metadata
 bd comments <id> --json     # Agent activity log
-```
-
----
-
-## Provider: Beans (DEPRECATED — use backlog instead)
-
-### Pre-check Diagnostics
-
-Beans has no server dependency. If `ticket-system.ts precheck` fails:
-- `beans version` — verify installed
-- `git rev-parse --git-dir` — verify git repo
-- `beans init --prefix <project-prefix>` — initialize if needed
-
-### Limitations & Workarounds
-
-| Limitation | Workaround |
-|-----------|-----------|
-| No immutable comments channel | Body-append with role in header (handled by ticket-system.ts) |
-| No `--author` flag | Role embedded in appended text header (handled by ticket-system.ts) |
-| No tags/labels | Track review cycles in comments |
-| No phase state machine | Phase-to-status mapping (handled by ticket-system.ts) |
-| No `dep tree` visualization | Use ready/blocked commands |
-| No `--external-ref` flag | Jira ID stored in description (handled by ticket-system.ts) |
-| No `--append-notes` | QA uses comment with "QA Test Plan" header |
-
-### CLI Output Quirks
-
-- `ready` and `blocked` return `data: null` (not `[]`) when empty — callers should treat null as empty array
-- beans requires named priorities (`critical`/`high`/`normal`/`low`/`deferred`), not numeric
-
-### Phase-to-Status Mapping
-
-| Canonical Phase | beans Status |
-|----------------|-------------|
-| coding | in-progress |
-| review | in-progress |
-| testing | in-progress |
-| done | completed |
-| merging | in-progress |
-
-### Report Data Sourcing
-
-- Activity log: Parse `## [role] timestamp` body sections from `beans show <id>`
-- State transitions: Parse `## [Phase: X]` entries from body — less structured than beads
-- Review cycles: Count "Review cycle: N" entries in body
-- Notes (QA plan): Parse "## [qa] QA Test Plan" section from body
-- Lead time: Created/updated timestamps from `beans show <id>`
-- **Note**: Report quality degrades compared to beads — body parsing is best-effort
-
-### Session Handoff
-
-```
-beans list --json               # Full state snapshot
-beans list --json --ready       # What's unblocked?
-beans list --json --is-blocked  # What's waiting?
-beans show <id>                 # Ticket details + body (contains comments)
 ```
 
 ---

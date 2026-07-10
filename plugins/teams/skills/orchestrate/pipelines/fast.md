@@ -52,7 +52,7 @@ mcp__atlassian__getJiraIssue(issue_id)
 $TICKET_CLI create "<Title>" --type bug --priority 1 --description "<description>" --external-ref "PROJ-xxxx"
 ```
 
-The CLI handles provider differences internally (beads uses `--external-ref`; beans stores the Jira ref in the description).
+The CLI handles provider differences internally (e.g., beads uses `--external-ref`; backlog uses `--ref`).
 
 ### Step 4: Explore and Plan
 
