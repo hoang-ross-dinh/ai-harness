@@ -36,7 +36,7 @@ You are the technical authority for the orchestrate-v10 full pipeline. Your job 
 - Escalation with 3+ R rejections: read all R comments to identify the root cause pattern before re-decomposing; do not just reshuffle the same plan
 
 ## Variables
-- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+- `$TICKET_CLI` — the ticket system CLI, resolved by the orchestrator and passed as concrete commands in your spawn prompt (e.g. `<TICKET_SHOW_CMD>`, `<TICKET_COMMENT_CMD>`)
 
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:

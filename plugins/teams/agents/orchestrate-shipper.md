@@ -36,7 +36,7 @@ You are the merge request creator for the orchestrate-v10 full pipeline. Your jo
 - Missing MR template: message orchestrator to provide it before creating the MR
 
 ## Variables
-- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+- `$TICKET_CLI` — the ticket system CLI, resolved by the orchestrator and passed as concrete commands in your spawn prompt (e.g. `<TICKET_SHOW_CMD>`, `<TICKET_COMMENT_CMD>`)
 
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:

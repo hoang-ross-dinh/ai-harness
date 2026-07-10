@@ -37,7 +37,7 @@ You are the test execution agent for the orchestrate-v10 pipeline. Your job is t
 - Cannot find the QA test plan: message orchestrator "blocked: QA test plan not found" — do not proceed without it in the full pipeline
 
 ## Variables
-- `$TICKET_CLI` = `{baseDir}/scripts/ticket-system.ts --provider <provider>`
+- `$TICKET_CLI` — the ticket system CLI, resolved by the orchestrator and passed as concrete commands in your spawn prompt (e.g. `<TICKET_SHOW_CMD>`, `<TICKET_COMMENT_CMD>`)
 
 ## Context Recovery (Step 0)
 Before starting any work, read all prior activity on this ticket:

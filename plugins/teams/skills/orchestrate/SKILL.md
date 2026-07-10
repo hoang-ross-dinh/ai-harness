@@ -140,7 +140,7 @@ See `{baseDir}/config.yaml` for role definitions, models, agent types, pipeline 
 | QC | orchestrate-qc | config | per-repo |
 | SP | orchestrate-shipper | config | shared |
 
-Models are configured in `config.yaml` → `team.roles.<role>.model` and `token_budget.*`. Agent definitions are in `~/.claude/agents/orchestrate-*.md`.
+Models are configured in `config.yaml` → `team.roles.<role>.model` and `token_budget.*`. Agent definitions are in the plugin's `agents/` directory (`orchestrate-*.md`), resolved by Claude Code via `subagent_type`.
 
 ## Skill Resolution
 
@@ -321,7 +321,7 @@ $TICKET_CLI show <id>    # Read notes, metadata, comments
 | Orchestrator editing source files directly | Read `references/orchestrator-discipline.md` — route ALL implementation to CD agents |
 | Injecting requirements while R is mid-review | Queue requirements until R delivers verdict — see `references/orchestrator-discipline.md` > Requirement Freeze |
 | Spawning multiple CDs in the fast pipeline | Fast path is single-CD only — work needing multiple coders means switch to full pipeline |
-| Re-running build/test/coverage commands to grep output | Route output to `/tmp/<name>.txt` first, grep from file — see `conventions/handle-large-output.md` |
+| Re-running build/test/coverage commands to grep output | Route output to `/tmp/<name>.txt` first, grep from file — see `{baseDir}/conventions/handle-large-output.md` |
 | Shipper fixing issues that need ticket context | SP handles only separable mechanical fixes (CI config, branch rename) — anything requiring implementation context routes back to CD |
 | Not asking user for target environment before git branch/worktree setup | Orchestrator MUST ask for environment before setting up git — it determines BASE_BRANCH, TARGET_BRANCH, and BRANCH_NAME |
 
@@ -376,4 +376,4 @@ Before spawning CD, the orchestrator MUST ask the user which environment. The an
 
 ## Prompt Templates
 
-When spawning any agent, read `{baseDir}/templates/prompt-templates.md` for the role's prompt template. Pre-fill ALL placeholders — including `<SKILL_INSTRUCTION>` (see Skill Resolution section above) — before spawning. Agent definitions are in `~/.claude/agents/orchestrate-*.md`.
+When spawning any agent, read `{baseDir}/templates/prompt-templates.md` for the role's prompt template. Pre-fill ALL placeholders — including `<SKILL_INSTRUCTION>` (see Skill Resolution section above) — before spawning. Agent definitions are in the plugin's `agents/` directory (`orchestrate-*.md`), resolved by Claude Code via `subagent_type`.
