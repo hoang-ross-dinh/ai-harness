@@ -79,7 +79,7 @@ All commands output **plain text** to stdout — no JSON wrapping. This keeps ou
 | `close` | `close <id> --reason <text>` | Close ticket with reason |
 | `comment` | `comment <id> <message> --author <role>` | Add comment with author attribution |
 | `set-state` | `set-state <id> --phase <phase> --reason <text>` | Transition to canonical phase |
-| `show` | `show <id> [--json]` | Show ticket details (plain text or normalized JSON) |
+| `show` | `show <id>` | Show ticket details |
 | `comments` | `comments <id> [--json]` | List comments (plain text or normalized JSON array) |
 | `list` | `list [--limit N]` | List tickets with tree format (default: 50) |
 | `ready` | `ready [--limit N]` | List unblocked tickets (default: 20) |
@@ -149,7 +149,7 @@ All providers implement the `TicketProvider` interface in `ticket-system.ts`. To
 | `close` | `(id, reason): ExecResult` | Mark ticket done/completed |
 | `comment` | `(id, message, author): ExecResult` | Append comment with author attribution |
 | `setState` | `(id, phase, reason): ExecResult` | Transition to canonical phase; map to provider status |
-| `show` | `(id, json?): ExecResult` | Plain text (default) or normalized JSON |
+| `show` | `(id): ExecResult` | Plain text ticket details |
 | `list` | `(limit): ExecResult` | Formatted ticket list |
 | `ready` | `(limit): ExecResult` | Unblocked tickets |
 | `blocked` | `(): ExecResult` | Blocked tickets with dependency info |
@@ -159,35 +159,6 @@ All providers implement the `TicketProvider` interface in `ticket-system.ts`. To
 | `depTree` | `(epicId): ExecResult` | Dependency tree visualization |
 | `tag` | `(id, tag, remove): ExecResult` | Add/remove label |
 | `comments` | `(id, json): ExecResult` | List comments; plain text or normalized JSON |
-
-### `show --json` Normalized Schema
-
-```json
-{
-  "id": "beads-42",
-  "title": "Fix sub-parcel race condition",
-  "status": "in_progress",
-  "phase": "review",
-  "priority": 2,
-  "type": "task",
-  "parent": "beads-10",
-  "external_ref": "PROJ-4951",
-  "created_at": "2024-01-15T03:30:00.000Z",
-  "updated_at": "2024-01-16T10:00:00.000Z",
-  "closed_at": null,
-  "assignee": "agent",
-  "notes": "QA test plan text...",
-  "tags": ["review-cycle:2"],
-  "blocked_by": [],
-  "blocking": []
-}
-```
-
-Field rules:
-- `priority`: always numeric 0-4 (reverse-map named priorities)
-- `phase`: canonical phase (`coding`/`review`/`testing`/`done`/`merging`) or `null`
-- Timestamps: ISO 8601 UTC
-- Missing fields: `null` (not omitted)
 
 ### `comments --json` Normalized Schema
 

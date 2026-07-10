@@ -548,9 +548,16 @@ test_backlog_crud() {
   assert_exit_code "$LAST_RC" "0" "show ticket 1"
   assert_contains "$LAST_OUTPUT" "Fix race condition" "show contains title"
 
-  # Set-state
+  # Set-state coding
   run_ticket_with_rc backlog set-state "$BACKLOG_TICKET_1" --phase coding --reason "Assigned to coder"
   assert_exit_code "$LAST_RC" "0" "set-state coding"
+
+  # Verify 1:1 status mapping — review maps to "Review", not "In Progress"
+  run_ticket_with_rc backlog set-state "$BACKLOG_TICKET_2" --phase review --reason "CD done"
+  assert_exit_code "$LAST_RC" "0" "set-state review"
+  run_ticket_with_rc backlog show "$BACKLOG_TICKET_2"
+  assert_contains "$LAST_OUTPUT" "Review" "status is Review (not In Progress)"
+  assert_not_contains "$LAST_OUTPUT" "In Progress" "no In Progress status"
 
   # Comment
   run_ticket_with_rc backlog comment "$BACKLOG_TICKET_1" "SUMMARY: Implementation complete" --author coder
@@ -608,15 +615,37 @@ test_backlog_dependencies() {
 test_backlog_comments() {
   section "Backlog: Comments Command"
 
-  # Plain text comments
-  run_ticket_with_rc backlog comments "$BACKLOG_TICKET_1"
-  assert_exit_code "$LAST_RC" "0" "comments plain text exits 0"
+  # Create a sample ticket with multiple comments from different roles
+  run_ticket_with_rc backlog create "Comments test ticket" --type task --priority 2 --description "For testing comments JSON"
+  assert_exit_code "$LAST_RC" "0" "create comments test ticket"
+  local COMMENTS_TICKET
+  COMMENTS_TICKET=$(extract_backlog_id "$LAST_OUTPUT")
+  echo "    → comments ticket: $COMMENTS_TICKET"
 
-  # JSON comments
-  run_ticket_with_rc backlog comments "$BACKLOG_TICKET_1" --json
+  run_ticket_with_rc backlog comment "$COMMENTS_TICKET" "SUMMARY: Started implementation" --author coder
+  assert_exit_code "$LAST_RC" "0" "add coder comment"
+
+  run_ticket_with_rc backlog comment "$COMMENTS_TICKET" "VERDICT: APPROVED" --author reviewer
+  assert_exit_code "$LAST_RC" "0" "add reviewer comment"
+
+  run_ticket_with_rc backlog comment "$COMMENTS_TICKET" "All tests pass" --author qc
+  assert_exit_code "$LAST_RC" "0" "add qc comment"
+
+  # Plain text
+  run_ticket_with_rc backlog comments "$COMMENTS_TICKET"
+  assert_exit_code "$LAST_RC" "0" "comments plain text exits 0"
+  assert_contains "$LAST_OUTPUT" "coder" "plain text has coder"
+  assert_contains "$LAST_OUTPUT" "reviewer" "plain text has reviewer"
+
+  # JSON
+  run_ticket_with_rc backlog comments "$COMMENTS_TICKET" --json
   assert_exit_code "$LAST_RC" "0" "comments --json exits 0"
   assert_contains "$LAST_OUTPUT" '"author"' "json has author field"
   assert_contains "$LAST_OUTPUT" '"text"' "json has text field"
+  assert_contains "$LAST_OUTPUT" '"coder"' "json has coder author"
+  assert_contains "$LAST_OUTPUT" '"reviewer"' "json has reviewer author"
+  assert_contains "$LAST_OUTPUT" '"qc"' "json has qc author"
+  assert_contains "$LAST_OUTPUT" "SUMMARY: Started implementation" "json preserves full text"
 }
 
 test_backlog_validation_errors() {
@@ -635,39 +664,16 @@ test_backlog_validation_errors() {
   assert_exit_code "$LAST_RC" "1" "comment missing --author"
 }
 
-# ─── JSON MODE TESTS (cross-provider) ───────────────────────────────────────
+# ─── COMMENTS TESTS (cross-provider) ────────────────────────────────────────
 
-test_beads_json_mode() {
-  section "Beads: --json Mode"
+test_beads_comments() {
+  section "Beads: Comments Command"
 
-  # show --json
-  run_ticket_with_rc beads show "$BEADS_TICKET_2" --json
-  assert_exit_code "$LAST_RC" "0" "show --json exits 0"
-  assert_contains "$LAST_OUTPUT" '"id"' "show json has id field"
-  assert_contains "$LAST_OUTPUT" '"title"' "show json has title field"
-  assert_contains "$LAST_OUTPUT" '"priority"' "show json has priority field"
-  assert_contains "$LAST_OUTPUT" '"tags"' "show json has tags field"
-  assert_contains "$LAST_OUTPUT" '"blocked_by"' "show json has blocked_by field"
-
-  # comments --json
   run_ticket_with_rc beads comments "$BEADS_TICKET_2"
   assert_exit_code "$LAST_RC" "0" "comments plain text exits 0"
 
   run_ticket_with_rc beads comments "$BEADS_TICKET_2" --json
   assert_exit_code "$LAST_RC" "0" "comments --json exits 0"
-}
-
-test_backlog_json_mode() {
-  section "Backlog: --json Mode"
-
-  # show --json
-  run_ticket_with_rc backlog show "$BACKLOG_TICKET_2" --json
-  assert_exit_code "$LAST_RC" "0" "show --json exits 0"
-  assert_contains "$LAST_OUTPUT" '"id"' "show json has id field"
-  assert_contains "$LAST_OUTPUT" '"title"' "show json has title field"
-  assert_contains "$LAST_OUTPUT" '"priority"' "show json has priority field"
-  assert_contains "$LAST_OUTPUT" '"status"' "show json has status field"
-  assert_contains "$LAST_OUTPUT" '"tags"' "show json has tags field"
 }
 
 # ─── CLI VALIDATION TESTS (provider-independent) ────────────────────────────
@@ -725,9 +731,8 @@ main() {
   test_backlog_comments
   test_backlog_validation_errors
 
-  # JSON mode tests (cross-provider)
-  test_beads_json_mode
-  test_backlog_json_mode
+  # Comments tests (cross-provider)
+  test_beads_comments
 
   # Merge-config tests
   test_merge_model_override

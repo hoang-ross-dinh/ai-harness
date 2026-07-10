@@ -15,7 +15,7 @@ Orchestrator (You) — coordinates CD/R/QC, handles branch + MR
 
 ## Provider Commands
 
-This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (shorthand: `$TICKET_CLI`) for all ticket operations. See `{baseDir}/scripts/CLAUDE.md` for the full CLI reference.
+This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (shorthand: `$TICKET_CLI`) for all ticket operations. See `{baseDir}/scripts-reference.md` for the full CLI reference.
 
 ## Phase Flow
 

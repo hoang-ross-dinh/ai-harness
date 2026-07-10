@@ -4,6 +4,8 @@
 
 const { spawnSync } = require('node:child_process');
 const { parseArgs: nodeParseArgs } = require('node:util');
+const { readFileSync, writeFileSync, existsSync } = require('node:fs');
+const { join } = require('node:path');
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -51,7 +53,7 @@ interface TicketProvider {
   close(id: string, reason: string): ExecResult;
   comment(id: string, message: string, author: string): ExecResult;
   setState(id: string, phase: Phase, reason: string): ExecResult;
-  show(id: string, json?: boolean): ExecResult;
+  show(id: string): ExecResult;
   list(limit: number): ExecResult;
   ready(limit: number): ExecResult;
   blocked(): ExecResult;
@@ -199,37 +201,8 @@ class BeadsProvider implements TicketProvider {
     return this.run(['set-state', id, `phase=${phase}`, '--reason', reason]);
   }
 
-  show(id: string, json?: boolean): ExecResult {
-    if (!json) {
-      return this.run(['show', id]);
-    }
-    const result = this.run(['show', id, '--json']);
-    if (!result.ok) return result;
-    try {
-      const parsed = JSON.parse(result.stdout);
-      const data = Array.isArray(parsed) ? parsed[0] : (parsed['data'] ? (Array.isArray(parsed['data']) ? parsed['data'][0] : parsed['data']) : parsed);
-      const normalized = {
-        id: data['id'] ?? null,
-        title: data['title'] ?? null,
-        status: data['status'] ?? null,
-        phase: data['phase'] ?? null,
-        priority: typeof data['priority'] === 'number' ? data['priority'] : parseInt(data['priority'] ?? '2', 10),
-        type: data['issue_type'] ?? data['type'] ?? 'task',
-        parent: data['parent'] ?? null,
-        external_ref: data['external_ref'] ?? null,
-        created_at: data['created_at'] ?? null,
-        updated_at: data['updated_at'] ?? null,
-        closed_at: data['closed_at'] ?? null,
-        assignee: data['assignee'] ?? null,
-        notes: data['notes'] ?? null,
-        tags: data['tags'] ?? data['labels'] ?? [],
-        blocked_by: data['blocked_by'] ?? [],
-        blocking: data['blocking'] ?? [],
-      };
-      return { ok: true, stdout: JSON.stringify(normalized, null, 2), stderr: '' };
-    } catch {
-      return { ok: true, stdout: result.stdout, stderr: '' };
-    }
+  show(id: string): ExecResult {
+    return this.run(['show', id]);
   }
 
   list(limit: number): ExecResult {
@@ -310,10 +283,6 @@ class BeansProvider implements TicketProvider {
     '1': 'critical', '2': 'high', '3': 'normal', '4': 'low', '5': 'deferred',
   };
 
-  private static PRIORITY_REVERSE: Record<string, number> = {
-    'critical': 0, 'high': 1, 'normal': 2, 'low': 3, 'deferred': 4,
-  };
-
   private run(args: string[]): ExecResult {
     return exec('beans', args);
   }
@@ -374,42 +343,8 @@ class BeansProvider implements TicketProvider {
     return this.run(['update', id, '-s', status, '--body-append', `## [Phase: ${phase}] ${reason}`]);
   }
 
-  show(id: string, json?: boolean): ExecResult {
-    if (!json) {
-      return this.run(['show', id]);
-    }
-    const result = this.run(['show', id, '--json']);
-    if (!result.ok) return result;
-    try {
-      const data = JSON.parse(result.stdout) as Record<string, unknown>;
-      const body = (data['body'] ?? '') as string;
-      const lastPhaseMatch = body.match(/## \[Phase: (\w+)\]/g);
-      const phase = lastPhaseMatch
-        ? lastPhaseMatch[lastPhaseMatch.length - 1].match(/## \[Phase: (\w+)\]/)![1]
-        : null;
-      const notesMatch = body.match(/## \[qa\] QA Test Plan\n([\s\S]*?)(?=\n## \[|$)/);
-      const normalized = {
-        id: data['id'] ?? null,
-        title: data['title'] ?? null,
-        status: data['status'] ?? null,
-        phase,
-        priority: BeansProvider.PRIORITY_REVERSE[data['priority'] as string] ?? 2,
-        type: data['type'] ?? 'task',
-        parent: data['parent'] ?? null,
-        external_ref: null,
-        created_at: data['created'] ?? null,
-        updated_at: data['updated'] ?? null,
-        closed_at: null,
-        assignee: null,
-        notes: notesMatch ? notesMatch[1].trim() : null,
-        tags: [],
-        blocked_by: data['blocked_by'] ?? [],
-        blocking: data['blocking'] ?? [],
-      };
-      return { ok: true, stdout: JSON.stringify(normalized, null, 2), stderr: '' };
-    } catch {
-      return { ok: true, stdout: result.stdout, stderr: '' };
-    }
+  show(id: string): ExecResult {
+    return this.run(['show', id]);
   }
 
   private paginate(result: ExecResult, limit: number): ExecResult {
@@ -511,17 +446,15 @@ class BacklogProvider implements TicketProvider {
   };
 
   private static PHASE_TO_STATUS: Record<Phase, string> = {
-    coding: 'In Progress', review: 'In Progress',
-    testing: 'In Progress', done: 'Done', merging: 'In Progress',
-  };
-
-  private static STATUS_TO_PHASE: Record<string, Phase | null> = {
-    'to do': null, 'in progress': 'coding', 'done': 'done',
+    coding: 'Coding', review: 'Review',
+    testing: 'Testing', done: 'Done', merging: 'Merging',
   };
 
   private run(args: string[]): ExecResult {
     return exec('backlog', args);
   }
+
+  private static REQUIRED_STATUSES = '["To Do", "Coding", "Review", "Testing", "Merging", "Done"]';
 
   precheck(): ExecResult {
     const version = this.run(['--version']);
@@ -532,6 +465,28 @@ class BacklogProvider implements TicketProvider {
     const git = exec('git', ['rev-parse', '--git-dir']);
     if (!git.ok) {
       return { ok: false, stdout: '', stderr: 'Not inside a git repository. backlog requires a git repo.' };
+    }
+
+    const gitRoot = exec('git', ['rev-parse', '--show-toplevel']);
+    if (gitRoot.ok) {
+      const configPath = join(gitRoot.stdout, '.backlog', 'config.yml');
+      if (existsSync(configPath)) {
+        let config = readFileSync(configPath, 'utf8') as string;
+        const statusesLine = `statuses: ${BacklogProvider.REQUIRED_STATUSES}`;
+        const defaultLine = 'default_status: "To Do"';
+        let changed = false;
+
+        if (!config.includes(BacklogProvider.REQUIRED_STATUSES)) {
+          config = config.replace(/^statuses:.*$/m, statusesLine);
+          if (!config.includes('statuses:')) config += `\n${statusesLine}`;
+          changed = true;
+        }
+        if (!config.includes('default_status:')) {
+          config += `\n${defaultLine}`;
+          changed = true;
+        }
+        if (changed) writeFileSync(configPath, config, 'utf8');
+      }
     }
 
     return { ok: true, stdout: `ready (${version.stdout})`, stderr: '' };
@@ -568,52 +523,8 @@ class BacklogProvider implements TicketProvider {
     return this.run(['task', 'edit', id, '-s', status, '--comment', `[Phase: ${phase}] ${reason}`, '--comment-author', 'orchestrator']);
   }
 
-  show(id: string, json?: boolean): ExecResult {
-    const result = this.run(['task', 'view', id, '--plain']);
-    if (!json || !result.ok) return result;
-    try {
-      const text = result.stdout;
-      const field = (pattern: RegExp): string | null => {
-        const m = text.match(pattern);
-        return m ? m[1].trim() : null;
-      };
-      const status = field(/Status:\s*(.+)/i) ?? field(/status:\s*(.+)/i);
-      const priorityStr = field(/Priority:\s*(.+)/i) ?? field(/priority:\s*(.+)/i);
-      const normalized = {
-        id: field(/^#?\s*([\w-]+)/m) ?? id,
-        title: field(/Title:\s*(.+)/i) ?? field(/^#\s+(.+)/m),
-        status: status?.toLowerCase() ?? null,
-        phase: status ? (BacklogProvider.STATUS_TO_PHASE[status.toLowerCase()] ?? null) : null,
-        priority: priorityStr ? (BacklogProvider.PRIORITY_IN[priorityStr.toLowerCase()] ?? 2) : 2,
-        type: field(/Type:\s*(.+)/i) ?? 'task',
-        parent: field(/Parent:\s*(.+)/i) ?? null,
-        external_ref: field(/Ref(?:erence)?:\s*(.+)/i) ?? null,
-        created_at: null,
-        updated_at: null,
-        closed_at: null,
-        assignee: field(/Assign(?:ee|ed):\s*(.+)/i) ?? null,
-        notes: null,
-        tags: [],
-        blocked_by: [],
-        blocking: [],
-      };
-
-      const labelsMatch = text.match(/Labels?:\s*(.+)/i);
-      if (labelsMatch) {
-        normalized.tags = labelsMatch[1].split(',').map((l: string) => l.trim()).filter(Boolean);
-      }
-      const depsMatch = text.match(/Depends?\s*(?:on)?:\s*(.+)/i);
-      if (depsMatch) {
-        normalized.blocked_by = depsMatch[1].split(',').map((d: string) => d.trim()).filter(Boolean);
-      }
-
-      const notesSection = text.match(/## (?:Implementation )?Notes\n([\s\S]*?)(?=\n## |$)/i);
-      if (notesSection) normalized.notes = notesSection[1].trim();
-
-      return { ok: true, stdout: JSON.stringify(normalized, null, 2), stderr: '' };
-    } catch {
-      return { ok: true, stdout: result.stdout, stderr: '' };
-    }
+  show(id: string): ExecResult {
+    return this.run(['task', 'view', id, '--plain']);
   }
 
   list(limit: number): ExecResult {
@@ -633,7 +544,7 @@ class BacklogProvider implements TicketProvider {
   }
 
   claim(id: string): ExecResult {
-    return this.run(['task', 'edit', id, '-s', 'In Progress']);
+    return this.run(['task', 'edit', id, '-s', 'Coding']);
   }
 
   notes(id: string, content: string, rewrite: boolean): ExecResult {
@@ -708,7 +619,7 @@ Commands:
   comment <id> <msg> --author <role>    Add comment
   comments <id> [--json]                List comments (plain text or JSON array)
   set-state <id> --phase --reason       Transition phase
-  show <id> [--json]                    Show ticket details (plain text or JSON)
+  show <id>                              Show ticket details
   list [--limit N]                      List tickets (default: 50)
   ready [--limit N]                     List unblocked tickets (default: 20)
   blocked                               List blocked tickets with deps
@@ -721,7 +632,7 @@ Commands:
 Options:
   --provider <beads|beans|backlog>  Provider (or TICKET_PROVIDER env var)
   --limit N                         Max items for list/ready
-  --json                            Output normalized JSON (for show, comments)
+  --json                            Output normalized JSON (for comments)
   --help                            Show this help`;
 
 function parseCliArgs(argv: string[]): { provider?: string; command?: string; positional: string[]; flags: Record<string, string>; help: boolean } {
@@ -822,7 +733,7 @@ function dispatch(provider: TicketProvider, command: string, positional: string[
     case 'show': {
       const id = positional[0];
       if (!id) fail('show requires: <id>');
-      return provider.show(id, flags['json'] === 'true');
+      return provider.show(id);
     }
 
     case 'comments': {

@@ -54,7 +54,7 @@ Combine a **configurable ticket system** for persistent dependency-aware trackin
    - If declined → hard stop
 9. If no fallback configured or fallback also fails → **STOP**
 
-All ticket operations use the ticket CLI tool. See `{baseDir}/scripts/CLAUDE.md` for the full command reference.
+All ticket operations use the ticket CLI tool. See `{baseDir}/scripts-reference.md` for the full command reference.
 ```
 {baseDir}/scripts/ticket-system.ts --provider <provider> <command> [args]   # provider: beads | backlog (beans deprecated)
 ```

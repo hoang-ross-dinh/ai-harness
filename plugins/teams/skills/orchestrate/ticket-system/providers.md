@@ -1,7 +1,7 @@
 # Ticket System Provider Reference
 
 > On-demand reference for provider-specific operational context.
-> For CLI commands, see `scripts/CLAUDE.md`. For direct CLI debugging, see `guide-beads.md` / `guide-beans.md`.
+> For CLI commands, see `scripts-reference.md`. For direct CLI debugging, see `guide-beads.md` / `guide-beans.md`.
 
 ## Provider: Beads
 
@@ -26,11 +26,11 @@ When `ticket-system.ts precheck` fails for beads, these manual diagnostics help:
 
 ### Report Data Sourcing
 
-- Activity log: `bd comments <id> --json` — structured, timestamped, author-attributed
-- State history: `bd show <id> --json` — state transitions in metadata
+- Activity log: `$TICKET_CLI comments <id> --json` — structured, timestamped, author-attributed
+- State history: `bd show <id>` — state transitions in metadata
 - Tags: `bd label list <id>` — review cycle count, handler assignments
-- Notes (QA plan): `bd show <id> --json` — notes field
-- Lead time: creation and close timestamps from `bd show --json`
+- Notes (QA plan): `bd show <id>` — notes field
+- Lead time: creation and close timestamps from `bd show <id>`
 
 ### Session Handoff
 
@@ -38,7 +38,7 @@ When `ticket-system.ts precheck` fails for beads, these manual diagnostics help:
 bd list --json              # Full state snapshot
 bd dep tree <epic-id>       # Visual progress
 bd ready --json             # What's unblocked?
-bd show <id> --json         # Read notes, metadata
+bd show <id>                # Read notes, metadata
 bd comments <id> --json     # Agent activity log
 ```
 
@@ -82,11 +82,11 @@ Beans has no server dependency. If `ticket-system.ts precheck` fails:
 
 ### Report Data Sourcing
 
-- Activity log: Parse `## [role] timestamp` body sections from `beans show --json`
+- Activity log: Parse `## [role] timestamp` body sections from `beans show <id>`
 - State transitions: Parse `## [Phase: X]` entries from body — less structured than beads
 - Review cycles: Count "Review cycle: N" entries in body
 - Notes (QA plan): Parse "## [qa] QA Test Plan" section from body
-- Lead time: Created/updated timestamps from `beans show --json`
+- Lead time: Created/updated timestamps from `beans show <id>`
 - **Note**: Report quality degrades compared to beads — body parsing is best-effort
 
 ### Session Handoff
@@ -95,7 +95,7 @@ Beans has no server dependency. If `ticket-system.ts precheck` fails:
 beans list --json               # Full state snapshot
 beans list --json --ready       # What's unblocked?
 beans list --json --is-blocked  # What's waiting?
-beans show <id> --json          # Ticket details + body (contains comments)
+beans show <id>                 # Ticket details + body (contains comments)
 ```
 
 ---
@@ -110,9 +110,13 @@ When `ticket-system.ts precheck` fails for backlog, these manual diagnostics hel
 - `backlog config list` — check project configuration
 - `backlog init "Project Name"` — initialize if needed
 
+### Custom Statuses
+
+Backlog uses 6 custom statuses matching the canonical pipeline phases: `To Do`, `Coding`, `Review`, `Testing`, `Merging`, `Done`. These are auto-configured by `precheck` in `.backlog/config.yml`.
+
 ### CLI Output Quirks
 
-- No `--json` flag; use `--plain` for machine-readable (non-TUI) output
+- Use `--plain` for machine-readable (non-TUI) output
 - `task complete` physically moves the task markdown file to a completed folder — not just a status change
 - `ready` uses `--exclude-status "Done"` — no native "unblocked" filter
 - `blocked` derived from `sequence list` — shows dependency execution order, best-effort
@@ -124,7 +128,7 @@ When `ticket-system.ts precheck` fails for backlog, these manual diagnostics hel
 - Tags: labels via `--add-label` / `--remove-label`
 - Notes (QA plan): separate notes section in task markdown
 - Lead time: task creation timestamp from view output + completion time
-- **Note**: Comment timestamps may not be available natively — report quality depends on Backlog.md's comment format. Use `comments --json` for normalized extraction.
+- **Note**: Comment timestamps may not be available natively — report quality depends on Backlog.md's comment format. Use `$TICKET_CLI comments <id> --json` for normalized extraction.
 
 ### Session Handoff
 
