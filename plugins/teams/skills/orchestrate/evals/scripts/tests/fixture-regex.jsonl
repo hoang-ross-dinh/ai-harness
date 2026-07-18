@@ -1,0 +1,6 @@
+{"tool": "Bash", "params": {"command": "echo 'hello world' > /tmp/output.txt", "description": "Write output"}}
+{"tool": "Bash", "params": {"command": "cat <<EOF > /tmp/config.yaml\nkey: value\nEOF", "description": "Write config"}}
+{"tool": "Bash", "params": {"command": "sed -i 's/old/new/g' /tmp/file.txt", "description": "Replace text"}}
+{"tool": "Bash", "params": {"command": "python3 -c 'print(1+1)'", "description": "Run python"}}
+{"tool": "Bash", "params": {"command": "git status", "description": "Check status"}}
+{"tool": "Read", "params": {"file_path": "/tmp/output.txt"}}

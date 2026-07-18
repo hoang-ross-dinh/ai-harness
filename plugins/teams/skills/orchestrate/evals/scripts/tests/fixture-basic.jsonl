@@ -1,0 +1,10 @@
+{"tool": "Bash", "params": {"command": "git status", "description": "Check git status"}}
+{"tool": "Read", "params": {"file_path": "/Users/test/src/app.ts"}}
+{"tool": "TeamCreate", "params": {"team_name": "proj-1234"}}
+{"tool": "TaskCreate", "params": {"description": "Generate orchestration report"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-coder", "name": "coder", "prompt": "Implement the fix for PROJ-1234", "model": "sonnet"}}
+{"tool": "SendMessage", "params": {"to": "coder", "message": "R feedback: fix the null check. Fix on same branch."}}
+{"tool": "Bash", "params": {"command": "ticket-system.ts --provider beads set-state 1 --phase review --reason 'CD done'"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-reviewer", "name": "reviewer", "prompt": "Review the changes on branch proj-1234-fix", "model": "opus"}}
+{"tool": "TaskList", "params": {}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-qc", "name": "qc", "prompt": "Run tests", "model": "sonnet"}}

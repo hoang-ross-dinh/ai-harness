@@ -1,6 +1,6 @@
 # Step Tracking Convention
 
-Every agent in the orchestrate-v10 pipeline tracks its workflow steps using TaskCreate/TaskUpdate.
+Every agent in the orchestrate pipeline tracks its workflow steps using TaskCreate/TaskUpdate.
 
 ## Protocol
 

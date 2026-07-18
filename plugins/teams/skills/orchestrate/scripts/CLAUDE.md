@@ -1,7 +1,7 @@
 # Scripts Directory
 
 ## Purpose
-CLI tooling that supports the orchestrate-v10 pipeline. Each script is a standalone, zero-dependency tool that agents invoke via shell commands.
+CLI tooling that supports the orchestrate pipeline. Each script is a standalone, zero-dependency tool that agents invoke via shell commands.
 
 ## Runtime
 - Node 22+ required

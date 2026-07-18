@@ -1,0 +1,11 @@
+{"tool": "Read", "params": {"file_path": "/Users/test/config.yaml"}}
+{"tool": "Bash", "params": {"command": "ticket-system.ts --provider beads precheck"}}
+{"tool": "TeamCreate", "params": {"team_name": "proj-5678"}}
+{"tool": "TaskCreate", "params": {"description": "Track pipeline progress"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-tech-lead", "name": "tech-lead", "prompt": "Decompose this work"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-coder", "name": "coder", "prompt": "Implement task 1"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-qa", "name": "qa", "prompt": "Write test plan"}}
+{"tool": "SendMessage", "params": {"to": "coder", "message": "Fix R's feedback"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-reviewer", "name": "reviewer", "prompt": "Review changes"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-qc", "name": "qc", "prompt": "Run tests"}}
+{"tool": "Agent", "params": {"subagent_type": "orchestrate-shipper", "name": "shipper", "prompt": "Create MR"}}
