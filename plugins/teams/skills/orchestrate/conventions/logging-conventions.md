@@ -93,6 +93,23 @@ $TICKET_CLI comment <id> "SUMMARY: APPROVED
 " --author reviewer
 ```
 
+**QA (test plan as comment):**
+```bash
+$TICKET_CLI comment <id> "QA TEST PLAN:
+
+## Happy Path
+- Verify shipment-events-only flow creates events without parcel
+- Confirm `start_event_processing(parcel=None)` completes successfully
+
+## Edge Cases
+- Multiple events for same shipment with no parcel
+- Event with empty carrier data + no parcel
+
+## Regression
+- Existing add_parcel flow unchanged for shipments with parcels
+" --author qa
+```
+
 **QC:**
 ```bash
 $TICKET_CLI comment <id> "SUMMARY: 4/4 new tests passed, 0 regressions
@@ -107,3 +124,40 @@ $TICKET_CLI comment <id> "SUMMARY: 4/4 new tests passed, 0 regressions
 - Pre-existing failures: 20 (on master, unrelated)
 " --author qc
 ```
+
+---
+
+## TODO Protocol
+
+**`$TICKET_CLI todos` vs Claude Code TaskCreate**:
+- **Claude Code TaskCreate/TaskUpdate** = orchestration tracking ("Step 3: Run tests — completed"). Tracks pipeline flow. Ephemeral — dies with the conversation.
+- **`$TICKET_CLI todos`** = work context ("discovered a null guard issue in processor.py"). Captures findings, deferred items, follow-ups tied to the ticket. Persistent — survives across sessions.
+
+### When to Create a TODO
+
+- CD discovers a related bug or improvement during implementation (non-blocking)
+- R flags an out-of-scope finding in their review verdict
+- QC notices a test gap not covered by the current ticket's scope
+- TL identifies follow-up work during decomposition
+
+### Commands
+
+```bash
+# Add a TODO (any agent role)
+$TICKET_CLI todos add <id> "Add metric counter for None-parcel calls" --author reviewer
+
+# List TODOs
+$TICKET_CLI todos list <id>
+# → 1. [ ] Add metric counter for None-parcel calls — @reviewer (2026-07-18)
+# → 1 open, 0 done
+
+# Mark as done
+$TICKET_CLI todos done <id> 1
+```
+
+### Guidelines
+
+- TODO text should include enough context to be actionable in a future session
+- Items are append-only — new TODOs go at the end with stable indices
+- Done items stay visible for audit; use `notes --rewrite` for cleanup if needed
+- Call `todos list` before `todos done` to verify the correct index

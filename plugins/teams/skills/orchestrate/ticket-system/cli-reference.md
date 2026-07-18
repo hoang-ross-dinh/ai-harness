@@ -45,9 +45,31 @@ All commands output **plain text** to stdout — no JSON wrapping. This keeps ou
 
 | Command | Syntax | Required Capability | Fallback |
 |---------|--------|-------------------|----------|
-| `notes` | `notes <id> <content> [--rewrite]` | `separateNotes` | Use `comment` with "QA Test Plan" header |
+| `notes` | `notes <id> <content> [--rewrite]` | `separateNotes` | Use `comment` with structured header |
 | `dep-tree` | `dep-tree <epic-id>` | `depTree` | Use `ready` and `blocked` |
 | `tag` | `tag <id> <tag> [--remove]` | `tags` | Track in `comment` entries |
+
+## TODO Tracking
+
+TODOs are stored in the notes field and managed via the `todos` subcommand. Any agent role can add TODOs.
+
+| Command | Syntax | Purpose |
+|---------|--------|---------|
+| `todos add` | `todos add <id> <text> --author <role>` | Append a TODO item with timestamp |
+| `todos done` | `todos done <id> <N>` | Mark TODO #N as done |
+| `todos list` | `todos list <id>` | List TODOs with indices and status |
+
+**Storage format** (in notes field):
+```
+- [ ] Fix null guard in processor.py — @coder (2026-07-18)
+- [x] Add metric counter for None-parcel calls — @reviewer (2026-07-18)
+```
+
+**Behavior**:
+- `add` is append-only — new items always go at the end with stable indices
+- `done` marks an item complete but does not remove it (preserves visibility)
+- `list` shows numbered items with open/done counts
+- TODOs persist across sessions via the ticket system's notes field
 
 When an optional operation is called on a provider that doesn't support it, the CLI prints an error to stderr with a fallback instruction.
 
@@ -109,6 +131,7 @@ All providers implement the `TicketProvider` interface in `ticket-system.ts`. To
 | `addDep` | `(childId, dependsOnId): ExecResult` | Declare dependency |
 | `claim` | `(id): ExecResult` | Assign to current agent |
 | `notes` | `(id, content, rewrite): ExecResult` | Update notes (separate from comments) |
+| `readNotes` | `(id): ExecResult` | Read notes field content (stdout = notes text) |
 | `depTree` | `(epicId): ExecResult` | Dependency tree visualization |
 | `tag` | `(id, tag, remove): ExecResult` | Add/remove label |
 | `comments` | `(id, json): ExecResult` | List comments; plain text or normalized JSON |

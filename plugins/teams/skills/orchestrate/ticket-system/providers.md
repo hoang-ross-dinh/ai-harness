@@ -29,7 +29,7 @@ When `ticket-system.ts precheck` fails for beads, these manual diagnostics help:
 - Activity log: `$TICKET_CLI comments <id> --json` — structured, timestamped, author-attributed
 - State history: `bd show <id>` — state transitions in metadata
 - Tags: `bd label list <id>` — review cycle count, handler assignments
-- Notes (QA plan): `bd show <id>` — notes field
+- TODOs: `$TICKET_CLI todos list <id>` — stored in notes field
 - Lead time: creation and close timestamps from `bd show <id>`
 
 ### Session Handoff
@@ -70,7 +70,7 @@ Backlog uses 6 custom statuses matching the canonical pipeline phases: `To Do`, 
 - Activity log: parse comment blocks (`---`-delimited) from `backlog task view <id> --plain`
 - State transitions: parse orchestrator's `[Phase: X]` comments
 - Tags: labels via `--add-label` / `--remove-label`
-- Notes (QA plan): separate notes section in task markdown
+- TODOs: `$TICKET_CLI todos list <id>` — stored in notes section of task markdown
 - Lead time: task creation timestamp from view output + completion time
 - **Note**: Comment timestamps may not be available natively — report quality depends on Backlog.md's comment format. Use `$TICKET_CLI comments <id> --json` for normalized extraction.
 

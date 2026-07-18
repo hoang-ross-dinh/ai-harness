@@ -241,6 +241,26 @@ test_beads_crud() {
   run_ticket_with_rc beads notes "$BEADS_TICKET_1" "Rewritten test plan" --rewrite
   assert_exit_code "$LAST_RC" "0" "notes rewrite"
 
+  # TODOs
+  run_ticket_with_rc beads todos add "$BEADS_TICKET_1" "Fix null guard in processor" --author coder
+  assert_exit_code "$LAST_RC" "0" "todos add"
+
+  run_ticket_with_rc beads todos add "$BEADS_TICKET_1" "Add metric counter" --author reviewer
+  assert_exit_code "$LAST_RC" "0" "todos add second item"
+
+  run_ticket_with_rc beads todos list "$BEADS_TICKET_1"
+  assert_exit_code "$LAST_RC" "0" "todos list"
+  assert_contains "$LAST_OUTPUT" "Fix null guard" "todos list shows first item"
+  assert_contains "$LAST_OUTPUT" "Add metric counter" "todos list shows second item"
+
+  run_ticket_with_rc beads todos done "$BEADS_TICKET_1" 1
+  assert_exit_code "$LAST_RC" "0" "todos done"
+
+  run_ticket_with_rc beads todos list "$BEADS_TICKET_1"
+  assert_exit_code "$LAST_RC" "0" "todos list after done"
+  assert_contains "$LAST_OUTPUT" "[x]" "todos list shows completed item"
+  assert_contains "$LAST_OUTPUT" "1 open, 1 done" "todos list shows correct counts"
+
   # Claim
   run_ticket_with_rc beads claim "$BEADS_TICKET_1"
   assert_exit_code "$LAST_RC" "0" "claim"
@@ -471,6 +491,26 @@ test_backlog_crud() {
   run_ticket_with_rc backlog notes "$BACKLOG_TICKET_1" "Rewritten test plan" --rewrite
   assert_exit_code "$LAST_RC" "0" "notes rewrite"
 
+  # TODOs
+  run_ticket_with_rc backlog todos add "$BACKLOG_TICKET_1" "Fix null guard in processor" --author coder
+  assert_exit_code "$LAST_RC" "0" "todos add"
+
+  run_ticket_with_rc backlog todos add "$BACKLOG_TICKET_1" "Add metric counter" --author reviewer
+  assert_exit_code "$LAST_RC" "0" "todos add second item"
+
+  run_ticket_with_rc backlog todos list "$BACKLOG_TICKET_1"
+  assert_exit_code "$LAST_RC" "0" "todos list"
+  assert_contains "$LAST_OUTPUT" "Fix null guard" "todos list shows first item"
+  assert_contains "$LAST_OUTPUT" "Add metric counter" "todos list shows second item"
+
+  run_ticket_with_rc backlog todos done "$BACKLOG_TICKET_1" 1
+  assert_exit_code "$LAST_RC" "0" "todos done"
+
+  run_ticket_with_rc backlog todos list "$BACKLOG_TICKET_1"
+  assert_exit_code "$LAST_RC" "0" "todos list after done"
+  assert_contains "$LAST_OUTPUT" "[x]" "todos list shows completed item"
+  assert_contains "$LAST_OUTPUT" "1 open, 1 done" "todos list shows correct counts"
+
   # Claim
   run_ticket_with_rc backlog claim "$BACKLOG_TICKET_1"
   assert_exit_code "$LAST_RC" "0" "claim"
@@ -620,7 +660,7 @@ test_cli_validation() {
 
 main() {
   echo "╔═══════════════════════════════════════════════════════════╗"
-  echo "║  orchestrate-v10 Integration Tests                       ║"
+  echo "║  orchestrate Integration Tests                           ║"
   echo "╚═══════════════════════════════════════════════════════════╝"
   echo ""
 

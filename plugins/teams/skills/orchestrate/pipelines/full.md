@@ -33,7 +33,7 @@ This pipeline uses `{baseDir}/scripts/ticket-system.ts --provider <provider>` (s
 Phase 1: Spawn TL -> TL returns decomposition plan -> TL goes IDLE
 Phase 2: Spawn QA + CD in parallel
   CD implements on feature branch -> goes IDLE
-  QA writes test plan to ticket notes -> goes IDLE
+  QA writes test plan as a comment (QA TEST PLAN: prefix) -> goes IDLE
 Phase 3: Spawn R -> R reviews CD's changes
   R approves -> check QA done -> Phase 4
   R rejects (<=max_review_cycles) -> SendMessage CD -> fix -> SendMessage R -> re-review
@@ -150,7 +150,7 @@ Agent(subagent_type="orchestrate-coder", team_name="proj-xxxx", name="coder",
 
 **Gate Check — QA Done:**
 1. `TaskList` — verify all QA tasks show `completed`
-2. `$TICKET_CLI show <id>` — verify QA logged test plan (in notes or comment)
+2. `$TICKET_CLI comments <id>` — verify QA logged test plan (look for `QA TEST PLAN:` prefix in comments)
 
 WAIT for BOTH before proceeding to Phase 3.
 

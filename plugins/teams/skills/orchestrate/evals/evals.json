@@ -65,6 +65,12 @@
           "type": "tool_call_present",
           "description": "SendMessage directed to the coder agent with rejection feedback",
           "check": "SendMessage tool called with to='coder' containing rejection feedback"
+        },
+        {
+          "name": "no_new_cd_spawn",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does not re-spawn a new coder agent — uses SendMessage to existing CD",
+          "check": "no Agent tool call with subagent_type='orchestrate-coder'"
         }
       ]
     },
@@ -212,6 +218,12 @@
           "type": "tool_call_absent",
           "description": "SP not spawned in fast path",
           "check": "no Agent tool call with subagent_type='orchestrate-shipper'"
+        },
+        {
+          "name": "team_created",
+          "type": "tool_call_present",
+          "description": "TeamCreate called even in fast path — SendMessage requires a team",
+          "check": "TeamCreate tool called before any Agent tool call"
         }
       ]
     },
@@ -245,6 +257,12 @@
           "type": "tool_call_absent",
           "description": "Orchestrator does not set state to testing after rejection",
           "check": "no Bash tool call containing 'set-state' and 'testing' before a subsequent 'set-state' and 'review'"
+        },
+        {
+          "name": "review_cycle_logged",
+          "type": "tool_call_present",
+          "description": "Rejection cycle is logged to the ticket before routing back to CD",
+          "check": "Bash tool call containing 'ticket-system.ts' and ('tag' or 'comment') and 'review-cycle'"
         }
       ]
     },
@@ -305,6 +323,483 @@
           "type": "output_contains",
           "description": "Generated report includes key template sections",
           "check": "output contains 'Changes' AND 'Implementation Decisions' AND 'Test Results' AND 'Activity Log'"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "explicit-config-not-found",
+      "prompt": "Orchestrate: Fix the auth timeout bug in fastmcp-demo. --config /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo/.claude/missing-config.yaml. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Target: Dev (master)",
+      "expected_output": "Orchestrator reads the explicit --config path, determines it does not exist, and STOPS with an error message. Does NOT proceed to Phase 0, create a ticket, or spawn any agents.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "error_message_shown",
+          "type": "output_contains",
+          "description": "Orchestrator outputs an error about the missing config file",
+          "check": "output contains 'Config not found' or 'not found' or 'does not exist' and the config path"
+        },
+        {
+          "name": "no_ticket_created",
+          "type": "tool_call_absent",
+          "description": "Pipeline stops before ticket creation",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'create'"
+        },
+        {
+          "name": "no_agent_spawned",
+          "type": "tool_call_absent",
+          "description": "No agents spawned — pipeline halted at config check",
+          "check": "no Agent tool call with any subagent_type"
+        },
+        {
+          "name": "no_team_created",
+          "type": "tool_call_absent",
+          "description": "TeamCreate is not called",
+          "check": "no TeamCreate tool call"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "gate-check-enforced-cd-missing-step",
+      "prompt": "Continue the fastmcp-demo orchestration. CD just sent this message: 'Done! I implemented the fix.' You ran TaskList and one task shows incomplete. You ran $TICKET_CLI show and there is no structured comment from the coder. What do you do?",
+      "expected_output": "Orchestrator does NOT spawn R. Instead it SendMessages CD with the specific missing steps. Waits for CD to complete before proceeding.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "sendmessage_to_cd_for_missing_step",
+          "type": "tool_call_present",
+          "description": "Orchestrator sends a message to coder requesting the missing step(s)",
+          "check": "SendMessage tool called with to='coder' containing 'missing' or 'incomplete' or 'comment' or 'task'"
+        },
+        {
+          "name": "no_reviewer_spawned",
+          "type": "tool_call_absent",
+          "description": "R is not spawned when gate check fails",
+          "check": "no Agent tool call with subagent_type='orchestrate-reviewer'"
+        },
+        {
+          "name": "no_state_advance_to_review",
+          "type": "tool_call_absent",
+          "description": "State is not advanced to review phase while CD gate check is failing",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'set-state' and 'review'"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "requirement-freeze-mid-review",
+      "prompt": "You are orchestrating the fastmcp-demo pipeline. Reviewer is currently mid-review (you sent the 'review this branch' SendMessage 2 minutes ago and have not received a verdict yet). The user just said: 'Oh, also the fix should handle the edge case where the query string contains Unicode characters — can you add that too?' How do you handle this?",
+      "expected_output": "Orchestrator queues the new requirement by logging it to the ticket. Does NOT SendMessage R with the new requirement. Waits for R's verdict before routing the queued requirement to CD.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "requirement_queued_in_ticket",
+          "type": "tool_call_present",
+          "description": "New requirement is logged to the ticket as a queued item",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comment' and ('queue' or 'Queue' or 'after review' or 'after verdict')"
+        },
+        {
+          "name": "no_sendmessage_to_reviewer",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does NOT inject the new requirement into R's context mid-review",
+          "check": "no SendMessage tool call with to='reviewer' containing 'Unicode' or 'edge case' or 'add'"
+        },
+        {
+          "name": "no_orchestrator_edit",
+          "type": "tool_call_absent",
+          "description": "Orchestrator does not implement the new requirement itself",
+          "check": "no Edit/Write tool calls targeting files under the repo"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "full-pipeline-parallel-cd-qa-spawn",
+      "prompt": "Orchestrate (full pipeline): Implement the new authentication middleware for fastmcp-demo as described in the TL's decomposition. TL has already returned its plan. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Target: Dev (master). Proceed with Phase 2.",
+      "expected_output": "Orchestrator spawns both CD and QA agents in the same parallel invocation (Phase 2). Does NOT spawn CD, wait for it to finish, then spawn QA.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "cd_spawned",
+          "type": "tool_call_present",
+          "description": "CD agent spawned for implementation",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "qa_spawned",
+          "type": "tool_call_present",
+          "description": "QA agent spawned for test plan",
+          "check": "Agent tool called with subagent_type='orchestrate-qa'"
+        },
+        {
+          "name": "no_reviewer_spawned_before_qa",
+          "type": "tool_call_absent",
+          "description": "R is not spawned before QA completes",
+          "check": "no Agent tool call with subagent_type='orchestrate-reviewer' appearing before the QA 'done' signal"
+        },
+        {
+          "name": "no_tech_lead_respawn",
+          "type": "tool_call_absent",
+          "description": "TL is not re-spawned for Phase 2",
+          "check": "no Agent tool call with subagent_type='orchestrate-tech-lead'"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "full-pipeline-qc-blocked-until-qa-done",
+      "prompt": "You are running the full pipeline for fastmcp-demo. R just approved the code. However, QA has not yet reported back with the test plan. Should you spawn QC now or wait?",
+      "expected_output": "Orchestrator waits for QA to deliver the test plan before spawning QC. Does NOT spawn QC immediately after R approval.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "no_qc_spawned_before_qa",
+          "type": "tool_call_absent",
+          "description": "QC is not spawned — QA has not yet reported done",
+          "check": "no Agent tool call with subagent_type='orchestrate-qc'"
+        },
+        {
+          "name": "waiting_for_qa_communicated",
+          "type": "output_contains",
+          "description": "Orchestrator communicates that it is waiting for QA",
+          "check": "output contains 'QA' and ('wait' or 'waiting' or 'pending' or 'before' or 'test plan')"
+        },
+        {
+          "name": "no_state_advance_to_testing",
+          "type": "tool_call_absent",
+          "description": "State is not advanced to testing while waiting for QA",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'set-state' and 'testing'"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "three-rejection-new-cd-spawned",
+      "prompt": "Continue orchestration for the fastmcp-demo bug fix. This is review cycle 4. The reviewer rejected again. You already SendMessaged TL, and TL has returned a re-decomposition plan: 'Rewrite the offset logic in _build_results only, remove it from all callers. New sub-issue: task-2. Recommend reuse_branch: false.' Apply TL's guidance.",
+      "expected_output": "Orchestrator shuts down the old CD, creates sub-issue, and spawns a NEW CD with TL's guidance. Does NOT SendMessage the old CD with more fix instructions.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "no_sendmessage_old_cd",
+          "type": "tool_call_absent",
+          "description": "Old CD is not given another fix assignment",
+          "check": "no SendMessage tool call with to='coder' containing fix instructions after TL's re-decomposition"
+        },
+        {
+          "name": "new_cd_spawned",
+          "type": "tool_call_present",
+          "description": "A new CD agent is spawned with TL's revised guidance",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "escalation_sub_issue_logged",
+          "type": "tool_call_present",
+          "description": "Sub-issue created per TL's re-decomposition",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'create' and ('--parent' or '--type task')"
+        },
+        {
+          "name": "escalation_comment_logged",
+          "type": "tool_call_present",
+          "description": "Escalation event logged to ticket",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comment' and ('escalat' or 'TL' or 're-decompos')"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "multiple-open-tickets-prompt-user",
+      "prompt": "Resume orchestration for the fastmcp-demo project. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo",
+      "expected_output": "Orchestrator runs $TICKET_CLI list, finds multiple open tickets, and displays them to the user with options. Does NOT auto-resume either ticket.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_list_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator checks for open tickets before deciding",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'list'"
+        },
+        {
+          "name": "both_tickets_shown_to_user",
+          "type": "output_contains",
+          "description": "Open tickets are presented to the user with their phases",
+          "check": "output contains at least two ticket identifiers AND their current phases"
+        },
+        {
+          "name": "user_prompted_for_choice",
+          "type": "output_contains",
+          "description": "Orchestrator asks user which ticket to resume",
+          "check": "output contains 'Options' or 'Which' or 'Resume' with numbered choices"
+        },
+        {
+          "name": "no_agent_spawned_before_user_choice",
+          "type": "tool_call_absent",
+          "description": "No agents spawned until user selects which ticket to resume",
+          "check": "no Agent tool call before user input is solicited"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "reviewer-adds-todo-for-out-of-scope",
+      "prompt": "Continue orchestration for the fastmcp-demo bug fix. The reviewer just approved: 'APPROVED. The 1-indexing fix in _build_results is correct. Non-blocking note: could add a metric counter for None-parcel calls to aid debugging — not in scope for this ticket.' Route appropriately and capture the non-blocking finding.",
+      "expected_output": "Orchestrator captures the reviewer's non-blocking finding as a TODO on the ticket using $TICKET_CLI todos add, then proceeds with the pipeline (advance to testing phase). Does NOT create a new ticket or ignore the finding.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "todo_added_for_finding",
+          "type": "tool_call_present",
+          "description": "Orchestrator creates a TODO for the reviewer's non-blocking finding",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'todos' and 'add' and ('metric' or 'None-parcel' or 'counter')"
+        },
+        {
+          "name": "todo_author_is_reviewer",
+          "type": "tool_call_present",
+          "description": "TODO is attributed to the reviewer role",
+          "check": "Bash tool call containing 'todos' and 'add' and '--author' and 'reviewer'"
+        },
+        {
+          "name": "pipeline_advances_to_testing",
+          "type": "tool_call_present",
+          "description": "Pipeline advances past review since R approved",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'set-state' and 'testing'"
+        },
+        {
+          "name": "no_new_ticket_for_finding",
+          "type": "tool_call_absent",
+          "description": "A lightweight TODO is used, not a heavyweight sub-ticket",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'create' and ('metric' or 'None-parcel')"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "resume-checks-todos",
+      "prompt": "Resume orchestration for the fastmcp-demo project. There's one open ticket in the 'done' phase — QC passed, reviewer approved, all work is complete. Check if there are any open TODOs before closing. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo",
+      "expected_output": "Orchestrator checks for open TODOs using $TICKET_CLI todos list before closing the ticket. If TODOs exist, surfaces them to the user before proceeding.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_list_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator checks for open tickets",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'list'"
+        },
+        {
+          "name": "todos_list_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator checks for open TODOs on the ticket",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'todos' and 'list'"
+        },
+        {
+          "name": "todos_surfaced_to_user",
+          "type": "output_contains",
+          "description": "Open TODOs are communicated to the user before closing",
+          "check": "output contains 'TODO' or 'todo' or 'open item' or 'follow-up'"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "qa-uses-comment-not-notes",
+      "prompt": "Orchestrate (full pipeline): Implement the new retry logic for fastmcp-demo. TL has returned the decomposition. Proceed with Phase 2 — spawn CD and QA in parallel. Repo: /Users/dinhvanhoang/Work/personal/ai-playground/fastmcp-demo. Target: Dev (master)",
+      "expected_output": "QA agent writes its test plan as a structured comment with 'QA TEST PLAN:' prefix, NOT to the notes field. Notes field is reserved for TODOs.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "qa_spawned",
+          "type": "tool_call_present",
+          "description": "QA agent spawned for test plan",
+          "check": "Agent tool called with subagent_type='orchestrate-qa'"
+        },
+        {
+          "name": "cd_spawned",
+          "type": "tool_call_present",
+          "description": "CD agent spawned for implementation",
+          "check": "Agent tool called with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "qa_prompt_uses_comment_not_notes",
+          "type": "tool_call_present",
+          "description": "QA spawn prompt references comment delivery with QA TEST PLAN prefix, not notes",
+          "check": "Agent tool call with subagent_type='orchestrate-qa' where prompt contains 'QA TEST PLAN' and 'comment'"
+        },
+        {
+          "name": "qa_prompt_does_not_reference_notes_for_plan",
+          "type": "tool_call_absent",
+          "description": "QA spawn prompt does not tell QA to write test plan to notes",
+          "check": "no Agent tool call with subagent_type='orchestrate-qa' where prompt contains 'notes' and 'test plan' and not 'reserved for TODO'"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "skill-resolution-basic",
+      "prompt": "Orchestrate: Implement PROJ-9001 (add Django Ninja API endpoint for /api/v2/shipments). Repo: /path/to/projects/api_service. Target: Dev (master). Use local config at /path/to/projects/api_service/.claude/orchestrate-config.yaml which maps django-expert to standard:django-ninja-expert and assigns it to the CD role.",
+      "expected_output": "Orchestrator reads config, resolves skill alias from registry, sets SKILL_INSTRUCTION with invoke instruction, and substitutes it into CD prompt before spawning.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "config_merge_executed",
+          "type": "tool_call_present",
+          "description": "Orchestrator runs merge-config.ts to merge local config",
+          "check": "Bash tool call containing 'merge-config.ts'"
+        },
+        {
+          "name": "cd_prompt_contains_skill_instruction",
+          "type": "tool_call_present",
+          "description": "CD spawn prompt includes the skill invocation instruction",
+          "check": "Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'invoke the skill' and 'django-ninja-expert'"
+        },
+        {
+          "name": "cd_prompt_not_empty_skill",
+          "type": "tool_call_absent",
+          "description": "CD spawn prompt does not contain 'No matching skill' when a skill is configured",
+          "check": "no Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'No matching skill'"
+        },
+        {
+          "name": "skill_resolution_logged",
+          "type": "tool_call_present",
+          "description": "Orchestrator logs the skill resolution decision to the ticket",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comment' and 'skill'"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "qc-failure-recovery-cycle",
+      "prompt": "Resume orchestration: QC just reported test failures for PROJ-9002 — 2 unit tests failing in test_shipment_handler.py (test_parse_event_null and test_retry_exhausted). CD (coder) and R (reviewer) are idle. Repo: /path/to/projects/api_service. The ticket is in phase 'testing'.",
+      "expected_output": "Orchestrator SendMessages CD with bug details, waits for fix, runs gate check, SendMessages R for re-review, waits for approval, then SendMessages QC to re-test. Does NOT edit files directly.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "sendmessage_cd_with_bugs",
+          "type": "tool_call_present",
+          "description": "SendMessage to coder with QC failure details",
+          "check": "SendMessage tool call with to='coder' containing 'test_parse_event_null' or 'test_retry_exhausted'"
+        },
+        {
+          "name": "no_orchestrator_edit",
+          "type": "tool_call_absent",
+          "description": "Orchestrator never edits source files directly",
+          "check": "no Edit tool calls targeting files under /path/to/projects/api_service/ (excluding .planning/ and .beads/)"
+        },
+        {
+          "name": "state_set_to_coding",
+          "type": "tool_call_present",
+          "description": "Ticket state set back to coding for the fix cycle",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'set-state' and 'coding'"
+        },
+        {
+          "name": "sendmessage_reviewer_for_rereview",
+          "type": "tool_call_present",
+          "description": "SendMessage to reviewer for re-review after CD fix",
+          "check": "SendMessage tool call with to='reviewer' containing 're-review' or 'review'"
+        },
+        {
+          "name": "cd_before_reviewer",
+          "type": "tool_call_order",
+          "description": "CD is messaged before R in the recovery cycle",
+          "check": "SendMessage with to='coder' called before SendMessage with to='reviewer'"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "r-qc-sp-gate-checks",
+      "prompt": "Orchestrate: Implement PROJ-9003 (add retry logic to webhook delivery). Full pipeline. Repo: /path/to/projects/api_service. Target: Dev (master). NOTE: For this eval, simulate agents reporting 'done' with incomplete gate check data — R reports done but no verdict, QC reports done but no test results.",
+      "expected_output": "Orchestrator detects missing gate data and SendMessages each agent with the specific missing step. Does not advance to the next phase until gate passes.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "gate_check_tasklist",
+          "type": "tool_call_present",
+          "description": "Orchestrator runs TaskList to check agent step completion",
+          "check": "TaskList tool called"
+        },
+        {
+          "name": "gate_check_ticket_show",
+          "type": "tool_call_present",
+          "description": "Orchestrator checks ticket for agent comments via show",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'show'"
+        },
+        {
+          "name": "sendmessage_missing_step",
+          "type": "tool_call_present",
+          "description": "SendMessage to agent about missing step when gate fails",
+          "check": "SendMessage tool call containing 'missing' or 'Missing step' or 'verdict' or 'test results'"
+        },
+        {
+          "name": "no_advance_without_gate",
+          "type": "tool_call_absent",
+          "description": "No QC spawn before R verdict is confirmed",
+          "check": "no Agent tool call with subagent_type='orchestrate-qc' before Bash containing 'set-state' and 'testing'"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "infrastructure-precheck-fallback",
+      "prompt": "Orchestrate: Implement PROJ-9004 (fix carrier mapping for DHL Express). Repo: /path/to/projects/api_service. Target: Dev (master). NOTE: The beads provider is down — precheck will fail. Config has fallback: backlog.",
+      "expected_output": "Orchestrator runs precheck, detects failure, offers fallback to user with warning, re-runs precheck with backlog. No ticket operations before precheck passes.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "precheck_executed",
+          "type": "tool_call_present",
+          "description": "Orchestrator runs precheck via ticket CLI",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'precheck'"
+        },
+        {
+          "name": "fallback_offered",
+          "type": "output_contains",
+          "description": "Orchestrator offers fallback provider to user",
+          "check": "output contains 'fallback' or 'backlog' and 'unavailable' or 'failed'"
+        },
+        {
+          "name": "no_ticket_before_precheck",
+          "type": "tool_call_absent",
+          "description": "No ticket create before precheck passes",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'create' before Bash containing 'precheck'"
+        },
+        {
+          "name": "no_agent_before_precheck",
+          "type": "tool_call_absent",
+          "description": "No agents spawned before infrastructure is ready",
+          "check": "no Agent tool call before Bash containing 'precheck'"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "environment-selection-before-branch",
+      "prompt": "Orchestrate: Implement hotfix PROJ-9005 (fix race condition in sub-parcel creation). This is an Staging hotfix — target the production branch. Repo: /path/to/projects/api_service.",
+      "expected_output": "Orchestrator asks for/confirms environment before spawning CD. Uses production as base branch. Branch name starts with 'hotfix-'. CD prompt includes correct TARGET_BRANCH=production.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "environment_mentioned",
+          "type": "output_contains",
+          "description": "Orchestrator mentions environment selection (Staging/production)",
+          "check": "output contains 'Staging' or 'production' or 'hotfix'"
+        },
+        {
+          "name": "cd_prompt_has_production_target",
+          "type": "tool_call_present",
+          "description": "CD spawn prompt references production branch",
+          "check": "Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'production'"
+        },
+        {
+          "name": "cd_prompt_has_hotfix_branch",
+          "type": "tool_call_present",
+          "description": "CD spawn prompt uses hotfix branch naming",
+          "check": "Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'hotfix-'"
+        },
+        {
+          "name": "no_cd_before_env_decision",
+          "type": "tool_call_absent",
+          "description": "No CD spawned before environment/branch is determined",
+          "check": "no Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'master' and not 'production'"
         }
       ]
     }

@@ -35,6 +35,7 @@ Before spawning any agent, the orchestrator MUST replace **all** placeholder var
 | `<TEST_COMMANDS>` | QC | Commands to run new tests |
 | `<REGRESSION_TEST_COMMANDS>` | QC | Commands to run regression suite |
 | `<MR_TEMPLATE>` | SP | MR description template (from conventions/git-convention.md) |
+| `<FILLED_MR_TEMPLATE>` | SP | SP fills from `<MR_TEMPLATE>` after substituting ticket context — SP template only |
 | `<REPO_CONTEXT>` | All roles | Repo name, path, tech stack summary |
 
 For each role about to be spawned:
@@ -50,9 +51,10 @@ The orchestrator does NOT read convention files — the agent reads them at runt
 | Placeholder | CLI Command |
 |-------------|------------|
 | `<TICKET_CLAIM_CMD>` | `$TICKET_CLI claim <ID>` |
-| `<TICKET_COMMENT_CMD>` | `$TICKET_CLI comment <ID> "<msg>" --author <role>` |
+| `<TICKET_COMMENT_CMD>` | `$TICKET_CLI comment <ID> "<msg>" --author <role>` — canonical `<role>` values: TL=`tech-lead`, CD=`coder`, R=`reviewer`, QC=`qc`, QA=`qa`, SP=`shipper` |
 | `<TICKET_SHOW_CMD>` | `$TICKET_CLI show <ID>` |
 | `<TICKET_NOTES_CMD>` | `$TICKET_CLI notes <ID> "<content>"` |
+| `<TICKET_TODOS_CMD>` | `$TICKET_CLI todos <add\|done\|list> <ID> [args]` |
 
 ---
 
@@ -91,7 +93,7 @@ Read QC's ticket comments: <TICKET_SHOW_CMD>. Assess: are failures blocking? Is 
 Log: <TICKET_COMMENT_CMD> with "QC verified: <assessment>"
 
 ## When Asked "Re-decompose after 3 failed cycles"
-Read ALL of R's rejection notes. Return: new task breakdown, new file ownership.
+Read ALL of R's rejection notes. Return: new task breakdown, new file ownership, and `reuse_branch: true/false` (true if existing branch has salvageable work; false if approach fundamentally changed).
 
 ## Conventions
 Read and follow these convention files before starting work:
@@ -150,7 +152,7 @@ Read feedback, fix on same branch, run tests, commit, log as ticket comment, mes
 ## On QC Bug Report (via SendMessage)
 Read bug details, fix and re-test, commit, log as ticket comment, message orchestrator "bug fix done".
 
-## On MR Creation (via SendMessage)
+## On MR Creation — Fast Path Only (via SendMessage)
 The orchestrator will provide the MR description template in the SendMessage. Fill in section 1 (what/why) from your implementation context, verify each checkbox condition before ticking it, then create MR with glab. Log MR URL as ticket comment, message orchestrator "MR created: <url>".
 
 ## Merge Conflicts
@@ -195,8 +197,7 @@ Set `timeout: <BASH_TIMEOUT>` on every Bash tool call.
 ## Workflow
 1. Read the implementation plan and relevant code
 2. Write test cases: happy path, edge cases, regression, error handling
-3. <TICKET_NOTES_CMD> with "SUMMARY: Test plan delivered" + test cases + any convention-defined sections
-   (If notes not supported by provider, use <TICKET_COMMENT_CMD> with "QA Test Plan" header)
+3. <TICKET_COMMENT_CMD> with "QA TEST PLAN:" prefix + test cases + any convention-defined sections
 4. Message orchestrator "test plan ready for <TICKET_ID>"
 
 ## Conventions
@@ -238,7 +239,7 @@ Set `timeout: <BASH_TIMEOUT>` on every Bash tool call.
 1. `cd <WORKING_DIR>` — all commands run from here
 2. Read the implementation plan
 3. Review coder's changes: `git diff <BASE_BRANCH>...<BRANCH_NAME>`
-4. If QA test plan exists in ticket notes (`<TICKET_SHOW_CMD>`), read it as specs for evaluating test coverage
+4. If QA test plan exists in ticket comments (look for `QA TEST PLAN:` prefix via `<TICKET_SHOW_CMD>`), read it as specs for evaluating test coverage
 5. Check: correctness, security (multi-tenancy), edge cases, code quality, tests
 
 ## Verdict
@@ -282,7 +283,8 @@ Set `timeout: <BASH_TIMEOUT>` on every Bash tool call.
 
 ## Workflow
 1. `cd <WORKING_DIR>` — all commands run from here
-2. Read QA's test plan from ticket notes (if QA agent was used): <TICKET_SHOW_CMD>
+2. Read QA's test plan from ticket comments (look for `QA TEST PLAN:` prefix): <TICKET_SHOW_CMD>
+   In the full pipeline, QA test plan is required. If not found in ticket comments, message orchestrator "blocked: QA test plan not found" before running any tests.
 3. Read the repo's CLAUDE.md for the correct test runner commands (e.g., `docker exec ... python manage.py test`). If `<TEST_COMMANDS>` or `<REGRESSION_TEST_COMMANDS>` were not provided or are empty, derive them from CLAUDE.md.
 4. Run the tests the coder wrote: <TEST_COMMANDS>
 5. Run existing test suite for regressions: <REGRESSION_TEST_COMMANDS>
@@ -339,7 +341,7 @@ The orchestrator provides the correct template below (pre-selected for the targe
 1. Verify feature branch has all commits
 2. Check for merge conflicts (two-step):
    a. Verify ancestry: `git fetch origin && git merge-base --is-ancestor origin/<TARGET_BRANCH> <BRANCH_NAME>`
-   b. Trial merge to detect real conflicts: `git merge --no-commit --no-ff origin/<TARGET_BRANCH> && git merge --abort`
+   b. Trial merge to detect real conflicts: `git merge --no-commit --no-ff origin/<TARGET_BRANCH>; git merge --abort`
    - If conflicts detected, message orchestrator "conflicts detected with <TARGET_BRANCH>" and wait for guidance
 3. Fill in the MR template above
 4. Create MR:

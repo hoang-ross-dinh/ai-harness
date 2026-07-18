@@ -1,5 +1,5 @@
 #!/usr/bin/env -S node --experimental-strip-types
-// ticket-system.ts — Provider-agnostic ticket system CLI for orchestrate-v10
+// ticket-system.ts — Provider-agnostic ticket system CLI for orchestrate
 // Run: ./ticket-system.ts --provider beads|backlog <command> [args]
 
 const { spawnSync } = require('node:child_process');
@@ -19,6 +19,37 @@ interface CreateArgs {
   parent?: string;
   externalRef?: string;
   description?: string;
+}
+
+interface TodoItem {
+  text: string;
+  done: boolean;
+  author: string;
+  created: string;
+}
+
+// ─── TODO Helpers ────────────────────────────────────────────────────────────
+
+function parseTodos(notes: string): TodoItem[] {
+  const items: TodoItem[] = [];
+  const pattern = /^- \[([ x])\] (.+?) — @(\S+)(?: \((\d{4}-\d{2}-\d{2})\))?$/gm;
+  let match;
+  while ((match = pattern.exec(notes)) !== null) {
+    items.push({
+      done: match[1] === 'x',
+      text: match[2],
+      author: match[3],
+      created: match[4] ?? 'unknown',
+    });
+  }
+  return items;
+}
+
+function renderTodos(items: TodoItem[]): string {
+  if (!items.length) return '';
+  return items
+    .map(t => `- [${t.done ? 'x' : ' '}] ${t.text} — @${t.author} (${t.created})`)
+    .join('\n');
 }
 
 interface ExecResult {
@@ -60,6 +91,7 @@ interface TicketProvider {
   addDep(childId: string, dependsOnId: string): ExecResult;
   claim(id: string): ExecResult;
   notes(id: string, content: string, rewrite: boolean): ExecResult;
+  readNotes(id: string): ExecResult;
   depTree(epicId: string): ExecResult;
   tag(id: string, tag: string, remove: boolean): ExecResult;
   comments(id: string, json: boolean): ExecResult;
@@ -236,6 +268,19 @@ class BeadsProvider implements TicketProvider {
     return this.run(['update', id, flag, content]);
   }
 
+  readNotes(id: string): ExecResult {
+    const result = this.run(['show', id, '--json']);
+    if (!result.ok) return result;
+    try {
+      const data = JSON.parse(result.stdout);
+      const issue = Array.isArray(data) ? data[0] : data;
+      const notes = (issue?.['notes'] ?? '') as string;
+      return { ok: true, stdout: notes, stderr: '' };
+    } catch {
+      return { ok: true, stdout: '', stderr: '' };
+    }
+  }
+
   depTree(epicId: string): ExecResult {
     return this.run(['dep', 'tree', epicId]);
   }
@@ -386,6 +431,18 @@ class BacklogProvider implements TicketProvider {
     return this.run(['task', 'edit', id, flag, content]);
   }
 
+  readNotes(id: string): ExecResult {
+    const result = this.run(['task', 'view', id, '--plain']);
+    if (!result.ok) return result;
+    const text = result.stdout;
+    const notesIdx = text.indexOf('\nNotes:\n');
+    if (notesIdx < 0) return { ok: true, stdout: '', stderr: '' };
+    const afterHeader = text.slice(notesIdx + '\nNotes:\n'.length);
+    const nextSectionIdx = afterHeader.search(/^\n[A-Z][a-z]+.*:\n/m);
+    const notes = nextSectionIdx >= 0 ? afterHeader.slice(0, nextSectionIdx) : afterHeader;
+    return { ok: true, stdout: notes.trim(), stderr: '' };
+  }
+
   depTree(_epicId: string): ExecResult {
     return this.run(['sequence', 'list', '--plain']);
   }
@@ -461,6 +518,9 @@ Commands:
   notes <id> <content> [--rewrite]      Update notes
   dep-tree <epic-id>                    Show dependency tree
   tag <id> <tag> [--remove]             Add/remove label
+  todos add <id> <text> --author <role> Add a TODO item
+  todos done <id> <N>                   Mark TODO #N as done
+  todos list <id>                       List TODOs for ticket
 
 Options:
   --provider <beads|backlog>  Provider (or TICKET_PROVIDER env var)
@@ -617,8 +677,53 @@ function dispatch(provider: TicketProvider, command: string, positional: string[
       return provider.tag(id, tagName, flags['remove'] === 'true');
     }
 
+    case 'todos': {
+      const sub = positional[0];
+      const id = positional[1];
+      if (!sub || !id) fail('todos requires: <add|done|list> <ticket-id> [args]');
+
+      const notesResult = provider.readNotes(id);
+      if (!notesResult.ok) return notesResult;
+      const items = parseTodos(notesResult.stdout);
+
+      switch (sub) {
+        case 'add': {
+          const text = positional[2];
+          if (!text) fail('todos add requires: <id> <text> --author <role>');
+          if (!flags['author']) fail('todos add requires --author');
+          const created = new Date().toISOString().slice(0, 10);
+          items.push({ text, done: false, author: flags['author'], created });
+          const rendered = renderTodos(items);
+          return provider.notes(id, rendered, true);
+        }
+        case 'done': {
+          const n = parseInt(positional[2], 10);
+          if (isNaN(n) || n < 1 || n > items.length) {
+            fail(`Invalid TODO index ${positional[2] ?? '(missing)'}. Range: 1-${items.length || 0}`);
+          }
+          if (items[n - 1].done) {
+            return { ok: true, stdout: `TODO #${n} already done.`, stderr: '' };
+          }
+          items[n - 1].done = true;
+          const rendered = renderTodos(items);
+          return provider.notes(id, rendered, true);
+        }
+        case 'list': {
+          if (!items.length) return { ok: true, stdout: 'No TODOs.', stderr: '' };
+          const lines = items.map((t, i) =>
+            `${i + 1}. [${t.done ? 'x' : ' '}] ${t.text} — @${t.author} (${t.created})`
+          );
+          const open = items.filter(t => !t.done).length;
+          lines.push(`\n${open} open, ${items.length - open} done`);
+          return { ok: true, stdout: lines.join('\n'), stderr: '' };
+        }
+        default:
+          fail(`Unknown todos subcommand '${sub}'. Valid: add, done, list`);
+      }
+    }
+
     default:
-      fail(`Unknown command '${command}'. Valid: precheck, capabilities, create, close, comment, comments, set-state, show, list, ready, blocked, add-dep, claim, notes, dep-tree, tag`);
+      fail(`Unknown command '${command}'. Valid: precheck, capabilities, create, close, comment, comments, set-state, show, list, ready, blocked, add-dep, claim, notes, dep-tree, tag, todos`);
   }
 }
 

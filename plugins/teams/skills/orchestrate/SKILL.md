@@ -4,7 +4,7 @@ argument-hint: "[--config <path>]"
 description: Use when implementing tickets or epics using an agent team with parallel phases, code review pipeline, and ticket system tracking across sessions. Trigger phrases: "orchestrate", "implement PROJ-xxxx", "work on PROJ-xxxx", "implement this story", "fix this ticket", "run the pipeline", "resume orchestration", "continue where we left off", "pick up the ticket". Trigger proactively when the user pastes a ticket URL, mentions an epic with sub-tickets, describes implementation work spanning multiple files or repos, or asks to implement/fix/build anything referencing a ticket ID. Resume triggers: "re-run pipeline", "continue where we left off", "pick up the ticket", "update orchestration status".
 ---
 
-# Orchestrate v10
+# Orchestrate
 
 Combine a **configurable ticket system** for persistent dependency-aware tracking with **Agent Teams** for parallel execution. The ticket system handles *what* and *when*. Agent Teams handle *how*. The ticket system is the **single source of truth** for all orchestration state.
 
@@ -258,8 +258,10 @@ Agent output uses two channels:
 
 | Channel | Operation | Purpose | Who |
 |---------|-----------|---------|-----|
-| **Notes** | `$TICKET_CLI notes` (if supported) | QA test plan (deliverable) | QA only |
-| **Comments** | `$TICKET_CLI comment` | Status updates, reports, verdicts | All agents |
+| **TODOs** | `$TICKET_CLI todos` | Deferred follow-ups, discovered work | Any agent |
+| **Comments** | `$TICKET_CLI comment` | Status updates, reports, verdicts, QA test plan | All agents |
+
+QA test plans are delivered as structured comments (prefixed with `QA TEST PLAN:`) — they are write-once artifacts suited to the immutable comment channel. The `notes` field is reserved for TODO items managed by `$TICKET_CLI todos`.
 
 For structured report format and examples, read `{baseDir}/conventions/logging-conventions.md`.
 
