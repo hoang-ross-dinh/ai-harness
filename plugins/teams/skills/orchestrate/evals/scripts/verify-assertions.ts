@@ -68,12 +68,22 @@ type GradingOutput = {
 
 // --- Parsing helpers ---
 
+function resolveToolName(name: string): string | null {
+  if (KNOWN_TOOLS.has(name)) return name;
+  const lower = name.toLowerCase();
+  for (const t of KNOWN_TOOLS) {
+    if (t.toLowerCase() === lower) return t;
+  }
+  return null;
+}
+
 function extractToolNames(check: string): string[] {
   const found: string[] = [];
-  // Match capitalized words that are known tools
-  const words = check.match(/\b[A-Z][a-zA-Z]+\b/g) ?? [];
+  // Match capitalized words that are known tools (case-insensitive lookup)
+  const words = check.match(/\b[A-Za-z][a-zA-Z]+\b/g) ?? [];
   for (const w of words) {
-    if (KNOWN_TOOLS.has(w)) found.push(w);
+    const resolved = resolveToolName(w);
+    if (resolved) found.push(resolved);
   }
   return [...new Set(found)];
 }
@@ -82,11 +92,11 @@ type ParamCondition = { key: string; value: string };
 
 function extractParamConditions(check: string): ParamCondition[] {
   const conditions: ParamCondition[] = [];
-  // Match key='value' or key="value"
-  const re = /(\w+)\s*=\s*['"]([^'"]+)['"]/g;
+  // Match key='value', key="value", or key=unquoted_value
+  const re = /(\w+)\s*=\s*(?:['"]([^'"]+)['"]|(\S+))/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(check)) !== null) {
-    conditions.push({ key: m[1], value: m[2] });
+    conditions.push({ key: m[1], value: m[2] ?? m[3] });
   }
   return conditions;
 }
@@ -137,25 +147,27 @@ function extractPathPatterns(check: string): { include: string[]; exclude: strin
 }
 
 function extractOrdering(check: string): { before: string[]; after: string[] } | null {
-  // "A before B" or "B after A" — tolerate filler words like "any", "first", "the" between "before/after" and the tool name
-  const beforeRe = /([A-Z][a-zA-Z]+)\s+(?:tool\s+)?(?:called?\s+)?before\s+(?:\w+\s+)?([A-Z][a-zA-Z]+)/i;
-  const afterRe = /([A-Z][a-zA-Z]+)\s+(?:tool\s+)?(?:called?\s+)?after\s+(?:\w+\s+)?([A-Z][a-zA-Z]+)/i;
-
-  const beforeMatch = check.match(beforeRe);
-  if (beforeMatch) {
-    const a = beforeMatch[1];
-    const b = beforeMatch[2];
-    if (KNOWN_TOOLS.has(a) && KNOWN_TOOLS.has(b)) {
-      return { before: [a], after: [b] };
+  // "A before B" or "B after A" — tolerate filler words (e.g. "before the first Agent")
+  // Strategy: split on "before"/"after", resolve the last known tool on each side
+  const beforeIdx = check.search(/\bbefore\b/i);
+  if (beforeIdx >= 0) {
+    const leftPart = check.slice(0, beforeIdx);
+    const rightPart = check.slice(beforeIdx + "before".length);
+    const leftTools = extractToolNames(leftPart);
+    const rightTools = extractToolNames(rightPart);
+    if (leftTools.length > 0 && rightTools.length > 0) {
+      return { before: [leftTools[leftTools.length - 1]], after: [rightTools[0]] };
     }
   }
 
-  const afterMatch = check.match(afterRe);
-  if (afterMatch) {
-    const a = afterMatch[1];
-    const b = afterMatch[2];
-    if (KNOWN_TOOLS.has(a) && KNOWN_TOOLS.has(b)) {
-      return { after: [a], before: [b] };
+  const afterIdx = check.search(/\bafter\b/i);
+  if (afterIdx >= 0) {
+    const leftPart = check.slice(0, afterIdx);
+    const rightPart = check.slice(afterIdx + "after".length);
+    const leftTools = extractToolNames(leftPart);
+    const rightTools = extractToolNames(rightPart);
+    if (leftTools.length > 0 && rightTools.length > 0) {
+      return { after: [leftTools[leftTools.length - 1]], before: [rightTools[0]] };
     }
   }
 

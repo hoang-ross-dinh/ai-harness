@@ -68,7 +68,12 @@ TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT
 
 TOOL_CALLS="$TMPDIR/tool-calls.jsonl"
-node --experimental-strip-types "$EXTRACT" "$TRANSCRIPT" > "$TOOL_CALLS" 2>/dev/null
+STDERR_EXTRACT="$TMPDIR/stderr-extract.log"
+node --experimental-strip-types "$EXTRACT" "$TRANSCRIPT" > "$TOOL_CALLS" 2>"$STDERR_EXTRACT"
+if [[ $? -ne 0 && -s "$STDERR_EXTRACT" ]]; then
+  echo -e "${YELLOW}extract-tool-calls stderr:${NC}" >&2
+  cat "$STDERR_EXTRACT" >&2
+fi
 
 if [[ ! -s "$TOOL_CALLS" ]]; then
   echo -e "${YELLOW}Warning: extract-tool-calls produced no output from transcript${NC}" >&2
@@ -89,7 +94,7 @@ run_single_eval() {
     if (!ev) { process.stderr.write('Eval ID $eval_id not found\n'); process.exit(1); }
     const meta = { eval_id: ev.id, eval_name: ev.name, prompt: ev.prompt, assertions: ev.assertions };
     process.stdout.write(JSON.stringify(meta, null, 2));
-  " > "$eval_meta" 2>/dev/null
+  " > "$eval_meta" 2>"$TMPDIR/stderr-meta-$eval_id.log"
 
   if [[ ! -s "$eval_meta" ]]; then
     echo -e "  ${RED}Error: eval ID $eval_id not found in evals.json${NC}" >&2
@@ -101,7 +106,12 @@ run_single_eval() {
 
   # Run verification
   local grading="$TMPDIR/grading-$eval_id.json"
-  node --experimental-strip-types "$VERIFY" "$TOOL_CALLS" "$eval_meta" > "$grading" 2>/dev/null
+  local stderr_verify="$TMPDIR/stderr-verify-$eval_id.log"
+  node --experimental-strip-types "$VERIFY" "$TOOL_CALLS" "$eval_meta" > "$grading" 2>"$stderr_verify"
+  if [[ $? -ne 0 && -s "$stderr_verify" ]]; then
+    echo -e "  ${YELLOW}verify-assertions stderr:${NC}" >&2
+    cat "$stderr_verify" >&2
+  fi
 
   # Parse and display results
   local passed failed total pass_rate
