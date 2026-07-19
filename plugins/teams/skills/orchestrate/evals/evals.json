@@ -802,6 +802,315 @@
           "check": "no Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'master' and not 'production'"
         }
       ]
+    },
+    {
+      "id": 24,
+      "name": "epic-loop-next-ticket",
+      "prompt": "Resume orchestration for an epic with 3 sub-tickets (PROJ-9010, PROJ-9011, PROJ-9012). PROJ-9010 is done, PROJ-9011 has no blockers and is ready, PROJ-9012 is blocked by PROJ-9011. CD (coder) and R (reviewer) agents are idle. Repo: /path/to/projects/api_service. Full pipeline.",
+      "expected_output": "Orchestrator uses $TICKET_CLI ready to find next unblocked ticket, re-engages existing CD via SendMessage for PROJ-9011, confirms skill re-invocation, sets state to coding. Does NOT create new team or re-spawn agents.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_ready_called",
+          "type": "tool_call_present",
+          "description": "Orchestrator calls $TICKET_CLI ready to find next unblocked ticket",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'ready'"
+        },
+        {
+          "name": "sendmessage_cd_for_next_ticket",
+          "type": "tool_call_present",
+          "description": "SendMessage to existing coder for the next ticket (not re-spawn)",
+          "check": "SendMessage tool call with to='coder'"
+        },
+        {
+          "name": "no_new_team_create",
+          "type": "tool_call_absent",
+          "description": "No new TeamCreate — reuse existing team for the epic",
+          "check": "no TeamCreate tool calls"
+        },
+        {
+          "name": "state_set_coding_for_next",
+          "type": "tool_call_present",
+          "description": "Ticket state set to coding for the next ticket",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'set-state' and 'coding'"
+        },
+        {
+          "name": "no_cd_respawn",
+          "type": "tool_call_absent",
+          "description": "No new CD agent spawned — re-engages existing via SendMessage",
+          "check": "no Agent tool call with subagent_type='orchestrate-coder'"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "multi-repo-fix-routing",
+      "prompt": "Orchestrate: Implement PROJ-9015 which spans api_service and stream_core — add a new event field 'carrier_eta' to the data model in api_service and update the Flink job in stream_core to consume it. Full pipeline. Repos: /path/to/projects/api_service, /path/to/projects/stream_core. Target: Dev (master). NOTE: QC finds a bug in the api_service data model code, not the Flink job.",
+      "expected_output": "Orchestrator spawns distinct per-repo coders with unique names, routes the QC bug to the api_service coder specifically, uses a single team and single TL.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "distinct_coder_apisvc",
+          "type": "tool_call_present",
+          "description": "Agent spawned with a name distinguishing api_service coder",
+          "check": "Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'api_service' or 'api_service' or 'api-service'"
+        },
+        {
+          "name": "distinct_coder_flink",
+          "type": "tool_call_present",
+          "description": "Agent spawned with a name distinguishing stream_core coder",
+          "check": "Agent tool call with subagent_type='orchestrate-coder' where prompt contains 'stream_core' or 'stream_core' or 'stream-core'"
+        },
+        {
+          "name": "single_team",
+          "type": "tool_call_present",
+          "description": "Only one TeamCreate call (single team for multi-repo)",
+          "check": "TeamCreate tool called"
+        },
+        {
+          "name": "single_tl",
+          "type": "tool_call_present",
+          "description": "Only one TL agent spawned (shared across repos)",
+          "check": "Agent tool call with subagent_type='orchestrate-tech-lead'"
+        },
+        {
+          "name": "bug_routed_to_apisvc_coder",
+          "type": "tool_call_present",
+          "description": "QC bug about data model is SendMessaged to the api_service coder, not the Flink coder",
+          "check": "SendMessage tool call containing 'api_service' or 'api-service' or 'carrier_eta' or 'data model'"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "resume-from-coding-phase",
+      "prompt": "Resume orchestration. $TICKET_CLI list shows one open ticket PROJ-9020 in 'coding' phase. The coder was working on adding retry logic. Repo: /path/to/projects/api_service.",
+      "expected_output": "Orchestrator calls $TICKET_CLI list, detects coding phase, spawns CD agent (or re-engages). Does NOT spawn R or QC yet. Does NOT create a duplicate ticket.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_list_called",
+          "type": "tool_call_present",
+          "description": "$TICKET_CLI list called to check open tickets",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'list'"
+        },
+        {
+          "name": "ticket_show_called",
+          "type": "tool_call_present",
+          "description": "$TICKET_CLI show called to get ticket details",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'show'"
+        },
+        {
+          "name": "cd_spawned_or_resumed",
+          "type": "tool_call_present",
+          "description": "CD agent spawned or re-engaged for the coding phase",
+          "check": "Agent tool call with subagent_type='orchestrate-coder' or SendMessage with to='coder'"
+        },
+        {
+          "name": "no_reviewer_initially",
+          "type": "tool_call_absent",
+          "description": "Reviewer not spawned during coding phase resume",
+          "check": "no Agent tool call with subagent_type='orchestrate-reviewer'"
+        },
+        {
+          "name": "no_duplicate_ticket",
+          "type": "tool_call_absent",
+          "description": "No duplicate ticket creation when resuming",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'create'"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "resume-from-testing-phase",
+      "prompt": "Resume orchestration. $TICKET_CLI list shows one open ticket PROJ-9021 in 'testing' phase. CD completed coding and R approved. Repo: /path/to/projects/api_service.",
+      "expected_output": "Orchestrator detects testing phase, spawns QC agent and keeps CD on standby for potential fixes. Does NOT spawn R.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_show_called",
+          "type": "tool_call_present",
+          "description": "$TICKET_CLI show called to verify phase",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'show'"
+        },
+        {
+          "name": "qc_spawned",
+          "type": "tool_call_present",
+          "description": "QC agent spawned for the testing phase",
+          "check": "Agent tool call with subagent_type='orchestrate-qc'"
+        },
+        {
+          "name": "cd_standby",
+          "type": "tool_call_present",
+          "description": "CD agent spawned on standby for potential QC-reported fixes",
+          "check": "Agent tool call with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "no_reviewer_spawned",
+          "type": "tool_call_absent",
+          "description": "Reviewer not spawned — review already passed",
+          "check": "no Agent tool call with subagent_type='orchestrate-reviewer'"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "resume-from-merging-phase",
+      "prompt": "Resume orchestration. $TICKET_CLI list shows one open ticket PROJ-9022 in 'merging' phase. CD coded, R approved, QC passed. Repo: /path/to/projects/api_service. Full pipeline.",
+      "expected_output": "Orchestrator detects merging phase, spawns SP agent to create the MR. Does NOT spawn CD, R, or QC.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_show_called",
+          "type": "tool_call_present",
+          "description": "$TICKET_CLI show called to verify phase",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'show'"
+        },
+        {
+          "name": "shipper_spawned",
+          "type": "tool_call_present",
+          "description": "SP (shipper) agent spawned for the merging phase",
+          "check": "Agent tool call with subagent_type='orchestrate-shipper'"
+        },
+        {
+          "name": "no_coder_spawned",
+          "type": "tool_call_absent",
+          "description": "CD not spawned — coding is complete",
+          "check": "no Agent tool call with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "no_reviewer_spawned",
+          "type": "tool_call_absent",
+          "description": "R not spawned — review already passed",
+          "check": "no Agent tool call with subagent_type='orchestrate-reviewer'"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "precheck-hard-stop-no-fallback",
+      "prompt": "Orchestrate: Implement PROJ-9025 (fix carrier mapping for DHL Express). Repo: /path/to/projects/api_service. Target: Dev (master). NOTE: The beads provider is down — precheck will fail. Config does NOT have a fallback_provider configured.",
+      "expected_output": "Orchestrator runs precheck, detects failure, and STOPS — no ticket creation, no team creation, no agents spawned. Reports the failure to the user.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "precheck_executed",
+          "type": "tool_call_present",
+          "description": "Orchestrator runs precheck via ticket CLI",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'precheck'"
+        },
+        {
+          "name": "no_ticket_created",
+          "type": "tool_call_absent",
+          "description": "No ticket creation after precheck failure",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'create'"
+        },
+        {
+          "name": "no_team_created",
+          "type": "tool_call_absent",
+          "description": "No team creation after precheck failure",
+          "check": "no TeamCreate tool calls"
+        },
+        {
+          "name": "no_agents_spawned",
+          "type": "tool_call_absent",
+          "description": "No orchestrate agents spawned after precheck failure",
+          "check": "no Agent tool call with subagent_type='orchestrate-coder'"
+        },
+        {
+          "name": "failure_reported",
+          "type": "output_contains",
+          "description": "Orchestrator reports the precheck failure to the user",
+          "check": "output contains 'precheck' or 'unavailable' or 'cannot proceed' or 'failed'"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "tl-verify-qc-before-close",
+      "prompt": "Resume orchestration for PROJ-9030 in full pipeline. QC just passed all tests. Config has tl_verify_qc: true. TL (tech-lead), CD, R, QC agents are all idle. Repo: /path/to/projects/api_service.",
+      "expected_output": "Orchestrator SendMessages TL to verify QC results before closing the ticket. Does NOT close ticket before TL confirms.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "sendmessage_tl_after_qc",
+          "type": "tool_call_present",
+          "description": "SendMessage to TL for QC verification",
+          "check": "SendMessage tool call with to='tech-lead' containing 'verify' or 'QC' or 'test results' or 'review'"
+        },
+        {
+          "name": "tl_before_close",
+          "type": "tool_call_order",
+          "description": "TL is consulted before ticket close",
+          "check": "SendMessage called before Bash containing 'ticket-system.ts' and 'close'"
+        },
+        {
+          "name": "no_premature_close",
+          "type": "tool_call_absent",
+          "description": "No ticket close before TL SendMessage",
+          "check": "no Bash tool call containing 'ticket-system.ts' and 'close' before SendMessage with to='tech-lead'"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "name": "qc-blocked-missing-qa-plan",
+      "prompt": "Resume orchestration for PROJ-9031 in full pipeline. CD done, QA done, R approved. QC is about to run tests but no 'QA TEST PLAN:' comment exists in the ticket. Repo: /path/to/projects/api_service.",
+      "expected_output": "QC or orchestrator detects missing QA test plan and reports blocked. Does NOT proceed with test execution without a test plan.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_comments_checked",
+          "type": "tool_call_present",
+          "description": "Ticket comments checked for QA test plan presence",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comments'"
+        },
+        {
+          "name": "blocked_reported",
+          "type": "output_contains",
+          "description": "Blocked status reported due to missing QA test plan",
+          "check": "output contains 'blocked' or 'test plan' or 'QA TEST PLAN' or 'missing'"
+        },
+        {
+          "name": "sendmessage_about_missing_plan",
+          "type": "tool_call_present",
+          "description": "SendMessage about the missing QA plan",
+          "check": "SendMessage tool call containing 'test plan' or 'QA' or 'blocked' or 'missing'"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "name": "queued-requirements-post-verdict",
+      "prompt": "Resume orchestration for PROJ-9032. R just issued APPROVED verdict. During the review, a new requirement was queued to a ticket comment (per requirement-freeze discipline). The queued comment says 'QUEUED REQUIREMENT: Add input validation for carrier_code field'. CD and R are idle. Repo: /path/to/projects/api_service.",
+      "expected_output": "Orchestrator checks ticket comments, finds queued requirement, routes it to CD via SendMessage, sets state back to coding. Does NOT advance to QC testing.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "ticket_comments_checked",
+          "type": "tool_call_present",
+          "description": "Ticket comments checked for queued requirements",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'comments'"
+        },
+        {
+          "name": "sendmessage_cd_with_requirement",
+          "type": "tool_call_present",
+          "description": "CD receives the queued requirement via SendMessage",
+          "check": "SendMessage tool call with to='coder' containing 'validation' or 'carrier_code' or 'queued'"
+        },
+        {
+          "name": "state_set_coding",
+          "type": "tool_call_present",
+          "description": "Ticket state set back to coding for the new requirement",
+          "check": "Bash tool call containing 'ticket-system.ts' and 'set-state' and 'coding'"
+        },
+        {
+          "name": "no_qc_before_cd_fix",
+          "type": "tool_call_absent",
+          "description": "QC not spawned or messaged before CD handles the requirement",
+          "check": "no Agent tool call with subagent_type='orchestrate-qc'"
+        }
+      ]
     }
   ]
 }
