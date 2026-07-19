@@ -4,7 +4,7 @@ Every agent in the orchestrate pipeline tracks its workflow steps using TaskCrea
 
 ## Protocol
 
-1. **On start**: Create one task per workflow step using `TaskCreate`. Use your `## Step Tracking` section from your agent definition as the step list.
+1. **On start**: Create one task per workflow step using `TaskCreate`. Use the `## Step Tracking` block in your spawning prompt as the step list.
 2. **On step completion**: Call `TaskUpdate(status=completed)` for the finished step.
 3. **Before reporting "done"**: Call `TaskList` and verify ALL tasks show `completed`. If any are incomplete, complete them before messaging the orchestrator.
 4. **If a step is not applicable**: Call `TaskUpdate(status=completed)` with a note explaining why it was skipped (e.g., "No conventions configured — skipped").

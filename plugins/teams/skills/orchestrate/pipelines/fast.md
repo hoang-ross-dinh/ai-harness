@@ -194,7 +194,7 @@ SendMessage(to="coder", message="QC passed. Create a GitLab MR:
   6. Message me: 'MR created: <url>'
 
   MR Description Template:
-  <PASTE_TEMPLATE_HERE>")
+  <MR_TEMPLATE>")
 ```
 
 Log: `$TICKET_CLI set-state <id> --phase merging --reason "QC passed, CD creating MR"`

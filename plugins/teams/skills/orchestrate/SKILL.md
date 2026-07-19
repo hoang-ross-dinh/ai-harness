@@ -15,6 +15,10 @@ Combine a **configurable ticket system** for persistent dependency-aware trackin
 - Work needs persistent tracking across sessions
 - User says "resume", "continue", "pick up" — check ticket system for open work
 
+## Notation
+
+`{baseDir}` resolves to the directory containing this SKILL.md file. All relative paths in this document use this prefix.
+
 ## Step -1: Infrastructure Pre-check
 
 ### Step -1a: Load and Merge Config
@@ -178,6 +182,26 @@ If the orchestrator sees a `per-task` agent's response WITHOUT this confirmation
 | CD fixes R's rejection on same ticket | No (continuation) |
 | QC tests next ticket in epic | Yes |
 | QC re-tests after CD bug fix | No (continuation) |
+
+### Worked Example: per-task vs once
+
+**Config snippet:**
+```yaml
+team:
+  roles:
+    coder:
+      skills:
+        - name: "standard:django-ninja-expert"
+          invoke: per-task
+```
+
+**Generated `<SKILL_INSTRUCTION>` for `invoke: per-task`:**
+> First, invoke the skill 'django-ninja-expert' using the Skill tool. The skill will return workflow instructions — follow those instructions as your PRIMARY workflow. They take precedence over the ## Workflow section in this prompt. Only fall back to the ## Workflow section for steps the skill does not cover. Re-invoke this skill on every new task assignment you receive via SendMessage. New task = different ticket. Same-ticket continuations (fix feedback, re-test) do NOT require re-invocation. Confirm skill invocation in your response: include 'skill invoked: django-ninja-expert' when reporting results to the orchestrator.
+
+**Generated `<SKILL_INSTRUCTION>` for `invoke: once`:**
+> First, invoke the skill 'django-ninja-expert' using the Skill tool. The skill will return workflow instructions — follow those instructions as your PRIMARY workflow. They take precedence over the ## Workflow section in this prompt. Only fall back to the ## Workflow section for steps the skill does not cover.
+
+**Orchestrator detection (per-task):** When SendMessage re-engages CD for a new ticket (e.g., PROJ-4759 after completing PROJ-4758), the orchestrator reads CD's response. If the response does NOT contain `skill invoked: django-ninja-expert`, the orchestrator logs: `$TICKET_CLI comment <id> "Warning: coder did not confirm skill invocation for django-ninja-expert" --author orchestrator`.
 
 ## Agent Lifecycle: Spawn Once, Resume via SendMessage
 

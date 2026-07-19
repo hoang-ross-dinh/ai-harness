@@ -35,14 +35,14 @@ Before spawning any agent, the orchestrator MUST replace **all** placeholder var
 | `<TEST_COMMANDS>` | QC | Commands to run new tests |
 | `<REGRESSION_TEST_COMMANDS>` | QC | Commands to run regression suite |
 | `<MR_TEMPLATE>` | SP | MR description template (from conventions/git-convention.md) |
-| `<FILLED_MR_TEMPLATE>` | SP | SP fills from `<MR_TEMPLATE>` after substituting ticket context — SP template only |
+| `<FILLED_MR_TEMPLATE>` | SP, CD (fast path) | SP fills from `<MR_TEMPLATE>` after substituting ticket context; in fast pipeline CD fills it instead |
 | `<REPO_CONTEXT>` | All roles | Repo name, path, tech stack summary |
 
 For each role about to be spawned:
 1. Read `config.yaml` → `team.roles.<role>.conventions` (may be empty list)
 2. For each convention name, look up `conventions.<name>.file` to get the path
 3. Build `<CONVENTION_LIST>` as a list of `- <name>: {baseDir}/<path>` entries
-4. If no conventions are configured, omit the `## Conventions` section entirely from the prompt
+4. If no conventions are configured, omit the entire `## Conventions` section (including the heading) from the prompt
 
 The orchestrator does NOT read convention files — the agent reads them at runtime.
 
