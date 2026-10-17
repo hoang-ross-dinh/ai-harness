@@ -139,3 +139,61 @@ test('the pane draws ◆ only for a question and the mate line from its own busy
   expect(lineOf(tree_, 'alpha-sample')).toMatch(/^ ◆ alpha-sample/)
   expect(journal.writes).toBe(0)
 })
+
+// --- a stable order of the workers ---
+
+const SPAWN = (epoch: number) => `window=sess:fm-x\nkind=ship\nspawn_gen=s${epoch}.123.456\n`
+const orderOf = (meta: Record<string, string>) => {
+  const status = Object.fromEntries(Object.keys(meta).map((id) => [id, '']))
+  const crew = buildCrew(
+    {
+      secondmates: '- alpha-mate - Owns alpha. (home: /homes/alpha; scope: alpha; projects: none; added 2026-01-01)\n',
+      windows: null,
+      homes: { firstmate: { meta: { 'alpha-mate': 'kind=secondmate\n' }, status: {}, busy: {}, inbox: {} }, 'alpha-mate': { meta, status, busy: {}, inbox: {} } },
+    },
+    NOW,
+  )
+  return crew.decks[0].workers.map((w: any) => w.id)
+}
+const permutations = <T>(a: T[]): T[][] => (a.length < 2 ? [a] : a.flatMap((x, i) => permutations([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])))
+
+test('the workers of a deck keep one order whatever the key order of the meta is: oldest dispatch first, then id', () => {
+  const entries: [string, string][] = [
+    ['w-late', SPAWN(1700000300)],
+    ['w-b-same', SPAWN(1700000200)],
+    ['w-a-same', SPAWN(1700000200)],
+    ['w-first', SPAWN(1700000100)],
+  ]
+  const want = ['w-first', 'w-a-same', 'w-b-same', 'w-late']
+  for (const p of permutations(entries)) expect(orderOf(Object.fromEntries(p))).toEqual(want) // all 24 key orders
+})
+
+test('a worker with no spawn time comes after the others and sorts by id, in every key order', () => {
+  const entries: [string, string][] = [
+    ['w-z', 'kind=ship\n'],
+    ['w-a', 'kind=scout\nspawn_gen=garbage\n'],
+    ['w-dated', SPAWN(1700000100)],
+  ]
+  for (const p of permutations(entries)) expect(orderOf(Object.fromEntries(p))).toEqual(['w-dated', 'w-a', 'w-z'])
+})
+
+test('the reader may finish its reads in any order: the pane draws the workers in the same order', async () => {
+  const lines = async (reverse: boolean) => {
+    const fs = tree()
+    const ids = ['cod-alpha-sample', 'cod-alpha-other']
+    fs.set(`${MATE_HOME}/state/cod-alpha-sample.meta`, SPAWN(1700000200))
+    fs.set(`${MATE_HOME}/state/cod-alpha-other.meta`, SPAWN(1700000100))
+    const { $ } = fake(fs)
+    const read = $.fs.read
+    // a read of the first-listed id finishes last when `reverse` is set: the meta keys are filled in another order
+    $.fs.read = async (p: string) => {
+      if (p.includes(reverse ? ids[1] : ids[0]) && p.endsWith('.meta')) await new Promise((r) => setTimeout(r, 5))
+      return read(p)
+    }
+    const files = await readFiles($ as never, createCache(), ROOT)
+    return buildCrew(files as never, NOW).decks[0].workers.map((w: any) => w.id)
+  }
+  const a = await lines(false)
+  expect(a).toEqual(['cod-alpha-other', 'cod-alpha-sample'])
+  expect(await lines(true)).toEqual(a)
+})

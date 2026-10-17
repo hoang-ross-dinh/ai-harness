@@ -125,6 +125,19 @@ export function firstmateOf(messages, now) {
   }
 }
 
+// The order of the workers of a deck: oldest dispatch first, then by id. The key order of `meta` is the order in which the
+// reader finished its reads, so it changes between polls and must not decide where a worker is drawn. The dispatch time is
+// the epoch in the `spawn_gen` field of the meta (`s<epoch>.<pid>.<n>`). A worker with no usable time comes after those
+// with one. The decks keep the order of the second-mate list, which is a file and does not change between polls.
+const spawnEpoch = (text) => {
+  const m = /^s(\d+)/.exec(parseMeta(text).spawn_gen ?? '')
+  return m ? Number(m[1]) : Infinity
+}
+const byDispatch = (meta) => (a, b) => {
+  const [x, y] = [spawnEpoch(meta[a]), spawnEpoch(meta[b])]
+  return x === y ? (a < b ? -1 : a > b ? 1 : 0) : x < y ? -1 : 1
+}
+
 // files: { secondmates: text, windows: string[] | null,
 //          homes: { [homeId]: { meta: {id: text}, status: {id: text}, busy: {id: text}, inbox: {id: {file: text}} } } }
 // homeId is 'firstmate' for the main home and the second mate's id for its home.
@@ -179,6 +192,7 @@ export function buildCrew(files = {}, now = Date.now()) {
     const wHome = files.homes?.[route.id] ?? {}
     const workers = Object.keys(wHome.meta ?? {})
       .filter((id) => ['ship', 'scout'].includes(parseMeta(wHome.meta[id]).kind))
+      .sort(byDispatch(wHome.meta))
       .map((id) => station(route.id, id, parseMeta(wHome.meta[id]).kind))
     decks.push({ mate, workers })
   }

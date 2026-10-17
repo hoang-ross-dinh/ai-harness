@@ -156,3 +156,9 @@ Group 9 (round 3): state of each agent (captain bug).
 - [x] 14.4 Remove the copy of a worker's `◆` to its second mate. Precedence: stopped, waiting, working, idle.
 - [x] 14.5 Change the legend row to `waiting for your answer`, and add `tests/state.test.ts` with the four cases as fixtures, the precedence table, and the reader and pane on a synthetic home with busy-state files.
 
+Group 9b (round 3): stable order of workers (captain bug).
+
+- [x] 14.6 Check the cause: `readHome` fills `out.meta` in read-completion order, and `buildCrew` took the worker order from it.
+- [x] 14.7 Sort the workers by the epoch of `spawn_gen`, then by id, workers with no time last. The decks keep the list order.
+- [x] 14.8 Test every key order of the same workers, a delayed read through the real reader, and the missing `spawn_gen`.
+

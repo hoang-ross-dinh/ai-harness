@@ -253,6 +253,13 @@ The mod SHALL derive the mark of each agent (firstmate excepted) from its own re
 - **WHEN** a worker has an open `needs-decision` and its busy-state says `busy`
 - **THEN** its mark is `◆`
 
+### Requirement: Stable order of workers
+The mod SHALL draw the workers of a deck in one order that does not change between polls: oldest dispatch first, then by id. The dispatch time SHALL be the epoch in the `spawn_gen` field of the worker's `state/<id>.meta` (`s<epoch>.<pid>.<n>`). A worker whose meta has no usable `spawn_gen` SHALL come after the workers that have one, ordered by id. The decks SHALL keep the order of the second-mate list. The order SHALL NOT depend on the order in which the files were read.
+
+#### Scenario: Same workers, other read order
+- **WHEN** the reader finishes the reads of the same workers in a different order on the next poll
+- **THEN** the worker lines are in the same order as before
+
 ### Requirement: Receiver blink
 WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself, with reverse video, and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between reverse video and normal every 250 ms, starting with reverse video at the arrival. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
 
