@@ -27,7 +27,7 @@ let theme = DEFAULT_THEME // the preset the drawing and the flights use
 let picked = DEFAULT_PRESET // the preset the picker has highlighted
 let demo // the running demo's handle; the demo draws the script's own mode and never touches `mode` or the store
 let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
-let flights = [] // active flights: { key, cells, color, pos }
+let flights = [] // active flights: Flight instances (see anim.js)
 let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only

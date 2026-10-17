@@ -63,7 +63,11 @@ WHEN an agent name starts with `cod-`, the mod SHALL remove that prefix. WHEN th
 - **THEN** the station shows `sample-endpoint…`
 
 ### Requirement: State marks and colors
-Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` for working, `○` for idle, `◆` for waiting on the captain, `✖` for stopped, `▼` for an instruction, `▲` for a report. In the default colour preset these are green, gray, yellow, red, cyan and green, and the lane is thin gray.
+Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` for working, `○` for idle, `◆` for waiting on the captain, `✖` for stopped, `▼` for an instruction, `▲` for a report. In the default colour preset these are green, gray, yellow, red, blue (`#5f87ff`) and green, and the lane is thin gray. The header legend `▼ instruction ▲ report` SHALL be drawn in the colours of the instruction and report marks of the active preset (the `▼` and `instruction` in the instruction colour, the `▲` and `report` in the report colour), so it explains the log arrows and the colours of the flight dots.
+
+#### Scenario: Header legend
+- **WHEN** the pane draws in the `default` preset
+- **THEN** `▼ instruction` is drawn in blue and `▲ report` in green, and in `monochrome` both are shades of gray
 
 #### Scenario: Waiting second mate
 - **WHEN** a second mate has an open decision for the captain
@@ -74,7 +78,7 @@ WHEN a new message appears in the records, the mod SHALL animate it as a dot wit
 
 #### Scenario: Instruction to a second mate
 - **WHEN** firstmate sends a steer to gamma-mate
-- **THEN** a cyan dot flies down the lane of gamma-mate, round its corner and along the `─` to the `┬` of gamma-mate
+- **THEN** a blue dot flies down the lane of gamma-mate, round its corner and along the `─` to the `┬` of gamma-mate
 
 #### Scenario: Report from a worker
 - **WHEN** cod-delta-sample appends a report line
@@ -148,7 +152,7 @@ The demo SHALL draw in the colour preset the captain stored. The demo SHALL use 
 
 ### Requirement: Demo script
 The demo SHALL loop a script of 60 seconds on the same drawing path as the live pane. The script SHALL contain, in this order:
-1. One instruction from firstmate to each second mate, each as a cyan flight down the lane of that second mate.
+1. One instruction from firstmate to each second mate, each as a blue flight down the lane of that second mate.
 2. Each second mate relays an instruction to its workers, and workers report up as green flights. After each arrival the lane is thin and gray again.
 3. Stations that cycle through working, idle, waiting and stopped.
 4. One deck that goes quiet. The script ages the deck by 12 minutes within 4 seconds, and the deck collapses to one line.
@@ -157,7 +161,7 @@ The demo SHALL loop a script of 60 seconds on the same drawing path as the live 
 
 #### Scenario: Demo opening
 - **WHEN** the demo has run for 4 seconds
-- **THEN** all 3 decks were open from second 0, and firstmate has sent one instruction to each of the 3 second mates, and each flew as one cyan dot
+- **THEN** all 3 decks were open from second 0, and firstmate has sent one instruction to each of the 3 second mates, and each flew as one blue dot
 
 #### Scenario: Demo lanes
 - **WHEN** the demo has run for 4 seconds
@@ -212,7 +216,7 @@ The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind`
 
 #### Scenario: Default preset
 - **WHEN** no preset was ever chosen
-- **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in cyan and reports in green
+- **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in blue and reports in green
 
 ### Requirement: Colour picker command
 WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-configure`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-configure` with no argument and the picker is closed, the mod SHALL open a small focused pane that lists the 4 presets and draws a sample of the highlighted preset: the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction. WHEN the arrow keys move the highlight, the sample SHALL follow it. WHEN the captain presses Enter on a preset, the mod SHALL store the preset, redraw in it and close the picker. WHEN the picker is open and the captain runs the command with no argument, or presses Escape, the picker SHALL close and change nothing.

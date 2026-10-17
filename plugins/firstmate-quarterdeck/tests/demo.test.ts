@@ -85,7 +85,7 @@ test('every message of a pass flies once on a drawn path, in the refresh after i
   }
 })
 
-test('instructions fly down in cyan and reports fly up in green', () => {
+test('instructions fly down in blue and reports fly up in green', () => {
   const flown = ticks(60 - 0.5).flatMap((t) => t.flights)
   expect(new Set(flown.map((m) => m.dir))).toEqual(new Set(['down', 'up']))
   expect(flown.filter((m) => m.from === 'firstmate').every((m) => m.dir === 'down')).toBe(true)

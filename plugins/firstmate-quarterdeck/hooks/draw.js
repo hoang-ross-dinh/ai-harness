@@ -2,6 +2,7 @@
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
+import { DEFAULT_THEME } from './theme.js'
 import { COLUMNS, DIR, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
@@ -108,11 +109,13 @@ export class Pane {
   draw(ui) {
     const { Box, Text } = ui
     const { view, cols } = this
-    const head = fitSegments(['⎈ QUARTERDECK  ', DIR.down.mark + ' instruction ' + DIR.up.mark + ' report'], cols)
+    const theme = view.theme ?? DEFAULT_THEME
+    // The legend is drawn in the colours of the flight dots, so it explains the log arrows and the lane dots.
+    const [title, down = '', gap = '', up = ''] = fitSegments(['⎈ QUARTERDECK  ', DIR.down.mark + ' instruction', ' ', DIR.up.mark + ' report'], cols)
     return Box({
       flexDirection: 'column',
       children: [
-        Text({ bold: true, wrap: WRAP, children: [head[0], Text({ dimColor: true, children: [head[1] ?? ''] })] }),
+        Text({ wrap: WRAP, children: [Text({ bold: true, children: [title] }), Text({ color: theme.down.text, children: [down] }), gap, Text({ color: theme.up.text, children: [up] })] }),
         new Station(view.crew.firstmate, { firstmate: true, theme: view.theme }).draw(ui, 'fm', cols),
         ...(this.plan.decks.length ? [this.decks(ui)] : []),
         Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),

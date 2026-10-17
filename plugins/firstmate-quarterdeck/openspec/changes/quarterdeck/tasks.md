@@ -103,3 +103,9 @@ Group 1: lane graph and the junction glyph.
 Group 2: component classes (pure refactor, own commit).
 
 - [x] 11.5 Build the drawing as classes that draw themselves: `Pane`, `Deck`, `Station`, `LogRow` (draw.js) and `Flight` (anim.js), next to `Lane`, `Junction` and `LaneGraph`. Keep the pure functions that tests use as thin wrappers. No behaviour change, no existing test edited. Add `tests/classes.test.ts`.
+
+Group 3: blue instructions and the legend.
+
+- [x] 11.6 Replace cyan by blue `#5f87ff` for instructions in the default preset. Reports stay green. `high-contrast` takes `#00afff` so it stays apart, and `colour-blind` and `monochrome` keep their pairs (the colour-blind check stays).
+- [x] 11.7 Draw the header legend in the direction colours of the preset: `▼ instruction` in the instruction colour and `▲ report` in the report colour. Add a test per preset and a narrow-pane case.
+- [x] 11.8 Fix the group 2 review: stale comments (F2), and remove the dead `isGone` and `remap` and the per-frame flight copy (F1) with a minimal edit of `flight.test.ts`.

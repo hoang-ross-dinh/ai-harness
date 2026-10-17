@@ -146,6 +146,12 @@
 - `anim.js`: `Flight` (the dot, its trail and its cells): `step`, `gone`, `recolour`, `follow` (a layout change) and `paint`. `makeFlight`, `remap`, `isGone` and `paintTriplets` stay as thin functions over it, because they take plain flight data too.
 - `register.js` keeps the module state and the hooks, because the mods validator needs every function that takes `$` at the top level of a file. `layout.js` (plan, text fitting), `feed.js`, `reader.js`, `theme.js` and `demo.js` stay pure modules.
 
+## Colour notes (round 2, group 3)
+
+- The default instruction colour is blue `#5f87ff` (a hex value, exact on every terminal, where the name `blue` follows the person's palette and is often too dark). Reports stay green. `high-contrast` takes a brighter blue `#00afff` for instructions (it stays apart from the default, magenta reports as before). `colour-blind` (yellow and bluish green) and `monochrome` keep their pairs, because both directions stay distinct there. The colour-blind rule (6 distinct colours, no red-green pair) is still checked by a test.
+- The header legend is drawn in the preset's direction colours (`▼ instruction` in the instruction colour, `▲ report` in the report colour). It was dim gray, so it explained the log arrows but not the dots on the lanes. `monochrome` draws both in its gray shades.
+- Cleanup of the group 2 review: stale comments fixed (F2), and the dead `isGone` and `remap` wrappers removed with the per-frame flight copy in `paintTriplets` (F1). The configure sample now builds its flights as `Flight` objects. Edits to existing tests were minimal: `flight.test.ts` calls `f.gone` and `f.follow` instead of the wrappers and builds its flights with `Object.assign`, and the cyan assertions in 5 test files name blue.
+
 ## Layouts
 
 The plugin name is `firstmate-quarterdeck` in both layouts. The build used the marketplace `firstmate-mods`. After the move, the plugin is listed in the `hoang-ai-skills` marketplace of the ai-skills repository. Firstmate home paths come from `FM_QUARTERDECK_HOME` only (no default), never from a path relative to the mod folder.

@@ -11,12 +11,12 @@ export const PRESETS = {
   default: {
     label: 'default',
     working: c(0x00d75f, 'green'), idle: c(0x808080, 'gray'), waiting: c(0xd7af00, 'yellow'), stopped: c(0xd70000, 'red'),
-    down: c(0x00d7ff, 'cyan'), up: c(0x00d75f, 'green'), lane: c(LINE_COLOR),
+    down: c(0x5f87ff), up: c(0x00d75f, 'green'), lane: c(LINE_COLOR),
   },
   'high-contrast': {
     label: 'high-contrast',
     working: c(0x00ff00), idle: c(0xffffff), waiting: c(0xffff00), stopped: c(0xff0000),
-    down: c(0x00ffff), up: c(0xff00ff), lane: c(0xc0c0c0),
+    down: c(0x00afff), up: c(0xff00ff), lane: c(0xc0c0c0),
   },
   // Okabe-Ito: blue, orange, reddish purple, yellow and sky blue stay apart for red-green and blue-yellow colour blindness.
   'colour-blind': {

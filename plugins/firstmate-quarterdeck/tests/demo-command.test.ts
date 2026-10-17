@@ -5,7 +5,7 @@ import { COMMAND, RENDER, ROOT, START, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const DEMO = { ...COMMAND, command: 'quarterdeck-demo' }
-const CYAN = 0x00d7ff
+const BLUE = 0x5f87ff
 const GREEN = 0x00d75f
 const SEC = 1000
 
@@ -44,7 +44,7 @@ test('a full pass reads nothing, runs nothing, writes nothing and draws the demo
   expect(await find($, /all hands check/)).toBeDefined() // the log holds the newest demo message
 })
 
-test('the instruction flies down a lane in cyan, and the reports fly up from a worker line in green, and no path is left bold', async ($, on) => {
+test('the instruction flies down a lane in blue, and the reports fly up from a worker line in green, and no path is left bold', async ($, on) => {
   const { clock, journal } = await started($, on)
   await clock.advance(1 * SEC) // the first instruction is sent at 0.5 s
   await clock.advance(FRAME_MS * 3)
@@ -52,7 +52,7 @@ test('the instruction flies down a lane in cyan, and the reports fly up from a w
   expect(lanes.length).toBeGreaterThan(0)
   const fgs = (b: any) => Array.from({ length: b.rows! * b.columns! }, (_, i) => cell(b, Math.floor(i / b.columns!), i % b.columns!).fg)
   const chs = (b: any) => Array.from({ length: b.rows! * b.columns! }, (_, i) => cell(b, Math.floor(i / b.columns!), i % b.columns!).ch).join('')
-  expect(lanes.some((b) => fgs(b).includes(CYAN))).toBe(true)
+  expect(lanes.some((b) => fgs(b).includes(BLUE))).toBe(true)
   await clock.advance(8 * SEC) // reports from 8 s
   expect(journal.blits.filter((b) => b.key === 'lanes').some((b) => fgs(b).includes(GREEN))).toBe(true)
   expect(journal.blits.some((b) => chs(b).match(/[━┃┏┓┗┛┣┫┳┻╋]/))).toBe(false) // no heavy glyph at any time

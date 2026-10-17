@@ -1,4 +1,4 @@
-// quarterdeck animation: pure functions for message flights. No `$`, no timers, no I/O.
+// quarterdeck animation: pure, the Flight class and the functions for message flights. No `$`, no timers, no I/O.
 // A flight is a dot with a fading trail that moves one cell per frame along one hop of the chain of command.
 // A dot with a negative `pos` has not started: it waits invisibly, so a relay can start when the hop before it arrives.
 import { DEFAULT_THEME, LINE_COLOR } from './theme.js'
@@ -69,7 +69,6 @@ export class Flight {
   }
 }
 export const makeFlight = (path, msg, theme) => new Flight(path, msg, theme)
-export const remap = (f, p) => Flight.from(f).follow(p)
 
 // Where a new flight starts: 0, or the negative step that makes it begin on the frame after the flight into its sender
 // arrives (same direction, sent earlier or at the same time, not yet arrived). A relay then walks on with no pause.
@@ -90,13 +89,12 @@ export function scheduleRelays(flights, fresh) {
     pool.push(f)
   }
 }
-export const isGone = (f) => Flight.from(f).gone
 
 // Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its
 // fading trail have colour. Returns packed cells data: an array of [codePoint, colour, background] triplets, row-major.
 export function paintTriplets(rows, key, flights, lane = LINE_COLOR) {
   const grid = rows.map((r) => [...r].map((ch) => [ch.codePointAt(0), lane]))
-  for (const f of flights) if (f.key === key) Flight.from(f).paint(grid, lane)
+  for (const f of flights) if (f.key === key) f.paint(grid, lane)
   return grid.flat().flatMap(([cp, fg]) => [cp, fg, 0x01000000])
 }
 

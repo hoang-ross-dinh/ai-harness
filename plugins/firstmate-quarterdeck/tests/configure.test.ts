@@ -205,7 +205,7 @@ test('the demo draws the saved preset', async ($, on) => {
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(1000)
   await clock.advance(FRAME_MS * 3)
-  expect(journal.blits.some((b) => fgs(b).has(PRESETS['high-contrast'].down.rgb))).toBe(true) // the first instruction, in high-contrast cyan
+  expect(journal.blits.some((b) => fgs(b).has(PRESETS['high-contrast'].down.rgb))).toBe(true) // the first instruction, in high-contrast blue
   expect(journal.blits.some((b) => fgs(b).has(PRESETS.default.down.rgb))).toBe(false)
 })
 
@@ -221,7 +221,7 @@ test('a flight in the air takes the new colour at the next frame', async ($, on)
   const after = journal.blits.slice(before)
   expect(after.length).toBeGreaterThan(0) // the flight was alive and drew a frame
   const grayOnly = (b: any) => [...fgs(b)].every((v) => (v & 255) === ((v >> 8) & 255) && (v & 255) === ((v >> 16) & 255))
-  expect(after.every(grayOnly)).toBe(true) // no cyan of the old preset is left in the air
+  expect(after.every(grayOnly)).toBe(true) // no blue of the old preset is left in the air
   expect(after.some((b) => [...fgs(b)].some((v) => v !== PRESETS.monochrome.lane.rgb))).toBe(true) // and a trail is still drawn
 })
 
