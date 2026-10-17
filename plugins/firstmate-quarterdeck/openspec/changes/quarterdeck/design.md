@@ -191,3 +191,34 @@ Checked in a real interactive Claude Code 2.1.301 session in a private `tmux` se
 - Modes: stored mode `cap` showed 2 workers per deck and `+1 more`. `/quarterdeck collapse` drew the quiet deck as `gamma-mate ▸ 1 worker · quiet 3h`.
 - Close: `/quarterdeck` a second time closes the pane, and `tmux` was not called again for 7 s. A reopen worked. Escape closes the pane and `tmux` was not called again for 13 s. Whether the engine fires `ui.close` on Escape was not separated from the next poll tick stopping the timer. Both stop it.
 - View only: the mod made no record write. The validator lists no write call, and the tests assert none.
+
+## Demo notes
+
+- `/quarterdeck-demo` is a separate command next to `/quarterdeck`. It opens the same pane id, so one close path (second command, Escape, `/quarterdeck`) stops either view.
+- `hooks/demo.js` is pure data (an invented crew of 3 second mates and 8 workers, and a 60 s script) with `demoView(base, now)`, which returns the `buildCrew` shape plus the script's mode and the time. `startDemo($, apply, isUp)` is the timeline player on `$.clock`. It returns its handle at once and cancels itself when `isUp` says the pane is gone.
+- `register.js` calls the same `ingest` as the live poll (diff, plan, flights), then redraws. Only the source of the crew differs. The demo reads no file and runs no command.
+- The demo refresh is 500 ms (`TICK_MS`), not the live 2 s. The poll keeps one flight per Raster and direction in a refresh, so flights on one path need separate refreshes. Same-path events are at least 0.8 s apart, so no scripted flight is dropped. A test checks this for a full pass.
+- The quiet deck is scripted without a virtual clock: what gamma-mate sent before second 30 ages 12 min between second 30 and second 34. A later message is not aged, so a flight at second 57 reopens the deck as in the live pane.
+- The script mode (cap from second 40 to 52) lives in the drawing only. The module `mode` and the store are not touched, so `/quarterdeck cap` and `/quarterdeck collapse` answer "the demo is running" while the demo runs.
+- `/quarterdeck` while the demo runs closes the demo and opens the live pane. `/quarterdeck-demo` while the live pane is open closes it and starts the demo.
+
+## Demo result
+
+Checked in a real interactive Claude Code 2.1.302 session in a private `tmux -L` server (130 columns, 50 rows), started as `FM_QUARTERDECK=1 claude --plugin-dir <absolute plugin path>` with `FM_QUARTERDECK_HOME` unset, from an empty working directory. Snapshots (plain and with colour codes, every 0.5 s and 0.25 s) are in the task data folder, not in the repository. No firstmate record was read. `/quarterdeck cap` and `/quarterdeck collapse` were not run while no demo ran. The only mode command sent was `/quarterdeck cap` during the demo, which was refused. I did not locate the mod's store file, so I did not read it back. Nothing in the demo path calls `$.store.set`, and a test asserts the stored mode survives a demo.
+
+Seen:
+- Opening: `/quarterdeck-demo` opened the pane with 3 open decks (alpha-mate with 4 workers, beta-mate with 2, gamma-mate with 2), without `FM_QUARTERDECK_HOME`. The body was 45 columns wide, as in task 6.2.
+- Cyan flights down: the first instruction (`backoff option A`) showed as a dot with a fading trail (`●`, `•`, `∙`, `·`) on the spine, in colour 38;5;45 (cyan) in the colour capture. The log row `firstmate ▼ alpha-mate` appeared.
+- Green flights up: reports showed dots in colour 38;5;41 (green) on a deck branch and on the spine. I did not match each dot to its message by eye. Direction and colour per message are pinned by the tests.
+- Bold paths: heavy glyphs (`┃ ┣ ┏ ┗ ━`) appeared on the spine and branches after a flight, in cyan or green, and returned to light glyphs. I did not time the 3 s with a stopwatch. The tests pin it.
+- State cycling: `●` working, `○` idle, `◆` waiting (alpha-worker-3 at about 13 s and alpha-worker-4 at about 41 s), `✖` stopped (beta-worker-2, 9 snapshots).
+- Quiet collapse: gamma-mate showed ages `2m` and then `12m` in the station lines, and then the deck drew as the one line `gamma-mate ▸ 2 workers · quiet 12m`.
+- Cap mode: alpha-mate showed 2 workers (`alpha-worker-4` waiting, `alpha-worker-2` working) and `+2 more`, and gamma-mate was open again. Then collapse mode returned and gamma-mate collapsed again.
+- Reopen and loop: the message to gamma-mate at about 57 s reopened its deck with a bold spine path, and the script restarted from idle stations with the log kept.
+- Log: the 5 newest rows, newest first, filled during the pass.
+- Toggles: a repeat `/quarterdeck-demo` closed the pane. Escape closed it and `/quarterdeck-demo` after it started a fresh pass. `/quarterdeck` during the demo closed the demo and showed the live pane (the "set FM_QUARTERDECK_HOME" line, since no home was set). `/quarterdeck-demo` during the live pane closed it and ran the demo. `/quarterdeck cap` during the demo answered "the demo is running, close it first".
+
+Not seen:
+- A 50-column body (the host gave 45) and the docked fullscreen case.
+- A pixel-level check of each flight's frame count and each 3 s timer. The tests with `mock.clock` cover them.
+- The live pane reading real records after a demo (no firstmate home was set in this run). The command tests cover that with a synthetic home.

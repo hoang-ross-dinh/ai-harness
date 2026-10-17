@@ -49,7 +49,7 @@ Group A: data and timeline.
 
 Group B: command and live run.
 
-- [ ] 7.4 Register `/quarterdeck-demo` behind the `FM_QUARTERDECK` gate. Feed `demoView` through the same refresh path as the live poll. Skip `FM_QUARTERDECK_HOME` and every read. The render hook tests the demo state before the `FM_QUARTERDECK_HOME` checks. Pass `() => paneIsUp($)` to `startDemo` and keep its handle.
-- [ ] 7.5 Start, stop and toggle rules: a repeat command stops the demo, closing the pane stops it, `/quarterdeck` while the demo runs closes the demo first, `/quarterdeck-demo` while the live pane runs closes the live pane first, mode commands answer while the demo runs. The demo never writes the store, and the script mode stays out of the module `mode` variable, so the live pane after the demo draws the stored mode.
-- [ ] 7.6 Add command tests with `mock.clock`: nothing read or written, the phases reach the pane (cyan and green flights, bold path, collapse line, `+2 more`, log), the toggle rules.
-- [ ] 7.7 Run the demo live in a private `tmux` server and record the result in design.md ("Demo result").
+- [x] 7.4 Register `/quarterdeck-demo` behind the `FM_QUARTERDECK` gate. Feed `demoView` through the same refresh path as the live poll. Skip `FM_QUARTERDECK_HOME` and every read. The render hook tests the demo state before the `FM_QUARTERDECK_HOME` checks. Pass `() => paneIsUp($)` to `startDemo` and keep its handle.
+- [x] 7.5 Start, stop and toggle rules: a repeat command stops the demo, closing the pane stops it, `/quarterdeck` while the demo runs closes the demo first, `/quarterdeck-demo` while the live pane runs closes the live pane first, mode commands answer while the demo runs. The demo never writes the store, and the script mode stays out of the module `mode` variable, so the live pane after the demo draws the stored mode.
+- [x] 7.6 Add command tests with `mock.clock`: nothing read or written, the phases reach the pane (cyan and green flights, bold path, collapse line, `+2 more`, log), the toggle rules.
+- [x] 7.7 Run the demo live in a private `tmux` server and record the result in design.md ("Demo result").
