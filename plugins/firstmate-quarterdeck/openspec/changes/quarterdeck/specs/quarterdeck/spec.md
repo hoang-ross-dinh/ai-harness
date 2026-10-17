@@ -252,6 +252,17 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **WHEN** the highlight moves from `default` to `high-contrast`
 - **THEN** the sample line reads `sample: high-contrast` and every mark and the lane of the sample use that preset's colours
 
+### Requirement: Legend of the symbols in the picker
+The picker pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting on the captain, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane (50 columns). The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
+
+#### Scenario: Legend follows the highlight
+- **WHEN** the highlight moves from `default` to `monochrome`
+- **THEN** every mark of the legend is drawn in a shade of gray, and the identity row reads `alpha-mate  no colour of its own here`
+
+#### Scenario: Legend rows
+- **WHEN** the picker opens in the `default` preset
+- **THEN** the legend shows 12 rows below a `── legend` rule, from `⎈  firstmate` to `alpha-mate  name colour = its deck`
+
 ### Requirement: Set a preset by name
 WHEN the captain runs `/quarterdeck-configure <name>` with the name of a preset (any letter case, and the aliases `colour-blind-safe`, `color-blind` and `mono`), the mod SHALL store it, redraw in it at once and answer `quarterdeck: colours set to <label>`. IF the name names no preset, THEN the mod SHALL answer with the usage line and SHALL change nothing, and SHALL NOT open the picker.
 

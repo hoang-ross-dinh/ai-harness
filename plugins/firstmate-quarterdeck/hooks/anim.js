@@ -69,6 +69,10 @@ export class Flight {
     }
   }
 }
+// The colours of a dot and its trail on a base colour, head first (what `paint` puts on the cells), as rgb numbers.
+export const trailColours = (color, base) => DOT.map((_, t) => mix(color, base, 1 - t / (TRAIL + 1)))
+export const DOT_MARKS = DOT
+
 export const makeFlight = (path, msg, theme) => new Flight(path, msg, theme)
 
 // Where a new flight starts: 0, or the negative step that makes it begin on the frame after the flight into its sender

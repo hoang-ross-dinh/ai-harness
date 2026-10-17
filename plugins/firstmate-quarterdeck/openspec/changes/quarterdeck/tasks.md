@@ -116,3 +116,8 @@ Group 4: second mate identity colours (captain addition).
 - [x] 11.10 Add an `identity` palette to every preset (default: magenta, orange, violet, pink, tan; `monochrome`: none) and `identityOf`, which cycles it by deck order.
 - [x] 11.11 Colour the mate name, its junction and its workers' branch lines with the identity colour (`LaneGraph.colours`, the `Station` identity option), leave the lane, the state marks and the dots as they are, and fade a trail into the colour of its cell. Pass the colours through the drawing and every blit.
 - [x] 11.12 Add `tests/identity.test.ts`: the palettes, the name colours in order and repeated, the junction and branch cells, the lanes kept gray, monochrome, a dot over an identity cell, and the demo through the mod. Add the spec requirement and scenarios (the demo included).
+
+Group 5: legend in `/quarterdeck-configure` (captain addition).
+
+- [x] 11.13 Add the `Legend` class: 12 rows (the 7 marks, the instruction and report dots with their trails, the junction, the lane, an identity name) in the colours of the highlighted preset, cut to the pane width, after the sample. Raise the picker to 37 rows.
+- [x] 11.14 Add `tests/legend.test.ts`: the rows and their order, the colours of every preset, the fit at 50, 45, 30 and 24 columns, the order in the pane, and the legend following the focus ring through the mod. Add the spec requirement and scenarios.

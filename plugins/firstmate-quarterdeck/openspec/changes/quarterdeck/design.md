@@ -159,6 +159,12 @@
 - Flights: `Flight.paint` fades the trail into the base colour of the cell it is on, so a dot crossing an identity junction is blue or green, its trail fades into the identity colour, and the cell is the identity colour again after the trail has left. The Raster drawing, the blit of every frame (`register.js` asks the graph for the colours) and the picker sample all use the same colours.
 - A collapsed deck draws its one dim text line unchanged: the name inside it is not coloured. Its junction cell is.
 
+## Legend notes (round 2, group 5)
+
+- `Legend` (configure.js) draws the 12 rows of the legend and a `── legend` rule under the sample, from the highlighted preset: state marks in their state colours, `▼` and `▲` in the direction colours, two dot rows (`●•∙·` with the head in the full colour and the trail faded into the lane colour, as `Flight.paint` mixes them, through `trailColours` in anim.js), the junction `┬─` and the first name in the identity colour of deck 0, and the lane in the lane colour. A preset without an identity palette draws the name plain and says `no colour of its own here`.
+- Every row is cut by display width with `fitSegments` and keeps `truncate-end`. The legend is the last child of the picker, after the buttons and the sample, so a pane that is too short cuts from the bottom. `PICKER_ROWS` is 37 (24 plus the 13 legend lines).
+- The legend text is invented (`alpha-mate`, meanings).
+
 ## Layouts
 
 The plugin name is `firstmate-quarterdeck` in both layouts. The build used the marketplace `firstmate-mods`. After the move, the plugin is listed in the `hoang-ai-skills` marketplace of the ai-skills repository. Firstmate home paths come from `FM_QUARTERDECK_HOME` only (no default), never from a path relative to the mod folder.
