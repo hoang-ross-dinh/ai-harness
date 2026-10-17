@@ -6,9 +6,9 @@ import { COLUMNS, DIR, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan,
 const WRAP = 'truncate-end'
 
 // `indent` is the blank column in front of a worker line; it comes out of the budget.
-function stationText(ui, a, key, isFirstmate, cols = COLUMNS, indent = '') {
+function stationText(ui, a, key, isFirstmate, cols = COLUMNS, indent = '', theme) {
   const { Text } = ui
-  const p = stationParts(a, isFirstmate, cols - indent.length)
+  const p = stationParts(a, isFirstmate, cols - indent.length, theme)
   return Text({
     key,
     wrap: WRAP,
@@ -22,20 +22,20 @@ function cellsOf(view, key, rows) {
 }
 
 // The text lines of one deck, one per lane row: the mate line, its workers, an optional `+N more`.
-function deckLines(ui, d, i, cols, gutter) {
+function deckLines(ui, d, i, cols, gutter, theme) {
   const { Text } = ui
   if (d.collapsed) return [Text({ key: 'deck-' + i, wrap: WRAP, dimColor: true, children: [d.text] })]
   return d.lines.map((l, j) => {
     const key = `st-${i}-${j}`
-    if (l.kind === 'mate') return stationText(ui, l.a, key, false, cols - gutter)
-    if (l.kind === 'worker') return stationText(ui, l.a, key, false, cols - gutter, ' ')
+    if (l.kind === 'mate') return stationText(ui, l.a, key, false, cols - gutter, '', theme)
+    if (l.kind === 'worker') return stationText(ui, l.a, key, false, cols - gutter, ' ', theme)
     return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
   })
 }
 
-function logText(ui, m, i, cols) {
+function logText(ui, m, i, cols, theme) {
   const { Text } = ui
-  const r = logParts(m, cols)
+  const r = logParts(m, cols, theme)
   return Text({
     key: 'log-' + i,
     wrap: WRAP,
@@ -49,7 +49,7 @@ function logText(ui, m, i, cols) {
   })
 }
 
-// view: { crew, log, now, mode, paint?, cols? } where cols is the body width, 50 by default
+// view: { crew, log, now, mode, theme?, paint?, cols? } where cols is the body width, 50 by default and theme a preset
 export function quarterdeck(ui, view) {
   const { Box, Text, Raster } = ui
   const cols = view.cols ?? COLUMNS
@@ -59,7 +59,7 @@ export function quarterdeck(ui, view) {
     flexDirection: 'column',
     children: [
       Text({ bold: true, wrap: WRAP, children: [head[0], Text({ dimColor: true, children: [head[1] ?? ''] })] }),
-      stationText(ui, view.crew.firstmate, 'fm', true, cols),
+      stationText(ui, view.crew.firstmate, 'fm', true, cols, '', view.theme),
       ...(p.decks.length
         ? [
             Box({
@@ -69,14 +69,14 @@ export function quarterdeck(ui, view) {
                 Box({
                   flexDirection: 'column',
                   flexGrow: 1,
-                  children: [...(p.gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...p.decks.flatMap((d, i) => deckLines(ui, d, i, cols, p.gutter))],
+                  children: [...(p.gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...p.decks.flatMap((d, i) => deckLines(ui, d, i, cols, p.gutter, view.theme))],
                 }),
               ],
             }),
           ]
         : []),
       Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),
-      ...(view.log.length ? view.log.slice(0, 5).map((m, i) => logText(ui, m, i, cols)) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
+      ...(view.log.length ? view.log.slice(0, 5).map((m, i) => logText(ui, m, i, cols, view.theme)) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
     ],
   })
 }

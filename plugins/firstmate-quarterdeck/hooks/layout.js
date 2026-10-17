@@ -1,5 +1,6 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
 import { ageText, shortName } from './feed.js'
+import { DEFAULT_THEME } from './theme.js'
 
 // Width budget at 50 columns: the lane gutter takes n + 3 columns for n second mates, a mate line gets the rest and a
 // worker line one less (its tree branch is one column further in). The firstmate line has the whole width.
@@ -15,16 +16,16 @@ export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'
 
-// Every mark is one terminal column wide (checked in the tests).
+// Every mark is one terminal column wide (checked in the tests). Colours come from the preset (theme.js).
 export const STATE = {
-  working: { mark: '●', color: 'green' },
-  idle: { mark: '○', color: 'gray' },
-  waiting: { mark: '◆', color: 'yellow' },
-  stopped: { mark: '✖', color: 'red' },
+  working: { mark: '●' },
+  idle: { mark: '○' },
+  waiting: { mark: '◆' },
+  stopped: { mark: '✖' },
 }
 export const FIRSTMATE_MARK = '⎈'
-export const DIR = { down: { mark: '▼', color: 'cyan' }, up: { mark: '▲', color: 'green' } }
-export const LINE_COLOR = 0x808080
+export const DIR = { down: { mark: '▼' }, up: { mark: '▲' } }
+export { LINE_COLOR } from './theme.js'
 
 // --- display width: the 50-column guarantee does not depend on the host's truncation ---
 
@@ -112,13 +113,14 @@ export function fitSegments(segments, n) {
 }
 
 // One station line: mark, short name, age since the last report, start of the last report (first 20 characters).
-export function stationParts(a, isFirstmate = false, cols = COLUMNS) {
-  const s = STATE[a.state] ?? STATE.idle
+export function stationParts(a, isFirstmate = false, cols = COLUMNS, theme = DEFAULT_THEME) {
+  const key = STATE[a.state] ? a.state : 'idle'
+  const s = STATE[key]
   const last = units(clean(a.last)).slice(0, 20).join('')
   const tail = [a.age, last].filter(Boolean).join('  ')
   const mark = (isFirstmate ? FIRSTMATE_MARK : s.mark) + ' '
   const [m, name = '', t = ''] = fitSegments([mark, clean(a.name), tail ? '  ' + tail : ''], cols)
-  return { mark: m, color: s.color, name, tail: t }
+  return { mark: m, color: theme[key].text, name, tail: t }
 }
 export const stationString = (a, isFirstmate = false, cols = COLUMNS) => {
   const p = stationParts(a, isFirstmate, cols)
@@ -194,7 +196,7 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
 }
 
 // Row-major cells of a Raster from strings, one colour, default background.
-export function packCells(rows, fg = LINE_COLOR) {
+export function packCells(rows, fg = DEFAULT_THEME.lane.rgb) {
   const words = []
   for (const row of rows) for (const ch of row) words.push(ch.codePointAt(0), fg, 0x01000000)
   return new Uint8Array(Uint32Array.from(words).buffer).toBase64()
@@ -207,8 +209,9 @@ export const clock = (ms) => {
 }
 
 // Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width.
-export function logParts(m, cols = COLUMNS) {
-  const d = DIR[m.dir] ?? DIR.up
+export function logParts(m, cols = COLUMNS, theme = DEFAULT_THEME) {
+  const dir = DIR[m.dir] ? m.dir : 'up'
+  const d = { mark: DIR[dir].mark, color: theme[dir].text }
   const [time = '', from = '', mark = '', to = '', text = ''] = fitSegments(
     [clock(m.at) + ' ', shortName(clean(m.from)) + ' ', d.mark, ' ' + shortName(clean(m.to)) + '  ', clean(m.text).trim()],
     cols,

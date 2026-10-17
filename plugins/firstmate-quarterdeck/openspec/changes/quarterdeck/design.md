@@ -120,6 +120,16 @@
 - Collapse rule: no message for 10 minutes, no waiting or stopped agent, and not a remote deck. Cap mode never collapses, shows 2 workers per deck (waiting, stopped, working first, then idle) and a `+N more` line.
 - `/quarterdeck cap` and `/quarterdeck collapse` store the mode with `$.store` under `mode` and redraw at once. They do not open or close the pane. Any other argument answers with a usage line.
 
+## Colour preset notes (group 3)
+
+- `hooks/theme.js` is pure data: for each of 7 roles (working, idle, waiting, stopped, down, up, lane) a Text colour (a name follows the person's terminal palette, hex is exact) and the same colour as an RGB number for Raster cells. The marks live in `layout.js` and never change with a preset. The default preset keeps the earlier named colours.
+- The preset reaches every colour through one `theme` argument: `stationParts` and `logParts` (marks), `makeFlight` (dot colour), `paintTriplets` (lane colour and the trail mix). `register.js` holds the module `theme`, set at `session.start` from `$.store.get('colours')` (a value that names no preset gives the default) and by `applyColours`.
+- `/quarterdeck-configure` with no argument opens the pane `quarterdeck-configure` (`focus`, `closeOnEscape`, 24 rows). The picker is 4 plain `Button`s. The arrow keys move the focus ring, the `ui.focus` hook sets the highlighted preset and redraws the sample, and Enter runs the button's `onPress`, which stores the preset, applies it and closes the pane.
+- The sample is `quarterdeck()` itself over an invented crew (2 mates, 3 workers: working, waiting, stopped, idle) with one flight of each direction frozen in the air, so it cannot drift from the real drawing. It is static: it needs no timer and no blit.
+- `applyColours` recolours the flights in the air (a new `color` on each) and redraws, so a change shows at once, also during the demo. The demo reads the same `theme`, and drawing it writes nothing.
+- The only write is `$.store.set('colours', name)`. A name argument and Enter both write that one key. Nothing else changes: no record, message or tmux window.
+- Why a Button list and not a `Select`: a `Button` keeps the ring on the row, `autoFocus` puts it on the saved preset, and the press chain is the documented Enter path.
+
 ## Layouts
 
 The plugin name is `firstmate-quarterdeck` in both layouts. The build used the marketplace `firstmate-mods`. After the move, the plugin is listed in the `hoang-ai-skills` marketplace of the ai-skills repository. Firstmate home paths come from `FM_QUARTERDECK_HOME` only (no default), never from a path relative to the mod folder.

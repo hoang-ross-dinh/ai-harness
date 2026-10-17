@@ -69,11 +69,22 @@ export function world(
 ) {
   mock.env(on, { FM_QUARTERDECK: '1', FM_QUARTERDECK_HOME: ROOT, ...(over.env ?? {}) })
   const clock = mock.clock(on, { now: over.now ?? 0 })
-  mock.store(on, over.store)
+  // The store is kept here (not mock.store) so the tests can read back what the mod set.
+  const stored: Record<string, unknown> = { ...(over.store ?? {}) }
+  on('store.get', async (_$, e) => ({ value: stored[(e as any).key] as never }))
+  on('store.set', async (_$, e) => {
+    stored[(e as any).key] = (e as any).value
+    return { value: undefined }
+  })
+  on('store.delete', async (_$, e) => {
+    delete stored[(e as any).key]
+    return { value: undefined }
+  })
+  on('store.keys', async () => ({ value: Object.keys(stored) as never }))
   const fs = over.fs ?? tree()
   const { $: fake$, calls } = fake(fs, over)
-  const pane = { up: false }
-  const journal = { blits: [] as { key: string; cells: string; columns?: number; rows?: number }[], panesCalls: 0, opened: 0, closed: 0, invalidations: 0, writes: 0, registered: [] as { name: string; immediate?: boolean }[] }
+  const pane = { ups: new Set<string>() }
+  const journal = { blits: [] as { key: string; cells: string; columns?: number; rows?: number }[], panesCalls: 0, opened: 0, closed: 0, invalidations: 0, writes: 0, registered: [] as { name: string; immediate?: boolean }[], opens: [] as { id: string; title?: string; focus?: boolean; closeOnEscape?: boolean; rows?: number }[] }
   on('fs.write', async () => {
     journal.writes += 1
     return { deny: 'view only' }
@@ -84,24 +95,26 @@ export function world(
     return { value: { command: e.name } }
   })
   on('command.run', async () => ({}))
-  on('ui.open', async () => {
+  on('ui.open', async (_$, e) => {
     journal.opened += 1
-    pane.up = true
+    journal.opens.push(e as never)
+    pane.ups.add(e.id)
     return { value: { isPlaced: true } }
   })
-  on('ui.close', async () => {
+  on('ui.close', async (_$, e) => {
     journal.closed += 1
-    pane.up = false
+    pane.ups.delete(e.id)
     return { value: undefined }
   })
   on('ui.panes', async () => {
     journal.panesCalls += 1
-    return { value: pane.up ? [{ id: 'quarterdeck', title: 'Quarterdeck', isShown: true, isFocused: false, isPlaced: true }] : [] }
+    return { value: [...pane.ups].map((id) => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })) }
   })
   on('ui.blit', async (_$, e) => {
     journal.blits.push({ key: e.key, cells: e.cells, columns: e.columns, rows: e.rows })
     return { value: {} }
   })
+  on('ui.focus', async () => ({ value: {} as never }))
   on('ui.invalidate', async () => {
     journal.invalidations += 1
     return { value: undefined }
@@ -123,10 +136,10 @@ export function world(
   })
   on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv])), stderr: '' } as never }))
   // The person closes the pane with Escape: the engine drops it and the mod's ui.close hook does not run.
-  const escape = () => {
-    pane.up = false
+  const escape = (id = 'quarterdeck') => {
+    pane.ups.delete(id)
   }
-  return { clock, calls, journal, fs, escape }
+  return { clock, calls, journal, fs, escape, stored }
 }
 
 

@@ -3,8 +3,10 @@ import { buildCrew, diffMessages } from './feed.js'
 import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
+import { CONFIGURE_PANE, PICKER_ROWS, PRESET_KEY, configurePane } from './configure.js'
+import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { FRAME_MS, flightPath, isGone, makeFlight, remap, paintTriplets, toBase64 } from './anim.js'
+import { FRAME_MS, flightColor, flightPath, isGone, makeFlight, remap, paintTriplets, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
 const POLL_MS = 2000
@@ -20,6 +22,9 @@ let crew = null // last good buildCrew result, the base of the next diff
 let shown = null // what the pane draws: { crew, log } or { error }
 const cache = createCache()
 let mode = 'collapse' // or 'cap'; stored with $.store
+let colours = DEFAULT_PRESET // the saved colour preset name; stored with $.store under `colours`
+let theme = DEFAULT_THEME // the preset the drawing and the flights use
+let picked = DEFAULT_PRESET // the preset the picker has highlighted
 let demo // the running demo's handle; the demo draws the script's own mode and never touches `mode` or the store
 let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
 let flights = [] // active flights: { key, cells, color, pos }
@@ -31,7 +36,7 @@ const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is sti
 // --- flights ---
 
 function paint(key, rows) {
-  return toBase64(paintTriplets(rows, key, flights))
+  return toBase64(paintTriplets(rows, key, flights, theme.lane.rgb))
 }
 
 function rowsOf(key) {
@@ -80,7 +85,8 @@ function stopFlights() {
   frames = 0
 }
 
-const paneIsUp = async ($) => (await $.ui.panes()).some((p) => p.id === PANE)
+const paneUp = async ($, id) => (await $.ui.panes()).some((p) => p.id === id)
+const paneIsUp = ($) => paneUp($, PANE)
 
 // Take a new crew into the drawing: diff it against the last one, plan the layout and make the flights.
 // The caller redraws and starts the frame timer.
@@ -100,7 +106,7 @@ function ingest(next, now, viewMode) {
     const id = path && path.id + '|' + m.dir
     if (path && !seen.has(id)) {
       seen.add(id)
-      fresh.push(makeFlight(path, m))
+      fresh.push(makeFlight(path, m, theme))
     }
   }
   flights = [...fresh, ...flights].slice(0, MAX_FLIGHTS)
@@ -183,6 +189,21 @@ function applyMode($, next) {
   $.ui.invalidate('ui.render')
 }
 
+// A new preset redraws at once: the live flights take its colours, and the next drawing paints the lanes in it.
+function applyColours($, name) {
+  colours = name
+  theme = themeOf(name)
+  flights = flights.map((f) => ({ ...f, color: flightColor(theme, f.dir) }))
+  $.ui.invalidate('ui.render')
+}
+
+// Enter on a preset: save it, apply it and close the picker. This is the mod's only write, and it writes the choice only.
+async function choose($, name) {
+  await $.store.set('colours', name)
+  applyColours($, name)
+  await $.ui.close({ id: CONFIGURE_PANE })
+}
+
 export function register(on) {
   // Activation gate: set once per session from FM_QUARTERDECK; every other hook checks it first.
   let active = false
@@ -193,8 +214,11 @@ export function register(on) {
     if (!active) return next(e)
     root = ((await $.env.get('FM_QUARTERDECK_HOME')) ?? '').trim()
     mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
+    colours = presetName(await $.store.get('colours')) ?? DEFAULT_PRESET
+    theme = themeOf(colours)
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
+    await $.command.register({ name: 'quarterdeck-configure', description: 'Pick the quarterdeck colours: /quarterdeck-configure [name]', immediate: true })
     return next(e)
   })
 
@@ -232,6 +256,39 @@ export function register(on) {
     return {}
   })
 
+  on('command.run', { command: 'quarterdeck-configure' }, async ($, e, next) => {
+    if (!active) return next(e)
+    const arg = e.args.trim()
+    if (arg) {
+      const name = presetName(arg)
+      if (!name) return { text: 'usage: /quarterdeck-configure [' + PRESET_NAMES.join('|') + ']' }
+      await $.store.set('colours', name)
+      applyColours($, name)
+      return { text: 'quarterdeck: colours set to ' + PRESETS[name].label }
+    }
+    if (await paneUp($, CONFIGURE_PANE)) {
+      await $.ui.close({ id: CONFIGURE_PANE })
+      return {}
+    }
+    picked = colours
+    await $.ui.open({ id: CONFIGURE_PANE, title: 'Quarterdeck colours', focus: true, closeOnEscape: true, rows: PICKER_ROWS })
+    return {}
+  })
+
+  // The ring moves onto a preset: the sample follows it.
+  on('ui.focus', { requestId: CONFIGURE_PANE }, async ($, e, next) => {
+    // `element` is the key of the element taking the ring; the test harness hands a `$.ui.focus` call over as `key`.
+    const el = e.element ?? e.key
+    if (active && el?.startsWith(PRESET_KEY)) {
+      const name = presetName(el.slice(PRESET_KEY.length))
+      if (name && name !== picked) {
+        picked = name
+        $.ui.invalidate('ui.render')
+      }
+    }
+    return next(e)
+  })
+
   on('ui.close', async ($, e, next) => {
     if (!active || e.id !== PANE) return next(e)
     try {
@@ -242,6 +299,10 @@ export function register(on) {
   })
 
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
+    if (active && e.requestId === CONFIGURE_PANE) {
+      const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
+      return configurePane($.ui.resolve(e), { saved: colours, picked, cols, press: (name) => void choose($, name) })
+    }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
     const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
@@ -251,6 +312,6 @@ export function register(on) {
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.
     const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-    return quarterdeck(ui, { ...shown, paint, cols })
+    return quarterdeck(ui, { ...shown, paint, cols, theme })
   })
 }

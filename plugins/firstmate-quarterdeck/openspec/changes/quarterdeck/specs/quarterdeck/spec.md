@@ -63,11 +63,11 @@ WHEN an agent name starts with `cod-`, the mod SHALL remove that prefix. WHEN th
 - **THEN** the station shows `sample-endpoint…`
 
 ### Requirement: State marks and colors
-Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` green for working, `○` gray for idle, `◆` yellow for waiting on the captain, `✖` red for stopped, `▼` cyan for an instruction, `▲` green for a report.
+Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` for working, `○` for idle, `◆` for waiting on the captain, `✖` for stopped, `▼` for an instruction, `▲` for a report. In the default colour preset these are green, gray, yellow, red, cyan and green, and the lane is thin gray.
 
 #### Scenario: Waiting second mate
 - **WHEN** a second mate has an open decision for the captain
-- **THEN** its station mark is a yellow `◆`
+- **THEN** its station mark is a `◆`, yellow in the default preset
 
 ### Requirement: Message flight animation
 WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. After arrival, the lane SHALL stay thin and gray: the mod SHALL NOT keep the path bold or colored. WHEN the layout changes during a flight, the dot SHALL follow its hop on the new lanes, and a flight whose hop is no longer drawn SHALL end.
@@ -198,3 +198,35 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 #### Scenario: Live pane after the demo
 - **WHEN** the demo stops and the captain runs `/quarterdeck`
 - **THEN** the live pane draws the stored mode, not the last mode of the script
+
+### Requirement: Colour presets
+The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind` (shown as "colour-blind safe") and `monochrome`. A preset SHALL colour the 4 state marks, the instruction and report marks and flights, and the lane. A preset SHALL NOT change a mark's glyph or its one-column width. The `colour-blind` preset SHALL give the 4 states and the 2 directions 6 distinct colours. The `monochrome` preset SHALL use shades of gray only. WHILE no choice is stored, or the stored value names no preset, the mod SHALL use `default`.
+
+#### Scenario: Default preset
+- **WHEN** no preset was ever chosen
+- **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in cyan and reports in green
+
+### Requirement: Colour picker command
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-configure`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-configure` with no argument and the picker is closed, the mod SHALL open a small focused pane that lists the 4 presets and draws a sample of the highlighted preset: the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction. WHEN the arrow keys move the highlight, the sample SHALL follow it. WHEN the captain presses Enter on a preset, the mod SHALL store the preset, redraw in it and close the picker. WHEN the picker is open and the captain runs the command with no argument, or presses Escape, the picker SHALL close and change nothing.
+
+#### Scenario: Pick a preset
+- **WHEN** the captain runs `/quarterdeck-configure`, moves to `monochrome` and presses Enter
+- **THEN** the store holds `monochrome`, the picker is closed and the quarterdeck draws in `monochrome` from then on
+
+#### Scenario: Sample follows the highlight
+- **WHEN** the highlight moves from `default` to `high-contrast`
+- **THEN** the sample line reads `sample: high-contrast` and every mark and the lane of the sample use that preset's colours
+
+### Requirement: Set a preset by name
+WHEN the captain runs `/quarterdeck-configure <name>` with the name of a preset (any letter case, and the aliases `colour-blind-safe`, `color-blind` and `mono`), the mod SHALL store it, redraw in it at once and answer `quarterdeck: colours set to <label>`. IF the name names no preset, THEN the mod SHALL answer with the usage line and SHALL change nothing, and SHALL NOT open the picker.
+
+#### Scenario: Wrong name
+- **WHEN** the captain runs `/quarterdeck-configure neon`
+- **THEN** the answer is `usage: /quarterdeck-configure [default|high-contrast|colour-blind|monochrome]` and the stored choice is the same as before
+
+### Requirement: The choice is kept per user
+The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entry `colours` SHALL be the only thing the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
+
+#### Scenario: Restart
+- **WHEN** the captain chose `high-contrast` and starts a new session
+- **THEN** the quarterdeck and the demo draw in `high-contrast`

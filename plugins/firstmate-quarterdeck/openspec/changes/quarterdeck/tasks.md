@@ -74,3 +74,12 @@ Fix of the group 1 review.
 - [x] 8.7 Replace the width tests that copied the gutter formula (F4): every text row plus the gutter fits the pane, for 1, 3, 5 and 12 mates and past the cap, and each text line has a lane row beside it.
 - [x] 8.8 Keep an unrelated flight alive when the layout changes (F6): the flight follows its hop onto the new cells at the same step, and ends only when the hop is no longer drawn.
 - [x] 8.9 Fix the group 2 review: the spec carries no bold-path requirement (done with 8.5), mark the dated demo notes as history, remove the dead `hasArrived`, and test the whole heavy box-drawing range.
+
+Group 3: `/quarterdeck-configure`.
+
+- [x] 9.1 Add `hooks/theme.js`: the 4 presets (`default`, `high-contrast`, `colour-blind` with the Okabe-Ito palette, `monochrome`) as data, with a Text colour and a Raster colour for each of the 7 roles (4 states, 2 directions, lane), `presetName` with aliases and `themeOf` with the default as fallback. Marks stay in `layout.js`.
+- [x] 9.2 Pass the preset through the drawing (`stationParts`, `logParts`, `quarterdeck`), the flights (`makeFlight`, `paintTriplets`) and the lane cells, so one preset colours everything.
+- [x] 9.3 Add `hooks/configure.js`: the picker drawing (4 `Button`s, the saved one with `autoFocus`, and a sample that is the real `quarterdeck` drawing of an invented crew with one frozen flight of each direction, painted in the highlighted preset).
+- [x] 9.4 Register `/quarterdeck-configure` behind the `FM_QUARTERDECK` gate. No argument opens or closes the picker pane (`focus`, `closeOnEscape`); a name stores and applies a preset; a wrong name answers the usage line. A `ui.focus` hook moves the sample with the ring, and Enter (`onPress`) stores the preset, applies it and closes the picker. Read `colours` from the store at session start.
+- [x] 9.5 Add `tests/configure.test.ts`: the presets (4, distinct, colour-blind and monochrome rules, aliases, bad values), the picker drawing (buttons, focus, sample colours, fit), the command (open, close, focus, Enter, name, wrong name), the store (saved, survives a restart, bad stored value), recoloured flights and demo, and view-only.
+

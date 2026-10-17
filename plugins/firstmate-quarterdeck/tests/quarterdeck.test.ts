@@ -40,10 +40,10 @@ function world(on: Parameters<typeof mock.env>[0], env: Record<string, string>) 
   return journal
 }
 
-test('with FM_QUARTERDECK=1 the mod registers /quarterdeck and /quarterdeck-demo', async ($, on) => {
+test('with FM_QUARTERDECK=1 the mod registers /quarterdeck, /quarterdeck-demo and /quarterdeck-configure', async ($, on) => {
   const { commands } = world(on, { FM_QUARTERDECK: '1' })
   await $.session.start(START)
-  expect(commands).toEqual(['quarterdeck', 'quarterdeck-demo'])
+  expect(commands).toEqual(['quarterdeck', 'quarterdeck-demo', 'quarterdeck-configure'])
 })
 
 for (const [label, env] of [['unset', {}], ['0', { FM_QUARTERDECK: '0' }], ['true', { FM_QUARTERDECK: 'true' }]] as const) {
@@ -53,6 +53,8 @@ for (const [label, env] of [['unset', {}], ['0', { FM_QUARTERDECK: '0' }], ['tru
     expect(commands).toEqual([])
     await $.command.run(COMMAND)
     await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
+    await $.command.run({ ...COMMAND, command: 'quarterdeck-configure' })
+    await $.command.run({ ...COMMAND, command: 'quarterdeck-configure', args: 'monochrome' })
     expect(opened).toEqual([])
     expect(JSON.stringify(await $.ui.render({ ...PANE, surface: 'terminal' }))).toContain(STOCK)
   })

@@ -1,6 +1,7 @@
 // The live quarterdeck drawing: layout plan, marks, station and log rows, and the pane through the mod.
 import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/draw.js'
+import { PRESETS } from '../hooks/theme.js'
 import { BAD_HOME, DIR, FIRSTMATE_MARK, NO_HOME, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, logString, plan, stationParts, stationString, width } from '../hooks/layout.js'
 import { COMMAND, RENDER, START, world as realWorld } from './support.ts'
 
@@ -27,9 +28,10 @@ test('every mark is one code point and one column wide', () => {
   }
 })
 
-test('marks and colors follow the spec', () => {
-  expect(STATE).toMatchObject({ working: { color: 'green' }, idle: { color: 'gray' }, waiting: { color: 'yellow' }, stopped: { color: 'red' } })
-  expect(DIR).toMatchObject({ down: { color: 'cyan' }, up: { color: 'green' } })
+test('marks and the default colours follow the spec', () => {
+  expect(Object.values(STATE).map((s: { mark: string }) => s.mark)).toEqual(['●', '○', '◆', '✖'])
+  const d = PRESETS.default
+  expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', 'cyan', 'green'])
 })
 
 test('a station line has the mark, short name, age and the first 20 characters of the last report', () => {
@@ -86,7 +88,7 @@ test('a log row reads time, sender, mark, receiver and text', () => {
   const at = new Date(2026, 0, 2, 23, 20).getTime()
   expect(clock(at)).toBe('23:20')
   const m = { at, from: 'firstmate', to: 'cod-alpha-sample', dir: 'down', text: 'backoff option A' }
-  expect(logParts(m)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: DIR.down, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
+  expect(logParts(m)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: 'cyan' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
   expect(logString({ ...m, to: 'gamma-mate' })).toBe('23:20 firstmate ▼ gamma-mate  backoff option A')
 })
 
@@ -257,10 +259,10 @@ test('the log shows 5 rows newest first, and a line when it is empty', () => {
   expect(lines(drawn(crewOf([1]), []).tree)).toContain(NO_MESSAGES)
 })
 
-test('/quarterdeck and /quarterdeck-demo register as immediate commands', async ($, on) => {
+test('/quarterdeck, /quarterdeck-demo and /quarterdeck-configure register as immediate commands', async ($, on) => {
   const { journal } = realWorld(on)
   await $.session.start(START)
-  expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }, { name: 'quarterdeck-demo', immediate: true }])
+  expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }, { name: 'quarterdeck-demo', immediate: true }, { name: 'quarterdeck-configure', immediate: true }])
 })
 
 test('the pane draws the live crew, the lanes and the message log', async ($, on) => {

@@ -1,11 +1,10 @@
 // quarterdeck animation: pure functions for message flights. No `$`, no timers, no I/O.
 // A flight is a dot with a fading trail that moves one cell per frame along one hop of the chain of command.
-import { DIR, LINE_COLOR } from './layout.js'
+import { DEFAULT_THEME, LINE_COLOR } from './theme.js'
 
 export const FRAME_MS = 83 // about 12 frames per second
 export const TRAIL = 3
 
-const COLORS = { cyan: 0x00d7ff, green: 0x00d75f }
 const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
 
 // The cells of one hop on the lanes Raster, in flight order. A down flight runs from firstmate along the mate's lane,
@@ -43,8 +42,9 @@ const mix = (a, b, t) => {
 
 // A flight: { key, cells, color, pos }. The dot is on cells[pos]. It has arrived when pos reaches the last cell,
 // and it is gone once its trail has left the path.
-export const makeFlight = (path, msg) => ({
-  key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: COLORS[DIR[msg.dir]?.color] ?? COLORS.green, pos: 0,
+export const flightColor = (theme, dir) => (theme[dir] ?? theme.up).rgb
+export const makeFlight = (path, msg, theme = DEFAULT_THEME) => ({
+  key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: flightColor(theme, msg.dir), pos: 0,
 })
 
 // A flight follows its hop when the layout changes: the same message on the new cells, the dot kept at the same
@@ -57,8 +57,8 @@ export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL
 
 // Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its
 // fading trail have colour. Returns packed cells data: an array of [codePoint, colour, background] triplets, row-major.
-export function paintTriplets(rows, key, flights) {
-  const grid = rows.map((r) => [...r].map((ch) => [ch.codePointAt(0), LINE_COLOR]))
+export function paintTriplets(rows, key, flights, lane = LINE_COLOR) {
+  const grid = rows.map((r) => [...r].map((ch) => [ch.codePointAt(0), lane]))
   for (const f of flights) {
     if (f.key !== key) continue
     for (let t = 0; t <= TRAIL; t++) {
@@ -66,7 +66,7 @@ export function paintTriplets(rows, key, flights) {
       const cell = at && grid[at[0]]?.[at[1]]
       if (!cell) continue
       cell[0] = DOT[t].codePointAt(0)
-      cell[1] = mix(f.color, LINE_COLOR, 1 - t / (TRAIL + 1))
+      cell[1] = mix(f.color, lane, 1 - t / (TRAIL + 1))
     }
   }
   return grid.flat().flatMap(([cp, fg]) => [cp, fg, 0x01000000])
