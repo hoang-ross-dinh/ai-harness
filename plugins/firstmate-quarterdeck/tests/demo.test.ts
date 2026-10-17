@@ -150,12 +150,12 @@ test('all 3 decks are open from second 0, so the opening flights keep their rows
 
 test('the demo draws one lane per second mate, as the captain asked', () => {
   const { p } = decksOf(4)
-  expect(p.gutter).toBe(6)
+  expect(p.gutter).toBe(7)
   expect(p.lanes).toEqual([
-    '│││   ',
-    '││╰─╮ ', '││  ├─', '││  ├─', '││  ├─', '││  └─', // alpha-mate and its 4 workers
-    '│╰──╮ ', '│   ├─', '│   └─', // beta-mate and 2 workers
-    '╰───╮ ', '    ├─', '    └─', // gamma-mate and 2 workers
+    '│││    ',
+    '││╰─┬─ ', '││  ├─ ', '││  ├─ ', '││  ├─ ', '││  └─ ', // alpha-mate and its 4 workers
+    '│╰──┬─ ', '│   ├─ ', '│   └─ ', // beta-mate and 2 workers
+    '╰───┬─ ', '    ├─ ', '    └─ ', // gamma-mate and 2 workers
   ])
 })
 

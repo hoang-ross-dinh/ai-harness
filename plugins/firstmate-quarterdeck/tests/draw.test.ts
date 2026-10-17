@@ -22,7 +22,7 @@ const wide = (cp: number) => KNOWN_WIDE.has(String.fromCodePoint(cp))
 test('every mark is one code point and one column wide', () => {
   const marks = [FIRSTMATE_MARK, ...Object.values(STATE).map((s: { mark: string }) => s.mark), DIR.down.mark, DIR.up.mark]
   expect(marks).toEqual(['⎈', '●', '○', '◆', '✖', '▼', '▲'])
-  for (const m of [...marks, ...'│╰─╮├└']) {
+  for (const m of [...marks, ...'│╰─┬├└']) {
     expect([...m]).toHaveLength(1)
     expect(wide(m.codePointAt(0)!)).toBe(false)
   }
@@ -43,29 +43,29 @@ test('a station line has the mark, short name, age and the first 20 characters o
 })
 
 // The lane gutter, drawn as the captain's example: one lane per second mate, side by side, each turning right at its mate.
-test('each second mate has its own lane: the lanes run side by side and turn right at their mate with ╮', () => {
+test('each second mate has its own lane: the lanes run side by side and turn right at their mate with a ┬ junction', () => {
   const p = plan(crew([2, 1, 0]) as never, { now: 0 })
   expect(p.lanes).toEqual([
-    '│││   ',
-    '││╰─╮ ',
-    '││  ├─',
-    '││  └─',
-    '│╰──╮ ',
-    '│   └─',
-    '╰───╮ ',
+    '│││    ',
+    '││╰─┬─ ',
+    '││  ├─ ',
+    '││  └─ ',
+    '│╰──┬─ ',
+    '│   └─ ',
+    '╰───── ', // no worker line: no branch, so the junction is a plain ─
   ])
-  expect(p.gutter).toBe(6)
+  expect(p.gutter).toBe(7)
   expect(p.decks.map((d: { mateRow: number }) => d.mateRow)).toEqual([1, 4, 6])
   const drawn = p.lanes.map((r: string) => r.replace(/ +$/, '')).join('\n')
-  expect(drawn).toContain('││╰─╮')
-  expect(drawn).not.toContain('││││') // the mate's own glyph is ╮, not │
+  expect(drawn).toContain('││╰─┬─')
+  expect(drawn).not.toContain('││││') // the mate's own glyph is ┬ (left, right and down), not │
 })
 
-test('the gutter has one row per drawn line and n + 3 columns, and none for an empty crew', () => {
+test('the gutter has one row per drawn line and n + 4 columns, and none for an empty crew', () => {
   for (const counts of [[1], [3, 0], [1, 2, 2], [0, 0, 0, 5]]) {
     const p = plan(crew(counts) as never, { now: 0 })
     expect(p.lanes).toHaveLength(1 + counts.reduce((a, w) => a + 1 + w, 0))
-    expect(p.lanes.every((r: string) => [...r].length === counts.length + 3)).toBe(true)
+    expect(p.lanes.every((r: string) => [...r].length === counts.length + 4)).toBe(true)
     expect(p.gutter).toBe(gutterCols(counts.length))
   }
   expect(plan(crew([]) as never, { now: 0 })).toMatchObject({ lanes: [], gutter: 0 })
@@ -190,7 +190,7 @@ const deckLinesOf = (d: Node[]) => d.map(text)
 test('3 second mates with 1, 2 and 2 workers draw 3 decks with 2, 3 and 3 station lines on one lane gutter', () => {
   const { lanes, decks, tree } = drawn(crewOf([1, 2, 2]))
   expect(decks.map((d: Node[]) => d.length)).toEqual([2, 3, 3])
-  expect(lanes.props).toMatchObject({ columns: 6, rows: 1 + 2 + 3 + 3 })
+  expect(lanes.props).toMatchObject({ columns: 7, rows: 1 + 2 + 3 + 3 })
   expect(find(tree, (n) => n.type === 'Raster')).toHaveLength(1) // one gutter Raster: no shared spine, no per-deck branch
   expect(find(tree, (n) => n.type === 'Box' && n.props.borderStyle)).toHaveLength(0) // no deck border
   const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
@@ -240,14 +240,14 @@ test('every drawn row fits 50 columns for 1, 3, 5 and 12 second mates', () => {
 })
 
 test('the lanes are dropped past the cap and every row still fits', () => {
-  for (const n of [35, 36, 47, 60]) {
+  for (const n of [34, 35, 47, 60]) {
     const { gutter } = expectFits(crewOf(Array.from({ length: n }, () => 1)), 50)
-    expect(gutter).toBe(n === 35 ? 38 : 0)
+    expect(gutter).toBe(n === 34 ? 38 : 0)
   }
   expect(drawn(crewOf(Array(60).fill(1))).lanes).toBeUndefined() // no Raster at all, and no undefined child in a line
   for (const l of lines(drawn(crewOf(Array(60).fill(1))).tree)) expect(l).not.toContain('undefined')
-  expectFits(crewOf(Array(10).fill(1)), 24) // past the cap at the narrowest pane
-  expectFits(crewOf(Array(9).fill(1)), 24)
+  expectFits(crewOf(Array(9).fill(1)), 24) // past the cap at the narrowest pane
+  expectFits(crewOf(Array(8).fill(1)), 24)
 })
 
 test('the log shows 5 rows newest first, and a line when it is empty', () => {
@@ -328,11 +328,11 @@ test('collapsed lines, +N more lines and long names fit in collapse and cap mode
   const quiet = drawn(longMate, [], { now: 99 * 60000 }) // lastAt 0 is quiet by then
   const collapsedLine = lines(quiet.tree).find((l) => l.startsWith('mmmm'))!
   expect(collapsedLine.endsWith('…')).toBe(true) // the long name is cut, not wrapped
-  expect(cols(collapsedLine)).toBeLessThanOrEqual(46) // 50 - the 4 columns of a one-lane gutter
+  expect(cols(collapsedLine)).toBeLessThanOrEqual(45) // 50 - the 5 columns of a one-lane gutter
   const cap = drawn(crewOf([9]), [], { mode: 'cap' })
   const more = deckLinesOf(cap.decks[0]).find((l) => l.includes('more'))!
   expect(more).toContain('+7 more')
-  for (const l of deckLinesOf(cap.decks[0])) expect(cols(l)).toBeLessThanOrEqual(46)
+  for (const l of deckLinesOf(cap.decks[0])) expect(cols(l)).toBeLessThanOrEqual(45)
 })
 
 test('the drawing follows the body width the host gives, down to the minimum', () => {

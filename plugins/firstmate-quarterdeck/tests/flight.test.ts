@@ -34,7 +34,7 @@ test('a deck opens for a recent message, a waiting or stopped agent, and a remot
 test('collapse changes the lanes: a quiet deck takes one row', () => {
   const p = plan(crew(deckOf('a', NOW - 20 * MIN), deckOf('b', NOW - MIN, [st('w1'), st('w2')]), deckOf('c', NOW - 30 * MIN)), { now: NOW })
   expect(p.decks.map((d: any) => d.collapsed)).toEqual([true, false, true])
-  expect(p.lanes).toEqual(['│││   ', '││╰─╮ ', '│╰──╮ ', '│   ├─', '│   └─', '╰───╮ '])
+  expect(p.lanes).toEqual(['│││    ', '││╰─── ', '│╰──┬─ ', '│   ├─ ', '│   └─ ', '╰───── '])
   expect(p.decks.map((d: any) => d.mateRow)).toEqual([1, 2, 5])
 })
 
@@ -48,7 +48,7 @@ test('cap mode shows 2 workers per deck, urgent ones first, and +N more', () => 
   expect(d.workers.map((w: any) => w.id)).toEqual(['wait-1', 'work-1'])
   expect(d.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker', 'more'])
   expect(d.lines[3].text).toBe('+2 more')
-  expect(p.lanes).toEqual(['│   ', '╰─╮ ', '  ├─', '  ├─', '  └─']) // the `+N more` line closes the branch
+  expect(p.lanes).toEqual(['│    ', '╰─┬─ ', '  ├─ ', '  ├─ ', '  └─ ']) // the `+N more` line closes the branch
   const few = plan(crew(deckOf('a', null, [st('x'), st('y')])), { mode: 'cap', now: NOW }).decks[0]
   expect(few.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker'])
 })
@@ -57,28 +57,28 @@ test('cap mode shows 2 workers per deck, urgent ones first, and +N more', () => 
 
 const open = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1'), st('w2')]), deckOf('beta-mate', NOW - MIN, [st('w3')])), { now: NOW })
 
-test('a down flight to a second mate runs down its own lane, round the corner and along to the ╮', () => {
-  // two mates: gutter 5; alpha owns lane 1 and beta lane 0; alpha-mate is on row 1 and beta-mate on row 4
+test('a down flight to a second mate runs down its own lane, round the corner and along to the ┬', () => {
+  // two mates: gutter 6; alpha owns lane 1 and beta lane 0; alpha-mate is on row 1 and beta-mate on row 4
   const path = flightPath(open, { from: 'firstmate', to: 'beta-mate', dir: 'down' })!
   expect(path.key).toBe('lanes')
-  expect(open.lanes).toEqual(['││   ', '│╰─╮ ', '│  ├─', '│  └─', '╰──╮ ', '   └─'])
+  expect(open.lanes).toEqual(['││    ', '│╰─┬─ ', '│  ├─ ', '│  └─ ', '╰──┬─ ', '   └─ '])
   const mateRow = open.decks[1].mateRow
   expect(path.cells[0]).toEqual([0, 0])
   expect(path.cells.slice(0, mateRow + 1).every(([, c]: number[]) => c === 0)).toBe(true) // straight down lane 0
-  expect(path.cells.slice(mateRow + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3]]) // right along the dashes to ╮
+  expect(path.cells.slice(mateRow + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3]]) // right along the dashes to the ┬
   const alpha = flightPath(open, { from: 'firstmate', to: 'alpha-mate', dir: 'down' })!
   expect(alpha.cells).toEqual([[0, 1], [1, 1], [1, 2], [1, 3]])
   const up = flightPath(open, { from: 'beta-mate', to: 'firstmate', dir: 'up' })!
-  expect(up.cells).toEqual([...path.cells].reverse())
+  expect(up.cells).toEqual([...path.cells].reverse().slice(1)) // a dot leaves the mate on the cell after its ┬
 })
 
-test('a worker flight runs from the ╮ down to its worker line, one hop', () => {
+test('a worker flight runs from the ┬ down to its worker line, one hop', () => {
   const up = flightPath(open, { from: 'w2', to: 'alpha-mate', dir: 'up' })!
   expect(up.key).toBe('lanes')
   expect(up.cells).toEqual([[3, 4], [3, 3], [2, 3], [1, 3]])
   const down = flightPath(open, { from: 'beta-mate', to: 'w3', dir: 'down' })!
   expect(down.key).toBe('lanes')
-  expect(down.cells).toEqual([[4, 3], [5, 3], [5, 4]])
+  expect(down.cells).toEqual([[5, 3], [5, 4]]) // the ┬ at (4, 3) belongs to the hop before: a relay never stands on it twice
 })
 
 test('a hop that is not drawn has no path', () => {
@@ -307,14 +307,14 @@ test('a layout change moves a flight to its hop on the new lanes, and drops it w
 
 test('a crew past the lane cap draws no lanes and no flight path, and a crew at the cap draws them', () => {
   const mates = (n: number) => Array.from({ length: n }, (_, i) => deckOf(`m${i}`, NOW - MIN, [st(`w${i}`)]))
-  const at50 = plan(crew(...mates(35)), { now: NOW, cols: 50 })
+  const at50 = plan(crew(...mates(34)), { now: NOW, cols: 50 })
   expect(at50.gutter).toBe(38)
-  expect(at50.lanes).toHaveLength(1 + 35 * 2)
-  const over = plan(crew(...mates(36)), { now: NOW, cols: 50 })
+  expect(at50.lanes).toHaveLength(1 + 34 * 2)
+  const over = plan(crew(...mates(35)), { now: NOW, cols: 50 })
   expect(over).toMatchObject({ lanes: [], gutter: 0 })
-  expect(over.decks).toHaveLength(36) // every deck still draws its lines
+  expect(over.decks).toHaveLength(35) // every deck still draws its lines
   expect(flightPath(over, { from: 'firstmate', to: 'm0', dir: 'down' })).toBeNull()
   expect(flightPath(over, { from: 'w0', to: 'm0', dir: 'up' })).toBeNull()
-  expect(plan(crew(...mates(9)), { now: NOW, cols: 24 }).gutter).toBe(12)
-  expect(plan(crew(...mates(10)), { now: NOW, cols: 24 }).gutter).toBe(0)
+  expect(plan(crew(...mates(8)), { now: NOW, cols: 24 }).gutter).toBe(12)
+  expect(plan(crew(...mates(9)), { now: NOW, cols: 24 }).gutter).toBe(0)
 })

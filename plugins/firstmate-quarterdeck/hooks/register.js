@@ -6,7 +6,7 @@ import { startDemo } from './demo.js'
 import { CONFIGURE_PANE, PICKER_ROWS, PRESET_KEY, configurePane } from './configure.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { FRAME_MS, flightColor, flightPath, isGone, makeFlight, remap, paintTriplets, toBase64 } from './anim.js'
+import { FRAME_MS, flightColor, flightPath, isGone, makeFlight, remap, paintTriplets, startPos, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
 const POLL_MS = 2000
@@ -108,6 +108,12 @@ function ingest(next, now, viewMode) {
       seen.add(id)
       fresh.push(makeFlight(path, m, theme))
     }
+  }
+  // Oldest first, so a relay finds the flight before it: it waits and starts on the frame after that one arrives.
+  const pool = [...flights]
+  for (const f of [...fresh].reverse()) {
+    f.pos = startPos(pool, f.msg)
+    pool.push(f)
   }
   flights = [...fresh, ...flights].slice(0, MAX_FLIGHTS)
 }

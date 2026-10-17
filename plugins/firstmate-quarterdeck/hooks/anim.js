@@ -1,5 +1,6 @@
 // quarterdeck animation: pure functions for message flights. No `$`, no timers, no I/O.
 // A flight is a dot with a fading trail that moves one cell per frame along one hop of the chain of command.
+// A dot with a negative `pos` has not started: it waits invisibly, so a relay can start when the hop before it arrives.
 import { DEFAULT_THEME, LINE_COLOR } from './theme.js'
 
 export const FRAME_MS = 83 // about 12 frames per second
@@ -7,31 +8,12 @@ export const TRAIL = 3
 
 const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
 
-// The cells of one hop on the lanes Raster, in flight order. A down flight runs from firstmate along the mate's lane,
-// round its corner and along its `─` to the `╮`, or from the `╮` down to a worker line and into its `├─`.
-// An up flight is the same path reversed.
-// `id` names the hop, whichever way it flies. Returns null when the hop is not drawn (a collapsed deck, a worker hidden by the cap, an unknown id).
+// The cells of one hop on the lanes Raster, in flight order (the lane graph walks them: see LaneGraph.route).
+// `id` names the hop, whichever way it flies. Returns null when the hop is not drawn (a collapsed deck, a worker hidden
+// by the cap, an unknown id, no lanes).
 export function flightPath(p, msg) {
-  if (!p.lanes.length) return null // no lanes drawn: an empty crew or one past the width cap
-  const down = msg.dir === 'down'
-  const n = p.decks.length
-  if (msg.from === 'firstmate' || msg.to === 'firstmate') {
-    const i = p.decks.findIndex((d) => d.deck.mate.id === (msg.from === 'firstmate' ? msg.to : msg.from))
-    if (i < 0) return null
-    const c = n - 1 - i
-    const cells = []
-    for (let row = 0; row <= p.decks[i].mateRow; row++) cells.push([row, c])
-    for (let col = c + 1; col <= n + 1; col++) cells.push([p.decks[i].mateRow, col])
-    return { key: 'lanes', id: 'firstmate>' + p.decks[i].deck.mate.id, rows: p.lanes.length, cells: down ? cells : cells.reverse() }
-  }
-  const i = p.decks.findIndex((d) => !d.collapsed && d.deck.mate.id === (down ? msg.from : msg.to))
-  if (i < 0) return null
-  const j = p.decks[i].workers.findIndex((w) => w.id === (down ? msg.to : msg.from))
-  if (j < 0) return null
-  const cells = []
-  for (let row = p.decks[i].mateRow; row <= p.decks[i].mateRow + 1 + j; row++) cells.push([row, n + 1])
-  cells.push([p.decks[i].mateRow + 1 + j, n + 2])
-  return { key: 'lanes', id: p.decks[i].deck.mate.id + '>' + p.decks[i].workers[j].id, rows: p.lanes.length, cells: down ? cells : cells.reverse() }
+  const r = p.graph?.route(msg)
+  return r ? { key: 'lanes', id: r.id, rows: p.lanes.length, cells: r.cells } : null
 }
 
 const mix = (a, b, t) => {
@@ -52,6 +34,12 @@ export const makeFlight = (path, msg, theme = DEFAULT_THEME) => ({
 export function remap(f, p) {
   const path = flightPath(p, f.msg)
   return path && { ...f, key: path.key, rows: path.rows, cells: path.cells, pos: Math.min(f.pos, path.cells.length - 1 + TRAIL) }
+}
+// Where a new flight starts: 0, or the negative step that makes it begin on the frame after the flight into its sender
+// arrives (same direction, sent earlier or at the same time, not yet arrived). A relay then walks on with no pause.
+export function startPos(flights, msg) {
+  const a = flights.find((f) => f.dir === msg.dir && f.msg.to === msg.from && f.msg.at <= msg.at && f.pos <= f.cells.length - 1)
+  return a ? a.pos - a.cells.length : 0
 }
 export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL
 

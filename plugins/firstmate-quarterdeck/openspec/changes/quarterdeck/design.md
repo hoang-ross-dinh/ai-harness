@@ -25,7 +25,7 @@
 ## Decisions
 
 1. **Layout: `Box`/`Text` for stations and decks, small `Raster` strips for lines.**
-   - The firstmate station is one line above the lanes. Under it, the quarterdeck is a `Box` row: one `Raster` (key `lanes`, `n + 3` columns for n second mates) on the left, and a `Box` column of station lines on the right. There is no deck border and no shared spine: each second mate has its own lane.
+   - The firstmate station is one line above the lanes. Under it, the quarterdeck is a `Box` row: one `Raster` (key `lanes`, `n + 4` columns for n second mates) on the left, and a `Box` column of station lines on the right. There is no deck border and no shared spine: each second mate has its own lane.
    - Flex layout draws text and truncation. Only the lane cells are hand-drawn, and only those cells animate through `$.ui.blit`.
    - Alternative: one `Raster` for the whole quarterdeck. Rejected, because every border, text cut and color then becomes our own drawing code.
    - Alternative: a graph-layout library (beautiful-mermaid, D2). Rejected after a test on the real crew: the shared connector lines hid the hierarchy, and subgraphs put a second mate in the wrong deck.
@@ -129,6 +129,13 @@
 - `applyColours` recolours the flights in the air (a new `color` on each) and redraws, so a change shows at once, also during the demo. The demo reads the same `theme`, and drawing it writes nothing.
 - The only write is `$.store.set('colours', name)`. A name argument and Enter both write that one key. Nothing else changes: no record, message or tmux window.
 - Why a Button list and not a `Select`: a `Button` keeps the ring on the row, `autoFocus` puts it on the saved preset, and the press chain is the documented Enter path.
+
+## Round 2 notes (lane graph and junction)
+
+- Gutter: `n + 4` columns. A mate row is `│`×c, `╰`, `─`, the junction `┬` at column n + 1, `─` (the stub into the station) and one blank. A worker row is `├─` (the last `└─`) under the `┬`, then blanks. A deck with no worker line (collapsed, or no workers) draws the junction as `─`, because a `┬` with nothing below it would be a branch to nowhere. Lanes are drawn up to 34 mates at 50 columns (8 at 24).
+- `hooks/lanes.js` holds the lane graph: `Lane` (a run of cells, glyphs from the directions each cell joins, rounded corners), `Junction` (a cell with joins and a stub, square glyphs) and `LaneGraph` (built from the plan's decks, draws the rows and routes a hop). `plan()` builds it, `flightPath` asks it, so there is one cell grid and one source of rows and paths.
+- Diagnosis of the pause. The round 1 pane already draws one Raster `lanes`, so the separate-canvas cause named in the feedback did not apply. What the old paths did: the hop into a mate ended on the `╮` and the next hop started on the same `╮`. A relay stood on that cell for two frames (the arrival frame and the birth frame of the next hop), and the next hop was born at the next refresh, so the dot waited at the corner. The graph fixes both: a hop ends on its receiver's cell and starts on the cell after its sender's, so a `┬` is on one hop only, and a hop whose sender is the receiver of a flight still in the air of the same direction starts on the frame after that flight arrives (`startPos`, a negative `pos` means not started yet). The pause existed in both directions. It is most visible in green, because the demo and the live reports relay up (worker, then mate, then firstmate) with the second hop close behind the first.
+- A message still flies one hop. The relay is two messages. Only their start is joined.
 
 ## Layouts
 

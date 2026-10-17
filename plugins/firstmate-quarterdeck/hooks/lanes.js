@@ -1,0 +1,114 @@
+// quarterdeck lane graph: one graph for the whole pane. Pure classes, no `$`, no I/O.
+// A Lane is a run of cells, a Junction is a cell where lanes meet, and the LaneGraph owns both and draws them as the
+// rows of the lanes Raster. A flight walks the cells that LaneGraph.route returns, so a dot crosses every lane and
+// junction on the same cell grid, one cell per frame.
+
+const STEP = { u: [-1, 0], d: [1, 0], l: [0, -1], r: [0, 1] }
+const dirOf = (a, b) => Object.keys(STEP).find((k) => STEP[k][0] === b[0] - a[0] && STEP[k][1] === b[1] - a[1])
+const key = (dirs) => [...dirs].sort().join('')
+
+// Glyph by the directions a cell joins. A lane turns with a rounded corner, a junction is square.
+const LANE_GLYPH = { du: '│', lr: '─', ru: '╰', dr: '╭', dl: '╮', lu: '╯' }
+const JOINT_GLYPH = { dlr: '┬', dru: '├', ru: '└', dlu: '┤', lru: '┴', dlru: '┼', lr: '─' }
+
+// Cells in order. `enter` is the direction the lane joins before its first cell, `exit` the cell after its last.
+export class Lane {
+  constructor(cells, enter, exit) {
+    this.cells = cells
+    this.enter = enter
+    this.exit = exit
+  }
+
+  draw(grid) {
+    this.cells.forEach(([r, c], i) => {
+      const dirs = [i ? dirOf(this.cells[i], this.cells[i - 1]) : this.enter, dirOf(this.cells[i], this.cells[i + 1] ?? this.exit)]
+      grid[r][c] = LANE_GLYPH[key(dirs)] ?? '│'
+    })
+  }
+}
+
+// A junction joins the dirs it is given, and always a stub `─` to the station on its right (`stub` is that cell).
+export class Junction {
+  constructor(row, col, joins) {
+    this.row = row
+    this.col = col
+    this.joins = joins
+  }
+
+  get cell() {
+    return [this.row, this.col]
+  }
+
+  get stub() {
+    return [this.row, this.col + 1]
+  }
+
+  draw(grid) {
+    grid[this.row][this.col] = JOINT_GLYPH[key(this.joins + 'r')] ?? '─'
+    grid[this.row][this.col + 1] = '─'
+  }
+}
+
+// Width of the lane gutter: n lanes, the corner and run, the junction, its stub and one blank column.
+export const gutterCols = (n) => (n ? n + 4 : 0)
+
+export class LaneGraph {
+  // `decks` come from the plan: { collapsed, lines, workers }. The graph sets each deck's `mateRow`.
+  constructor(decks) {
+    const n = decks.length
+    this.width = gutterCols(n)
+    this.lanes = []
+    this.junctions = []
+    this.hops = new Map() // mate id -> { top: Lane, joint: Junction, branches: [{ id, junction }] }
+    let row = 1 // row 0 is the fan-out from the firstmate
+    decks.forEach((d, i) => {
+      const c = n - 1 - i
+      const mateRow = (d.mateRow = row++)
+      const tail = d.collapsed ? 0 : d.lines.length - 1 // worker lines and the optional `+N more` line
+      const cells = []
+      for (let r = 0; r <= mateRow; r++) cells.push([r, c])
+      for (let col = c + 1; col <= n; col++) cells.push([mateRow, col])
+      const joint = new Junction(mateRow, n + 1, 'l' + (tail ? 'd' : ''))
+      const branches = []
+      for (let k = 0; k < tail; k++) branches.push({ id: d.workers?.[k]?.id, junction: new Junction(row++, n + 1, 'u' + (k < tail - 1 ? 'd' : '')) })
+      const top = new Lane(cells, 'u', joint.cell)
+      this.lanes.push(top)
+      this.junctions.push(joint, ...branches.map((b) => b.junction))
+      this.hops.set(d.deck.mate.id, { top, joint, branches })
+    })
+    this.rowCount = row
+  }
+
+  // The lane rows as strings: row 0 and then one row per drawn line.
+  rows() {
+    if (!this.lanes.length) return []
+    const grid = Array.from({ length: this.rowCount }, () => Array(this.width).fill(' '))
+    for (const l of this.lanes) l.draw(grid)
+    for (const j of this.junctions) j.draw(grid)
+    return grid.map((r) => r.join(''))
+  }
+
+  // The cells a message walks, in flight order, or null when the hop is not drawn. A hop is one lane run: firstmate and
+  // a second mate, or a second mate and a worker. A dot starts on the cell after its sender and ends on the cell of its
+  // receiver: a second mate is the junction, a worker is its stub, firstmate is the lane's first cell. A junction cell is
+  // so never on two hops of a relay, and a relay walks on without a pause.
+  // Returns { id, cells } where `id` names the hop whichever way it flies.
+  route(msg) {
+    const down = msg.dir === 'down'
+    if (msg.from === 'firstmate' || msg.to === 'firstmate') {
+      const mate = msg.from === 'firstmate' ? msg.to : msg.from
+      const hop = this.hops.get(mate)
+      if (!hop) return null
+      const cells = down ? [...hop.top.cells, hop.joint.cell] : [...hop.top.cells].reverse()
+      return { id: 'firstmate>' + mate, cells }
+    }
+    const mate = down ? msg.from : msg.to
+    const worker = down ? msg.to : msg.from
+    const hop = this.hops.get(mate)
+    const k = hop ? hop.branches.findIndex((b) => b.id === worker) : -1
+    if (k < 0) return null
+    const run = hop.branches.slice(0, k + 1).map((b) => b.junction.cell)
+    const cells = down ? [...run, hop.branches[k].junction.stub] : [hop.branches[k].junction.stub, ...run.reverse(), hop.joint.cell]
+    return { id: mate + '>' + worker, cells }
+  }
+}

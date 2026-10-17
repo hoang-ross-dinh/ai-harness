@@ -1,8 +1,9 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
 import { ageText, shortName } from './feed.js'
 import { DEFAULT_THEME } from './theme.js'
+import { LaneGraph, gutterCols } from './lanes.js'
 
-// Width budget at 50 columns: the lane gutter takes n + 3 columns for n second mates, a mate line gets the rest and a
+// Width budget at 50 columns: the lane gutter takes n + 4 columns for n second mates, a mate line gets the rest and a
 // worker line one less (its tree branch is one column further in). The firstmate line has the whole width.
 
 export const COLUMNS = 50
@@ -145,34 +146,21 @@ export function collapsedString(deck, now, cols = COLUMNS) {
   return fit(`${clean(deck.mate.name)} ▸ ${n} worker${n === 1 ? '' : 's'} · ${quiet}`, cols)
 }
 
-// The lane gutter for n second mates is n + 3 columns wide and one Raster row per drawn line. Row 0 is the fan-out
-// from the firstmate: n lanes side by side. Mate i (top down) owns lane c = n - 1 - i, so the lanes of the mates
-// below it keep running on its left. Its mate line turns right at lane c with `╰`, runs `─` to column n + 1 and ends
-// in `╮`, which connects the lane to the workers below. A worker line is `├─` or `└─` under the `╮`.
+// The lane gutter for n second mates is n + 4 columns wide and one Raster row per drawn line (lanes.js draws it). Row 0
+// is the fan-out from the firstmate: n lanes side by side. Mate i (top down) owns lane c = n - 1 - i, so the lanes of the
+// mates below it keep running on its left. Its mate line turns right at lane c with `╰`, runs `─` to the junction `┬` at
+// column n + 1 and goes on with `─` into the station. The junction joins the lane to the workers below it
+// (`─` instead when the deck draws no worker line). A worker line is `├─` or `└─` under the `┬`.
 //   │││
-//   ││╰─╮ ● alpha-mate
-//   ││  ├─ ● alpha-worker-1
-//   ││  └─ ○ alpha-worker-2
-//   │╰──╮ ● beta-mate
-//   ╰───╮ ○ gamma-mate
-export const gutterCols = (n) => (n ? n + 3 : 0)
+//   ││╰─┬─ ● alpha-mate
+//   ││  ├─  ● alpha-worker-1
+//   ││  └─  ○ alpha-worker-2
+//   │╰──┬─ ● beta-mate
+//   ╰───── ○ gamma-mate
+export { gutterCols }
 // Each second mate costs one column. The lanes are drawn only while the gutter leaves MIN_TEXT columns for a line
-// (35 mates at 50 columns, 9 at 24); a longer crew draws its mate and worker lines with no lanes at all.
+// (34 mates at 50 columns, 8 at 24); a longer crew draws its mate and worker lines with no lanes at all.
 export const MIN_TEXT = 12
-
-export function laneRows(n, decks) {
-  if (!n) return []
-  const rows = ['│'.repeat(n) + '   ']
-  decks.forEach((d, i) => {
-    const c = n - 1 - i
-    d.mateRow = rows.length
-    rows.push('│'.repeat(c) + '╰' + '─'.repeat(n - c) + '╮ ')
-    if (d.collapsed) return
-    const tail = d.lines.length - 1 // worker lines and the optional `+N more` line
-    for (let k = 0; k < tail; k++) rows.push('│'.repeat(c) + ' '.repeat(n - c + 1) + (k === tail - 1 ? '└' : '├') + '─')
-  })
-  return rows
-}
 
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
@@ -192,7 +180,8 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
     if (more) lines.push({ kind: 'more', text: `+${more} more` })
     return { deck, collapsed: false, lines, workers }
   })
-  return { lanes: gutter ? laneRows(n, decks) : [], gutter, decks }
+  const graph = gutter ? new LaneGraph(decks) : null
+  return { lanes: graph ? graph.rows() : [], gutter, decks, graph }
 }
 
 // Row-major cells of a Raster from strings, one colour, default background.

@@ -90,3 +90,11 @@ Fixes of the group 3 review and group 4: demo, wrap-up and live run.
 - [x] 10.2 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-configure` in a real Claude Code session and record the result in design.md ("Round 1 live result").
 - [x] 10.3 Rebase onto `origin/master` after `git fetch origin`, run `claude plugin validate` and `claude plugin test`, and leave the branch clean.
 
+
+## 11. Captain feedback round 2 (`fm/quarterdeck-feedback-2`)
+
+Group 1: lane graph and the junction glyph.
+
+- [x] 11.1 Add `hooks/lanes.js` (`Lane`, `Junction`, `LaneGraph`). The plan builds the graph, draws the lane rows from it and gives the cells of every hop (`flightPath` asks `LaneGraph.route`). The gutter is `n + 4` columns and the lane cap moves to 34 mates at 50 columns (8 at 24).
+- [x] 11.2 Draw the mate junction as `┬` (left, right, down) with the lane going on `─` into the station, and `─` for a deck with no worker line. Update the spec scenarios and the pinned rows.
+- [x] 11.3 Walk without a pause: a hop ends on its receiver's cell and starts after its sender's, and a relay starts on the frame after the hop before it arrives (`startPos`). Add `tests/lanes.test.ts` (glyphs, joined hops, `startPos`, a relay frame by frame through the mod).

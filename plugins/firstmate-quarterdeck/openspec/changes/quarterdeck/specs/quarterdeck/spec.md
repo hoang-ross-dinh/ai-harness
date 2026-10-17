@@ -26,7 +26,7 @@ WHEN the captain runs `/quarterdeck`, the mod SHALL open the live quarterdeck pa
 - **THEN** the pane opens after the first run and closes after the second
 
 ### Requirement: Quarterdeck layout in 50 columns
-The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it. Each second mate SHALL have its own vertical lane from firstmate, and the lanes SHALL run side by side with no shared spine. Each lane SHALL turn right with a rounded corner at its second mate's line and SHALL end there in `╮`, which joins the lane to the worker lines below it. Each deck SHALL hold its second mate's station and one station for each worker of that second mate. A worker line SHALL start with `├─` (the last one `└─`) under the `╮` and its text SHALL start one column right of the mate text. The quarterdeck SHALL fit 50 columns, and no line SHALL be wider than the gutter plus its text.
+The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it. Each second mate SHALL have its own vertical lane from firstmate, and the lanes SHALL run side by side with no shared spine. Each lane SHALL turn right with a rounded corner at its second mate's line and SHALL reach a junction `┬` (left, right and down), and the line SHALL go on right with `─` into the station. The `┬` joins the lane to the worker lines below it. WHEN the deck draws no worker line, the junction SHALL be a plain `─`. Each deck SHALL hold its second mate's station and one station for each worker of that second mate. A worker line SHALL start with `├─` (the last one `└─`) under the `┬` and its text SHALL start one column right of the mate text. The quarterdeck SHALL fit 50 columns, and no line SHALL be wider than the gutter plus its text.
 
 #### Scenario: Current crew
 - **WHEN** the crew is firstmate, 3 second mates and 5 workers
@@ -34,10 +34,10 @@ The pane SHALL draw the firstmate station at the top and one deck per registered
 
 #### Scenario: Lanes of three second mates
 - **WHEN** the crew is firstmate and 3 second mates, the first with 2 workers, the second with 1 and the third with none
-- **THEN** the lane gutter reads `│││`, `││╰─╮`, `││  ├─`, `││  └─`, `│╰──╮`, `│   └─` and `╰───╮`, and the first mate owns the right-most lane
+- **THEN** the lane gutter reads `│││`, `││╰─┬─`, `││  ├─`, `││  └─`, `│╰──┬─`, `│   └─` and `╰─────` (the third mate has no worker, so its junction is a plain `─`), and the first mate owns the right-most lane
 
 #### Scenario: Many second mates
-- **WHEN** the lane gutter (n + 3 columns for n second mates) would leave fewer than 12 columns for a line (more than 35 mates at 50 columns)
+- **WHEN** the lane gutter (n + 4 columns for n second mates) would leave fewer than 12 columns for a line (more than 34 mates at 50 columns)
 - **THEN** the pane SHALL draw the mate and worker lines with no lanes and no flights, and SHALL NOT draw a line wider than the pane
 
 #### Scenario: Host gives a narrower body
@@ -70,15 +70,19 @@ Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for first
 - **THEN** its station mark is a `◆`, yellow in the default preset
 
 ### Requirement: Message flight animation
-WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. After arrival, the lane SHALL stay thin and gray: the mod SHALL NOT keep the path bold or colored. WHEN the layout changes during a flight, the dot SHALL follow its hop on the new lanes, and a flight whose hop is no longer drawn SHALL end.
+WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. The lanes and junctions SHALL form one lane graph for the whole pane, and every dot SHALL walk its cells at one cell per frame with no pause, also across a junction. A hop SHALL end on the cell of its receiver and start on the cell after its sender, so two hops of a relay never share a cell. WHEN a message is sent by the station that a flight of the same direction is about to reach, its dot SHALL start on the frame after that flight arrives. After arrival, the lane SHALL stay thin and gray: the mod SHALL NOT keep the path bold or colored. WHEN the layout changes during a flight, the dot SHALL follow its hop on the new lanes, and a flight whose hop is no longer drawn SHALL end.
 
 #### Scenario: Instruction to a second mate
 - **WHEN** firstmate sends a steer to gamma-mate
-- **THEN** a cyan dot flies down the lane of gamma-mate, round its corner and along the `─` to the `╮` of gamma-mate
+- **THEN** a cyan dot flies down the lane of gamma-mate, round its corner and along the `─` to the `┬` of gamma-mate
 
 #### Scenario: Report from a worker
 - **WHEN** cod-delta-sample appends a report line
-- **THEN** a green dot flies up from the worker line to the `╮` of gamma-mate
+- **THEN** a green dot flies up from the worker line to the `┬` of gamma-mate
+
+#### Scenario: Relay through a second mate
+- **WHEN** a worker report and the report of its second mate to firstmate arrive in one refresh
+- **THEN** one green dot flies up the worker line to the `┬`, goes on along the `─` and up the lane, one cell per frame, and the second hop starts on the frame after the first arrives
 
 #### Scenario: Several messages at once
 - **WHEN** 2 messages arrive in one refresh on different paths
@@ -157,7 +161,7 @@ The demo SHALL loop a script of 60 seconds on the same drawing path as the live 
 
 #### Scenario: Demo lanes
 - **WHEN** the demo has run for 4 seconds
-- **THEN** the pane shows one lane per second mate: `│││`, then alpha-mate with its 4 workers, beta-mate with 2 and gamma-mate with 2, each mate line ending in `╮`, and the lane gutter is 6 columns wide
+- **THEN** the pane shows one lane per second mate: `│││`, then alpha-mate with its 4 workers, beta-mate with 2 and gamma-mate with 2, each mate line with a `┬` junction (a plain `─` for a mate with no worker line), and the lane gutter is 7 columns wide
 
 #### Scenario: Demo quiet deck
 - **WHEN** the demo has run for 35 seconds
