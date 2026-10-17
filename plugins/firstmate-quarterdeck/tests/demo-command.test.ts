@@ -1,0 +1,147 @@
+// /quarterdeck-demo through the mod with mock.clock: nothing read or written, the phases reach the pane, the toggle rules.
+import { expect, test } from 'claude-code/testing'
+import { FRAME_MS } from '../hooks/anim.js'
+import { COMMAND, RENDER, ROOT, START, world } from './support.ts'
+
+const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
+const DEMO = { ...COMMAND, command: 'quarterdeck-demo' }
+const CYAN = 0x00d7ff
+const GREEN = 0x00d75f
+const SEC = 1000
+
+const cell = (b: { cells: string; columns?: number }, r: number, c: number) => {
+  const words = new Uint32Array(Uint8Array.from(atob(b.cells), (ch) => ch.charCodeAt(0)).buffer)
+  const i = (r * b.columns! + c) * 3
+  return { ch: String.fromCodePoint(words[i]), fg: words[i + 1] }
+}
+
+// The demo with no firstmate home, as the captain can run it.
+async function started($: any, on: any, over: Record<string, unknown> = {}) {
+  const w = world(on, { now: NOW, env: { FM_QUARTERDECK_HOME: '' }, ...over })
+  await $.session.start(START)
+  await $.command.run(DEMO)
+  await w.clock.advance(0)
+  return w
+}
+
+const find = async ($: any, text: string | RegExp) => {
+  const ui = await $.ui.mount({ ...RENDER, surface: 'terminal' })
+  const found = await ui.find({ type: 'Text', text })
+  await ui.unmount()
+  return found
+}
+
+test('a full pass reads nothing, runs nothing, writes nothing and draws the demo without a firstmate home', async ($, on) => {
+  const { clock, calls, journal } = await started($, on)
+  expect(journal.opened).toBe(1)
+  await clock.advance(61 * SEC)
+  expect(calls.reads).toEqual([])
+  expect(calls.lists).toEqual([])
+  expect(calls.exists).toEqual([])
+  expect(calls.runs).toEqual([])
+  expect(journal.writes).toBe(0)
+  expect(await find($, 'set FM_QUARTERDECK_HOME to the firstmate home')).toBeUndefined()
+  expect(await find($, /all hands check/)).toBeDefined() // the log holds the newest demo message
+})
+
+test('the instruction flies down the spine in cyan, and the reports fly up a branch in green and stay bold', async ($, on) => {
+  const { clock, journal } = await started($, on)
+  await clock.advance(1 * SEC) // the first instruction is sent at 0.5 s
+  await clock.advance(FRAME_MS * 3)
+  const spine = journal.blits.filter((b) => b.key === 'spine')
+  expect(spine.length).toBeGreaterThan(0)
+  const colours = new Set(spine.flatMap((b) => Array.from({ length: b.rows! }, (_, r) => cell(b as any, r, 0).fg)))
+  expect(colours.has(CYAN)).toBe(true)
+  await clock.advance(8 * SEC) // reports from 8 s
+  const branch = journal.blits.filter((b) => b.key === 'branch-0')
+  const green = branch.some((b) => Array.from({ length: b.rows! }, (_, r) => cell(b as any, r, 0).fg).includes(GREEN))
+  expect(green).toBe(true)
+  // a kept path uses heavy glyphs
+  expect(branch.some((b) => Array.from({ length: b.rows! }, (_, r) => cell(b as any, r, 0).ch + cell(b as any, r, 1).ch).join('').match(/[┃┣┗━]/))).toBe(true)
+})
+
+test('the phases reach the pane: quiet collapse, cap mode with +2 more, collapse mode again', async ($, on) => {
+  const { clock } = await started($, on)
+  await clock.advance(35 * SEC)
+  expect(await find($, 'gamma-mate ▸ 2 workers · quiet 12m')).toBeDefined()
+  expect(await find($, /alpha-mate ▸/)).toBeUndefined() // the other decks stay open
+  await clock.advance(7 * SEC) // 42 s: cap mode
+  expect(await find($, '+2 more')).toBeDefined()
+  expect(await find($, /gamma-mate ▸/)).toBeUndefined() // cap mode never collapses
+  await clock.advance(7 * SEC) // 49 s
+  expect(await find($, '+2 more')).toBeDefined()
+  await clock.advance(5 * SEC) // 54 s: collapse mode again
+  expect(await find($, '+2 more')).toBeUndefined()
+  expect(await find($, /gamma-mate ▸ 2 workers · quiet/)).toBeDefined()
+})
+
+test('a repeat /quarterdeck-demo closes the pane and no timer remains', async ($, on) => {
+  const { clock, journal } = await started($, on)
+  await clock.advance(10 * SEC)
+  await $.command.run(DEMO)
+  expect(journal.closed).toBe(1)
+  expect(journal.opened).toBe(1)
+  const blits = journal.blits.length
+  const panes = journal.panesCalls
+  await clock.advance(30 * SEC)
+  expect(journal.blits.length).toBe(blits)
+  expect(journal.panesCalls).toBe(panes) // no refresh, frame or bold timer asks any more
+})
+
+test('an Escape close stops the demo within one tick', async ($, on) => {
+  const { clock, journal, escape } = await started($, on)
+  await clock.advance(10 * SEC)
+  escape()
+  await clock.advance(1 * SEC)
+  const blits = journal.blits.length
+  const panes = journal.panesCalls
+  await clock.advance(30 * SEC)
+  expect(journal.blits.length).toBe(blits)
+  expect(journal.panesCalls).toBe(panes)
+})
+
+test('/quarterdeck while the demo runs closes the demo first and opens the live pane', async ($, on) => {
+  const { clock, calls, journal } = await started($, on, { env: { FM_QUARTERDECK_HOME: ROOT } })
+  await clock.advance(10 * SEC)
+  expect(calls.reads).toEqual([])
+  await $.command.run(COMMAND)
+  expect(journal.closed).toBe(1)
+  expect(journal.opened).toBe(2)
+  await clock.advance(2 * SEC)
+  expect(calls.reads.length).toBeGreaterThan(0) // the live feed reads
+  expect(await find($, /new steer/)).toBeDefined()
+  expect(await find($, /option A/)).toBeUndefined() // no demo text is left
+})
+
+test('/quarterdeck-demo while the live pane is open closes it and runs the demo', async ($, on) => {
+  const { clock, calls, journal } = world(on, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(2 * SEC)
+  expect(await find($, /new steer/)).toBeDefined()
+  const reads = calls.reads.length
+  await $.command.run(DEMO)
+  expect(journal.closed).toBe(1)
+  expect(journal.opened).toBe(2)
+  await clock.advance(10 * SEC)
+  expect(calls.reads.length).toBe(reads) // the live reads stopped
+  expect(await find($, /new steer/)).toBeUndefined()
+  expect(await find($, /option A/)).toBeDefined()
+})
+
+test('the demo leaves the stored mode and the live pane after it draws the stored mode', async ($, on) => {
+  const { clock, journal } = await started($, on, { now: NOW + 60 * 60 * SEC, env: { FM_QUARTERDECK_HOME: ROOT } })
+  await clock.advance(45 * SEC) // cap phase of the script
+  const cap = await $.command.run({ ...COMMAND, args: 'cap' })
+  expect(cap.text).toMatch(/demo is running/)
+  expect((await $.command.run({ ...COMMAND, args: 'collapse' })).text).toMatch(/demo is running/)
+  await $.command.run(COMMAND) // back to the live pane
+  await clock.advance(2 * SEC)
+  expect(journal.opened).toBe(2)
+  expect(await find($, /alpha-mate ▸ 1 worker · quiet/)).toBeDefined() // the module mode is collapse, not the demo's cap
+  await $.command.run(COMMAND) // close it, then a new session reads the store again
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(2 * SEC)
+  expect(await find($, /alpha-mate ▸ 1 worker · quiet/)).toBeDefined() // the store still holds collapse
+})

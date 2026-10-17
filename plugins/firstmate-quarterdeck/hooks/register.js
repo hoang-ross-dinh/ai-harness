@@ -2,6 +2,7 @@
 import { buildCrew, diffMessages } from './feed.js'
 import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
+import { startDemo } from './demo.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
 import { BOLD_MS, FRAME_MS, flightPath, hasArrived, isGone, isMapped, makeFlight, paintTriplets, toBase64 } from './anim.js'
 
@@ -19,6 +20,7 @@ let crew = null // last good buildCrew result, the base of the next diff
 let shown = null // what the pane draws: { crew, log } or { error }
 const cache = createCache()
 let mode = 'collapse' // or 'cap'; stored with $.store
+let demo // the running demo's handle; the demo draws the script's own mode and never touches `mode` or the store
 let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
 let flights = [] // active flights: { key, cells, color, pos }
 let bolds = [] // paths kept bold for 3 s after a flight arrived: { key, cells, color, timer }, one per path
@@ -172,10 +174,27 @@ async function startPolling($) {
 function stopPolling() {
   timer?.cancel()
   timer = undefined
+  demo?.cancel()
+  demo = undefined
   crew = null
   shown = null
   lastPlan = null
   stopFlights()
+}
+
+// Open the demo: the same ingest as the poll, fed by the script instead of the records. It reads nothing.
+function playDemo($) {
+  crew = null // the first view flies nothing
+  demo = startDemo(
+    $,
+    (v) => {
+      if (shown?.mode && shown.mode !== v.mode) stopFlights() // another layout: flights and bold paths belong to the old one
+      ingest(v.crew, v.now, v.mode)
+      $.ui.invalidate('ui.render')
+      startFrames($)
+    },
+    () => paneIsUp($),
+  )
 }
 
 // A new mode redraws at once: flights and bold paths belong to the old layout.
@@ -200,12 +219,14 @@ export function register(on) {
     root = ((await $.env.get('FM_QUARTERDECK_HOME')) ?? '').trim()
     mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
+    await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
     return next(e)
   })
 
   on('command.run', { command: 'quarterdeck' }, async ($, e, next) => {
     if (!active) return next(e)
     const arg = e.args.trim()
+    if ((arg === 'cap' || arg === 'collapse') && demo && (await paneIsUp($))) return { text: 'quarterdeck: the demo is running, close it first' }
     if (arg === 'cap' || arg === 'collapse') {
       await $.store.set('mode', arg)
       applyMode($, arg)
@@ -213,11 +234,26 @@ export function register(on) {
     }
     if (arg) return { text: 'usage: /quarterdeck [cap|collapse]' }
     if (await paneIsUp($)) {
+      const wasDemo = !!demo
       await $.ui.close({ id: PANE })
-      return {}
+      if (!wasDemo) return {}
     }
+    stopPolling() // a demo left by an Escape close must not draw into the live pane
     await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, columns: COLUMNS })
     await startPolling($)
+    return {}
+  })
+
+  on('command.run', { command: 'quarterdeck-demo' }, async ($, e, next) => {
+    if (!active) return next(e)
+    if (await paneIsUp($)) {
+      const wasDemo = !!demo
+      await $.ui.close({ id: PANE }) // the ui.close hook stops the demo or the live poll
+      if (wasDemo) return {}
+    }
+    stopPolling()
+    await $.ui.open({ id: PANE, title: 'Quarterdeck demo', closeOnEscape: true, columns: COLUMNS })
+    playDemo($)
     return {}
   })
 
@@ -234,8 +270,8 @@ export function register(on) {
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
     const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
-    if (!root) return line(NO_HOME)
-    if (!safeHome(root)) return line(BAD_HOME)
+    if (!demo && !root) return line(NO_HOME)
+    if (!demo && !safeHome(root)) return line(BAD_HOME)
     if (!shown) return line(READING, true)
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.

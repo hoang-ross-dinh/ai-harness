@@ -201,10 +201,10 @@ test('the log shows 5 rows newest first, and a line when it is empty', () => {
   expect(lines(drawn(crewOf([1]), []).tree)).toContain(NO_MESSAGES)
 })
 
-test('/quarterdeck registers as an immediate command', async ($, on) => {
+test('/quarterdeck and /quarterdeck-demo register as immediate commands', async ($, on) => {
   const { journal } = realWorld(on)
   await $.session.start(START)
-  expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }])
+  expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }, { name: 'quarterdeck-demo', immediate: true }])
 })
 
 test('the pane draws the live crew, the spine, a branch and the message log', async ($, on) => {

@@ -94,7 +94,7 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x))
 const station = (id, kind) => ({ id, kind, name: shortName(id), state: 'idle', open: false, age: '', last: '', at: null })
 
 // The crew, log source and mode the script gives at `now`, for a demo that began at `base`.
-// Returns { crew, mode }: crew has the shape buildCrew returns. The script loops, and the messages of the
+// Returns { crew, mode, now }: crew has the shape buildCrew returns. The script loops, and the messages of the
 // pass before stay in the log (so the log does not empty at the loop), without flying again.
 export function demoView(base, now) {
   const elapsed = Math.max(0, now - base)
@@ -126,10 +126,10 @@ export function demoView(base, now) {
     return { ...d, lastAt: newest == null ? base : newest - shift(mate, newest) }
   })
   const firstmate = firstmateOf(messages, now)
-  return { crew: { firstmate, decks, messages }, mode }
+  return { crew: { firstmate, decks, messages }, mode, now }
 }
 
-// The timeline player: calls apply({ crew, mode }) at once and then every TICK_MS on the plugin clock.
+// The timeline player: calls apply({ crew, mode, now }) at once and then every TICK_MS on the plugin clock.
 // Returns a handle at once, so the caller can cancel at any time, even before the first apply. `isUp` says whether
 // the pane is still open: a refresh that finds it closed cancels the demo (an Escape close skips ui.close).
 export function startDemo($, apply, isUp = async () => true) {
