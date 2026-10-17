@@ -45,7 +45,7 @@ test('the Refresh row sits under Motion after the Blink row, marks the saved one
   expect(pressed).toEqual(['10s'])
   const l = walk(tree).filter((n) => n.type === 'Text').map(textOf)
   const at = (re: RegExp) => l.findIndex((x) => re.test(x))
-  const [motion, blink, refresh, note, sample] = [at(/^── Motion /), at(/^Blink/), at(/^Refresh/), at(/^longest wait/), at(/^── sample/)]
+  const [motion, blink, refresh, note, sample] = [at(/^── Motion /), at(/^[▸ ] Blink/), at(/^[▸ ] Refresh/), at(/^longest wait/), at(/^── sample/)]
   expect(motion).toBeLessThan(blink)
   expect(blink).toBeLessThan(refresh)
   expect(refresh).toBeLessThan(note)
@@ -53,8 +53,8 @@ test('the Refresh row sits under Motion after the Blink row, marks the saved one
   expect(l[note]).toBe('longest wait before a change shows: 10s')
   for (const x of l) expect([...x].length).toBeLessThanOrEqual(50)
   const row = walk(tree).find((n) => n.props?.key === 'refresh:row')!
-  expect(textOf(row).startsWith('Refresh')).toBe(true)
-  expect(['Refresh'.padEnd(9), ...buttons.map((b) => b.props.label)].join('  ').length).toBeLessThanOrEqual(50) // the row fits
+  expect(textOf(row).trim().startsWith('Refresh') || textOf(row).startsWith('▸ Refresh')).toBe(true)
+  expect(['Refresh'.padEnd(10), ...buttons.map((b) => b.props.label)].join('  ').length).toBeLessThanOrEqual(50) // the row fits
 })
 
 // --- the poll interval through the mod ---

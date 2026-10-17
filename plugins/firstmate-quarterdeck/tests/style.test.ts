@@ -209,8 +209,8 @@ test('the Motion section has the Speed row and the Style row after Blink and bef
   expect(labels(SPEED_KEY)).toEqual(['250 ms', '500 ms', '1000 ms (saved)'])
   expect(labels(STYLE_KEY)).toEqual(['reverse', 'colour pulse', 'bold+underline (saved)', 'dim'])
   const lines = walk(tree).filter((n) => n.type === 'Text').map(textOf)
-  expect(lines.some((l) => l.startsWith('Speed'))).toBe(true)
-  expect(lines.some((l) => l.startsWith('Style'))).toBe(true)
+  expect(lines.some((l) => l.trim().startsWith('Speed'))).toBe(true)
+  expect(lines.some((l) => l.trim().startsWith('Style'))).toBe(true)
 })
 
 test('the pane puts the label of a row on its own line when it is narrow, and no row is wider than the pane', () => {
@@ -300,19 +300,18 @@ test('the sample blinks its name in the highlighted style and at the highlighted
   expect((await sampleName()).dimColor).toBe(true)
   await clock.advance(500)
   expect((await sampleName()).dimColor).toBeUndefined()
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' }) // and onto a speed
-  expect((await sampleName()).dimColor).toBe(true)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' }) // and onto a speed: the style row is left, so it is the saved pulse again
+  expect((await sampleName()).color).toBe(PRESETS.default.down.text)
   await clock.advance(999)
-  expect((await sampleName()).dimColor).toBe(true) // 1000 ms per step
+  expect((await sampleName()).color).toBe(PRESETS.default.down.text) // 1000 ms per step
   await clock.advance(1)
-  expect((await sampleName()).dimColor).toBeUndefined()
+  expect((await sampleName()).color).toBe('#d75fd7')
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:250' })
   await clock.advance(250)
-  expect((await sampleName()).dimColor).toBeUndefined() // 250 ms per step
+  expect((await sampleName()).color).toBe('#d75fd7') // 250 ms per step
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:bold' })
   expect((await sampleName()).underline).toBe(true)
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' }) // monochrome: the pulse falls back
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:pulse' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' }) // monochrome: the pulse (the saved style) falls back
   expect(await sampleName()).toMatchObject({ bold: true, underline: true })
   expect(PRESET_NAMES).toContain('monochrome')
 })

@@ -47,6 +47,7 @@ let speed = DEFAULT_SPEED // the saved blink speed (ms per step); stored with $.
 let pickedSpeed = DEFAULT_SPEED
 let style = DEFAULT_STYLE // the saved blink style; stored with $.store under `blinkStyle`
 let pickedStyle = DEFAULT_STYLE
+let focused = '' // the key of the element the ring holds in the settings pane (the row marker follows it)
 let refresh = DEFAULT_REFRESH // the saved record read interval name; stored with $.store under `refresh`
 let pickedRefresh = DEFAULT_REFRESH // the interval the settings pane has highlighted
 let pollMs = 0 // the interval the poll timer runs at now
@@ -453,49 +454,32 @@ export function register(on) {
     pickedSpeed = speed
     pickedStyle = style
     pickedRefresh = refresh
+    focused = PRESET_KEY + colours // the saved preset holds the ring at the opening
     await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
     await restartSample($)
     return {}
   })
 
-  // The ring moves onto a preset or a blink time: the sample follows it.
+  // The ring moves onto a choice: the sample follows it. A row the ring leaves without Enter goes back to its saved value
+  // (and the sample with it). The ring walks every choice of every row with the arrows and Tab alike.
   on('ui.focus', { requestId: SETTINGS_PANE }, async ($, e, next) => {
     // `element` is the key of the element taking the ring; the test harness hands a `$.ui.focus` call over as `key`.
-    const el = e.element ?? e.key
-    if (active && el?.startsWith(PRESET_KEY)) {
-      const name = presetName(el.slice(PRESET_KEY.length))
-      if (name && name !== picked) {
-        picked = name
-        $.ui.invalidate('ui.render')
-      }
-    }
-    if (active && el?.startsWith(BLINK_KEY)) {
-      const name = blinkName(el.slice(BLINK_KEY.length))
-      if (name) {
-        pickedBlink = name
-        await restartSample($)
-      }
-    }
-    if (active && el?.startsWith(SPEED_KEY)) {
-      const name = speedName(el.slice(SPEED_KEY.length))
-      if (name) {
-        pickedSpeed = name
-        await restartSample($)
-      }
-    }
-    if (active && el?.startsWith(STYLE_KEY)) {
-      const name = styleName(el.slice(STYLE_KEY.length))
-      if (name) {
-        pickedStyle = name
-        await restartSample($)
-      }
-    }
-    if (active && el?.startsWith(REFRESH_KEY)) {
-      const name = refreshName(el.slice(REFRESH_KEY.length))
-      if (name && name !== pickedRefresh) {
-        pickedRefresh = name
-        $.ui.invalidate('ui.render')
-      }
+    const el = e.element ?? e.key ?? ''
+    if (active) {
+      const is = (prefix) => el.startsWith(prefix)
+      if (!is(PRESET_KEY)) picked = colours
+      if (!is(BLINK_KEY)) pickedBlink = blink
+      if (!is(SPEED_KEY)) pickedSpeed = speed
+      if (!is(STYLE_KEY)) pickedStyle = style
+      if (!is(REFRESH_KEY)) pickedRefresh = refresh
+      if (is(PRESET_KEY)) picked = presetName(el.slice(PRESET_KEY.length)) ?? picked
+      if (is(BLINK_KEY)) pickedBlink = blinkName(el.slice(BLINK_KEY.length)) ?? pickedBlink
+      if (is(SPEED_KEY)) pickedSpeed = speedName(el.slice(SPEED_KEY.length)) ?? pickedSpeed
+      if (is(STYLE_KEY)) pickedStyle = styleName(el.slice(STYLE_KEY.length)) ?? pickedStyle
+      if (is(REFRESH_KEY)) pickedRefresh = refreshName(el.slice(REFRESH_KEY.length)) ?? pickedRefresh
+      focused = el
+      $.ui.invalidate('ui.render')
+      await restartSample($) // the sample blinks for the highlighted blink time, speed and style, the saved ones off their rows
     }
     return next(e)
   })
@@ -513,7 +497,7 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, pickedRefresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, pickedRefresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)

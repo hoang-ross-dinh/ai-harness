@@ -331,7 +331,7 @@ test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Ente
   buttons[4].props.onPress()
   expect(pressed).toEqual(['5s'])
   const row = walk(tree).find((n) => n.type === 'Box' && n.props.key === 'blink:row')!
-  expect(textOf(row).startsWith('Blink')).toBe(true)
+  expect(textOf(row).trim().startsWith('Blink') || textOf(row).startsWith('▸ Blink')).toBe(true)
   expect(textOf(row).length).toBeLessThanOrEqual(50)
 })
 

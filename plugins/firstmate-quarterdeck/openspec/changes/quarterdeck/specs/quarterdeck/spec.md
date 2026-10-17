@@ -340,7 +340,7 @@ The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind`
 - **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in blue and reports in green
 
 ### Requirement: Settings pane
-WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the pane is closed, the mod SHALL open a small focused pane titled `⎈ QUARTERDECK SETTINGS`. The pane SHALL have labelled sections, in this order: `Colours`, which lists the 4 presets, and `Motion`, which has the Blink row and the Refresh row. Below the sections the pane SHALL draw the sample (the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction, in the highlighted preset) and then the legend. A later setting SHALL be added as a row in a section, or as a new section, with no change to the title. WHEN the arrow keys move the highlight onto a preset, the sample SHALL follow it. WHEN the captain presses Enter on a preset or a setting value, the mod SHALL store it, apply it and close the pane. WHEN the pane is open and the captain runs the command with no argument, or presses Escape, the pane SHALL close and change nothing.
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the pane is closed, the mod SHALL open a small focused pane titled `⎈ QUARTERDECK SETTINGS`. The pane SHALL have labelled sections, in this order: `Colours`, which lists the 4 presets, and `Motion`, which has the Blink, Speed, Style and Refresh rows. Below the sections the pane SHALL draw the sample (the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction, in the highlighted preset) and then the legend. A later setting SHALL be added as a row in a section, or as a new section, with no change to the title. The pane SHALL be walked with the focus ring: the engine moves the ring to the next or previous choice, in the order of the pane (the presets, then the Blink, Speed, Style and Refresh rows), for Up, Down, Left, Right, Tab and Shift+Tab alike, because the mods API gives a pane no key name. The hint under the title SHALL read `↑↓←→ Tab move · Enter save · Esc close` (on two lines when the pane is too narrow for one) and SHALL NOT promise Left, Right, Tab or a section jump as separate keys. WHEN the ring moves onto a choice, the sample SHALL show that choice at once (the colours, the blink time, the speed, the style, or the wait of the Refresh row). WHEN the ring leaves a row without Enter, that row SHALL go back to its saved value, and the sample with it. A marker `▸` SHALL stand before the label of the choice row that holds the ring. WHEN the captain presses Enter on a preset or a setting value, the mod SHALL store it, apply it and close the pane. WHEN the pane is open and the captain runs the command with no argument, or presses Escape, the pane SHALL close and change nothing.
 
 #### Scenario: Pick a preset
 - **WHEN** the captain runs `/quarterdeck-settings`, moves to `monochrome` and presses Enter
@@ -349,6 +349,14 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 #### Scenario: Sample follows the highlight
 - **WHEN** the highlight moves from `default` to `high-contrast`
 - **THEN** the sample line reads `sample: high-contrast` and every mark and the lane of the sample use that preset's colours
+
+#### Scenario: A row left without Enter
+- **WHEN** the ring moves onto `1s` of the Blink row (saved `3s`) and then onto a choice of the Speed row, without Enter
+- **THEN** the Blink row is back to `3s` in the sample line and the store is unchanged
+
+#### Scenario: Escape after a walk
+- **WHEN** the ring has walked over several choices and the captain presses Escape
+- **THEN** the pane closes, the store is unchanged and the sample timer stops
 
 #### Scenario: Title and sections
 - **WHEN** the pane opens
