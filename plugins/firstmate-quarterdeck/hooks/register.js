@@ -6,7 +6,7 @@ import { startDemo } from './demo.js'
 import { SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { BLINK_STEP_MS, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
+import { Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
@@ -33,7 +33,8 @@ let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
 let blink = DEFAULT_BLINK // the saved blink time name; stored with $.store under `blink`
 let blinks = new Blinks(blinkMs(blink)) // the receivers whose name blinks now
-const blinkTimers = new Map() // receiver id -> its 250 ms timer; runs only while that receiver blinks
+let blinkNow = 0 // the time the blink phases are read at: the last arrival or wake of the blink timer
+let blinkTimer // the one blink timer; runs only while a receiver blinks
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is still open about once a second
 
@@ -56,26 +57,34 @@ async function paintKeys($, keys) {
   }
 }
 
-// A message arrived at `id`: its name starts to blink, or starts again. Each receiver has its own 250 ms timer, so the
-// steps stay 250 ms apart from the arrival whatever the frame timer does.
-function arrive($, id) {
-  blinkTimers.get(id)?.cancel()
-  blinkTimers.delete(id)
-  blinks.start(id)
-  if (!blinks.reversed(id)) return // blink off
+// A message arrived at `id`: its name starts to blink, or starts again. One timer serves every blinking receiver: it
+// wakes at the next change of any of them, so each step falls 250 ms after its own arrival. `blinkNow` is the time of the
+// last arrival or wake, and the drawing reads the phase at that time.
+async function arrive($, id) {
+  blinkNow = await $.clock.now()
+  blinks.start(id, blinkNow)
+  if (blinks.untilNext(blinkNow) === null) return // blink off
   $.ui.invalidate('ui.render')
-  blinkTimers.set(id, $.clock.every(BLINK_STEP_MS, () => {
-    if (!blinks.step(id)) {
-      blinkTimers.get(id)?.cancel()
-      blinkTimers.delete(id)
-    }
+  scheduleBlink($)
+}
+
+function scheduleBlink($) {
+  blinkTimer?.cancel()
+  blinkTimer = undefined
+  const wait = blinks.untilNext(blinkNow)
+  if (wait === null) return
+  blinkTimer = $.clock.after(wait, async () => {
+    blinkTimer = undefined
+    blinkNow = await $.clock.now()
+    blinks.prune(blinkNow)
     $.ui.invalidate('ui.render')
-  }))
+    scheduleBlink($)
+  })
 }
 
 function stopBlinks() {
-  for (const t of blinkTimers.values()) t.cancel()
-  blinkTimers.clear()
+  blinkTimer?.cancel()
+  blinkTimer = undefined
   blinks.clear()
 }
 
@@ -86,8 +95,9 @@ async function frame($) {
       return
     }
     const touched = new Set()
+    const arrived = []
     for (const f of flights) {
-      if (f.step()) arrive($, f.msg.to)
+      if (f.step()) arrived.push(f.msg.to)
       touched.add(f.key)
     }
     flights = flights.filter((f) => !f.gone)
@@ -96,6 +106,7 @@ async function frame($) {
       frameTimer = undefined
     }
     await paintKeys($, touched)
+    for (const id of arrived) await arrive($, id)
   } catch {
     // a failed frame is skipped
   }
@@ -347,6 +358,6 @@ export function register(on) {
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.
     const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => blinks.reversed(id) })
+    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => blinks.reversed(id, blinkNow) })
   })
 }

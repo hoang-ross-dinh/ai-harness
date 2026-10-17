@@ -1,6 +1,7 @@
 // The receiver blink: the pure Blinks state, the name drawing, and the timers through the mod.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS } from '../hooks/anim.js'
+import { FRAME_MS, flightPath, makeFlight } from '../hooks/anim.js'
+import { plan } from '../hooks/layout.js'
 import { BLINK_CHOICES, BLINK_NAMES, BLINK_STEP_MS, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from '../hooks/blink.js'
 import { Station } from '../hooks/draw.js'
 import { PRESET_NAMES } from '../hooks/theme.js'
@@ -23,37 +24,73 @@ test('the choices are off, 1s, 2s, 3s and 5s, and 2s is the default', () => {
   expect(blinkMs('off')).toBe(0)
 })
 
-test('a blink switches reverse and normal every 250 ms and ends on normal, for every blink time', () => {
+test('the phase follows the elapsed time: reverse on even steps, normal on odd steps, and normal from the blink time on', () => {
   expect(BLINK_STEP_MS).toBe(250)
   for (const ms of Object.values(BLINK_CHOICES).filter(Boolean)) {
     const b = new Blinks(ms)
-    b.start('x')
-    const seen = [b.reversed('x')]
-    while (b.step('x')) seen.push(b.reversed('x'))
-    expect(seen.length).toBe(ms / BLINK_STEP_MS) // one state per 250 ms
-    seen.forEach((on, i) => expect(on).toBe(i % 2 === 0)) // on first, then off, on, off
-    expect(b.reversed('x')).toBe(false) // stays normal after the blink time
-    expect(b.step('x')).toBe(false)
-    expect(seen.at(-1)).toBe(false) // the last state before the end is normal
+    b.start('x', 1000)
+    for (let e = 0; e < ms; e += 125) expect(b.reversed('x', 1000 + e)).toBe(Math.floor(e / 250) % 2 === 0) // 0, 249 on; 250, 499 off ...
+    expect(b.reversed('x', 1000 + 249)).toBe(true)
+    expect(b.reversed('x', 1000 + 250)).toBe(false)
+    expect(b.reversed('x', 1000 + 500)).toBe(true)
+    expect(b.reversed('x', 1000 + ms - 1)).toBe(false) // the last step is normal
+    expect(b.reversed('x', 1000 + ms)).toBe(false)
+    expect(b.reversed('x', 1000 + ms + 250)).toBe(false) // stays normal
+    expect(b.reversed('x', 999)).toBe(false) // before the start
   }
+})
+
+test('a late timer cannot shift the phase: the phase is read from the time, and a jump past the end gives normal', () => {
+  const b = new Blinks(2000)
+  b.start('x', 0)
+  expect(b.reversed('x', 500)).toBe(true) // a timer that skipped the steps at 250: still step 2, reverse
+  expect(b.reversed('x', 750)).toBe(false)
+  expect(b.prune(1999)).toBe(true)
+  expect(b.reversed('x', 99999)).toBe(false) // a jump past the end
+  expect(b.prune(99999)).toBe(false) // and the blink is forgotten
+  expect(b.untilNext(99999)).toBeNull()
+})
+
+test('untilNext gives the time to the next step of any receiver, and null when none blinks', () => {
+  const b = new Blinks(2000)
+  expect(b.untilNext(0)).toBeNull()
+  b.start('x', 0)
+  expect(b.untilNext(0)).toBe(250)
+  expect(b.untilNext(100)).toBe(150)
+  expect(b.untilNext(250)).toBe(250)
+  b.start('y', 100) // another receiver, 100 ms later
+  expect(b.untilNext(100)).toBe(150) // x steps first
+  expect(b.untilNext(260)).toBe(90) // then y at 350
+  expect(b.untilNext(2000)).toBe(100 + 250 - 250) // x ended at 2000: its edge is now, y steps at 2100
 })
 
 test('blink off never reverses, and a new arrival at the same receiver starts the blink again', () => {
   const off = new Blinks(0)
-  off.start('x')
-  expect(off.reversed('x')).toBe(false)
+  off.start('x', 0)
+  expect(off.reversed('x', 0)).toBe(false)
+  expect(off.untilNext(0)).toBeNull()
   const b = new Blinks(2000)
-  b.start('x')
-  b.start('y')
-  b.step('x')
-  b.step('x')
-  b.step('x') // x is on tick 3: normal
-  expect(b.reversed('x')).toBe(false)
-  b.start('x')
-  expect(b.reversed('x')).toBe(true) // restarted
-  expect(b.reversed('y')).toBe(true) // another receiver is not touched
-  expect(b.step('nobody')).toBe(false)
-  expect(b.reversed('nobody')).toBe(false)
+  b.start('x', 0)
+  b.start('y', 0)
+  expect(b.reversed('x', 750)).toBe(false) // step 3: normal
+  b.start('x', 750)
+  expect(b.reversed('x', 750)).toBe(true) // restarted
+  expect(b.reversed('y', 750)).toBe(false) // another receiver keeps its own start
+  expect(b.reversed('nobody', 750)).toBe(false)
+})
+
+test('Flight.step reports the arrival once, and a flight that follows a new layout keeps it', () => {
+  const path = { key: 'lanes', id: 'h', rows: 3, cells: [[0, 0], [1, 0], [2, 0]] }
+  const f: any = makeFlight(path as never, { from: 'a', to: 'b', dir: 'down' } as never)
+  expect([f.step(), f.step(), f.step(), f.step()]).toEqual([false, true, false, false]) // arrives on the last cell, once
+  expect(f.arrived).toBe(true)
+  const p = plan(
+    { firstmate: { id: 'firstmate', name: 'firstmate', state: 'idle', age: '', last: '' }, decks: [{ mate: { id: 'b', kind: 'secondmate', name: 'b', state: 'idle', age: '', last: '' }, workers: [], lastAt: NOW }], messages: [] } as never,
+    { now: NOW },
+  )
+  const g = Object.assign(makeFlight(flightPath(p, { from: 'firstmate', to: 'b', dir: 'down' })!, { from: 'firstmate', to: 'b', dir: 'down' } as never), { pos: 1, arrived: true }).follow(p)!
+  expect(g.arrived).toBe(true)
+  expect(g.step()).toBe(false)
 })
 
 // --- the drawing: the name only ---
@@ -121,30 +158,67 @@ test('with blink off no name reverses',async ($, on) => {
   expect(await reversedNames($)).toEqual([])
 })
 
-test('the firstmate and a worker blink as receivers too', async ($, on) => {
+// Samples the reversed names every 50 ms for `ms` and returns the times (from the start of the call) at which each name was seen.
+async function sample($: any, clock: any, ms: number) {
+  const seen: Record<string, number[]> = {}
+  for (let t = 0; t <= ms; t += 50) {
+    for (const n of await reversedNames($)) (seen[n] ??= []).push(t)
+    await clock.advance(50)
+  }
+  return seen
+}
+// The times of the first and last sample of each run of consecutive samples: the edges of the blink, to 50 ms.
+const edges = (times: number[]) => times.filter((t, i) => i === 0 || t - times[i - 1] > 50).map((t) => t)
+
+test('the firstmate and a worker blink every 250 ms for the blink time too, from their own arrival', async ($, on) => {
   const { clock, fs } = await started($, on)
   report(fs, 'alpha-mate') // a mate report: the receiver is the firstmate
-  await clock.advance(2000 + 10 * FRAME_MS)
-  expect(await reversedNames($)).toContain('firstmate')
-  await clock.advance(2500)
-  expect(await reversedNames($)).toEqual([])
+  const a = await sample($, clock, 4500)
+  expect(Object.keys(a)).toEqual(['firstmate'])
+  const starts = edges(a.firstmate) // 4 reverse periods of 250 ms, 500 ms apart
+  expect(starts).toHaveLength(4)
+  starts.slice(1).forEach((t, i) => expect(t - starts[i]).toBe(500))
   fs.set(`${MATE_HOME}/state/cod-alpha-sample.inbox/001.msg`, MSG('2026-01-02T10:00:01Z', 'go on')) // an instruction: the receiver is the worker
-  const seen = new Set<string>() // the poll has no fixed offset: sample for as long as one poll and one blink take
-  for (let t = 0; t < 4500; t += 50) {
-    await clock.advance(50)
-    for (const n of await reversedNames($)) seen.add(n)
+  const w = await sample($, clock, 4500)
+  expect(Object.keys(w)).toEqual(['alpha-sample']) // shortName drops the cod- prefix
+  const ws = edges(w['alpha-sample'])
+  expect(ws).toHaveLength(4)
+  ws.slice(1).forEach((t, i) => expect(t - ws[i]).toBe(500))
+  expect(w['alpha-sample'].length).toBe(4 * 5) // each reverse period is 5 samples of 50 ms
+})
+
+test('two receivers blink independently, each 250 ms from its own arrival', async ($, on) => {
+  const { clock, fs } = await started($, on)
+  report(fs, 'alpha-mate') // receiver: the firstmate
+  await clock.advance(1000) // the second report arrives some time into the first blink, whatever the poll offset
+  report(fs, 'cod-alpha-sample') // receiver: the second mate
+  const seen = await sample($, clock, 5000)
+  const [fm, mate] = [seen.firstmate, seen['alpha-mate']]
+  expect(fm?.length).toBeGreaterThan(0)
+  expect(mate?.length).toBeGreaterThan(0)
+  for (const times of [fm, mate]) {
+    const e = edges(times)
+    e.slice(1).forEach((t, i) => expect(t - e[i]).toBe(500)) // 250 ms on, 250 ms off, whatever the start
   }
-  expect([...seen]).toEqual(['alpha-sample']) // shortName drops the cod- prefix
 })
 
 test('a new arrival at the same receiver restarts the blink', async ($, on) => {
   const { clock, fs } = await started($, on, { store: { blink: '5s' } })
   report(fs, 'cod-alpha-sample')
-  await clock.advance(2000 + ARRIVE) // arrival 1 at 2166
+  let t = 0
+  const first = async () => {
+    for (; t < 5000; t += 50) {
+      if ((await reversedNames($)).length) return
+      await clock.advance(50)
+    }
+    throw new Error('no arrival')
+  }
+  await first() // the first arrival: T1
+  await clock.advance(1000) // some time into the blink, the second report goes in
   fs.set(statusOf('cod-alpha-sample'), fs.get(statusOf('cod-alpha-sample')) + `working [at=${NOW / 1000 + 1}]: again\n`)
-  await clock.advance(2000) // arrival 2 at 4166
-  await clock.advance(3500) // 7666: the first blink ended at 7166, the second runs to 9166 and is on at its tick 14
-  expect(await reversedNames($)).toEqual(['alpha-mate'])
+  await clock.advance(4250) // T1 + 5250: the first blink has ended, the second arrival is at most 3000 after T1
+  const seen = await sample($, clock, 500) // T1 + 5250 to T1 + 5750: a restarted blink (it ends at T2 + 5000, T2 > T1 + 1000) shows reverse here
+  expect(seen['alpha-mate']?.length).toBeGreaterThan(0)
 })
 
 test('closing the pane stops the blink timers', async ($, on) => {

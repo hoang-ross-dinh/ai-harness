@@ -146,7 +146,8 @@ Group 8 (round 3): blink engine and receiver rule.
 - [x] 13.2 Make `Flight.step()` report the arrival once, start the blink of the receiver in `register.js` with one 250 ms timer per receiver, and read `blink` from the store at session start.
 - [x] 13.3 Draw the name of a blinking receiver in reverse video (`Station`), for a firstmate, second mate or worker, in every preset.
 - [x] 13.4 Add `tests/blink.test.ts`: the pure state, the name only, the timing at 250 ms for 1s, 2s and 5s, off, the three receiver kinds, restart, and the close.
-- [x] 13.5 Fix the group 1 review: restore the old name in the dated history, and test that `/quarterdeck-configure` is inert.
+- [x] 13.5 Fix of the group 2 review: one blink timer for all receivers (`$.clock.after` to the next change), the phase from the elapsed time (`Blinks.start(id, now)`, `reversed(id, now)`, `prune`, `untilNext`), and the missing tests: exact 250 ms edges for the firstmate and a worker, two receivers with different starts, `Flight.step` and `follow`, a restart test that does not depend on the poll phase, and a jump past the end.
+- [x] 13.6 (Commit 9742e37, group 1 review) Restore the old name in the dated history, and test that `/quarterdeck-configure` is inert.
 
 Group 9 (round 3): state of each agent (captain bug).
 
