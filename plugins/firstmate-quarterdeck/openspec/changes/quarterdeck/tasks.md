@@ -139,3 +139,12 @@ Fix of the group 4 to 6 review.
 Group 7 (round 3): rename.
 
 - [x] 12.1 Rename `/quarterdeck-configure` to `/quarterdeck-settings` (command, hook file, exports, pane id, tests, spec, design, tasks). No alias. The store key `colours` stays, so no migration.
+
+Group 8 (round 3): blink engine and receiver rule.
+
+- [x] 13.1 Add `hooks/blink.js`: the choices (off, 1s, 2s, 3s, 5s), the default 2s and the pure `Blinks` state.
+- [x] 13.2 Make `Flight.step()` report the arrival once, start the blink of the receiver in `register.js` with one 250 ms timer per receiver, and read `blink` from the store at session start.
+- [x] 13.3 Draw the name of a blinking receiver in reverse video (`Station`), for a firstmate, second mate or worker, in every preset.
+- [x] 13.4 Add `tests/blink.test.ts`: the pure state, the name only, the timing at 250 ms for 1s, 2s and 5s, off, the three receiver kinds, restart, and the close.
+- [x] 13.5 Fix the group 1 review: restore the old name in the dated history, and test that `/quarterdeck-configure` is inert.
+

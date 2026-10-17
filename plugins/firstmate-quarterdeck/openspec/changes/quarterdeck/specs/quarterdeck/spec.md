@@ -238,6 +238,17 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - **WHEN** the demo stops and the captain runs `/quarterdeck`
 - **THEN** the live pane draws the stored mode, not the last mode of the script
 
+### Requirement: Receiver blink
+WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself, with reverse video, and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between reverse video and normal every 250 ms, starting with reverse video at the arrival. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
+
+#### Scenario: A worker report reaches its second mate
+- **WHEN** the dot of a report from a worker reaches the line of its second mate, with the blink time at 2 s
+- **THEN** the name of the second mate is in reverse video, normal 250 ms later, in reverse video again 250 ms after that, and normal from 2 s on
+
+#### Scenario: Blink off
+- **WHEN** the blink time is `off` and a message arrives
+- **THEN** no name changes
+
 ### Requirement: Colour presets
 The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind` (shown as "colour-blind safe") and `monochrome`. A preset SHALL colour the 4 state marks, the instruction and report marks and flights, the lane and the identity palette of the second mates. A preset SHALL draw instructions and reports in different colours, apart also for a person with deuteranopia. A preset SHALL NOT change a mark's glyph or its one-column width. The `colour-blind` preset SHALL give the 4 states and the 2 directions 6 distinct colours. The `monochrome` preset SHALL use shades of gray only. WHILE no choice is stored, or the stored value names no preset, the mod SHALL use `default`.
 

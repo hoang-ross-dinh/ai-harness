@@ -6,6 +6,7 @@ import { startDemo } from './demo.js'
 import { SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
+import { BLINK_STEP_MS, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
@@ -30,6 +31,9 @@ let lastPlan = null // the plan of the current drawing: flight paths and blits u
 let flights = [] // active flights: Flight instances (see anim.js)
 let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
+let blink = DEFAULT_BLINK // the saved blink time name; stored with $.store under `blink`
+let blinks = new Blinks(blinkMs(blink)) // the receivers whose name blinks now
+const blinkTimers = new Map() // receiver id -> its 250 ms timer; runs only while that receiver blinks
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is still open about once a second
 
@@ -52,6 +56,29 @@ async function paintKeys($, keys) {
   }
 }
 
+// A message arrived at `id`: its name starts to blink, or starts again. Each receiver has its own 250 ms timer, so the
+// steps stay 250 ms apart from the arrival whatever the frame timer does.
+function arrive($, id) {
+  blinkTimers.get(id)?.cancel()
+  blinkTimers.delete(id)
+  blinks.start(id)
+  if (!blinks.reversed(id)) return // blink off
+  $.ui.invalidate('ui.render')
+  blinkTimers.set(id, $.clock.every(BLINK_STEP_MS, () => {
+    if (!blinks.step(id)) {
+      blinkTimers.get(id)?.cancel()
+      blinkTimers.delete(id)
+    }
+    $.ui.invalidate('ui.render')
+  }))
+}
+
+function stopBlinks() {
+  for (const t of blinkTimers.values()) t.cancel()
+  blinkTimers.clear()
+  blinks.clear()
+}
+
 async function frame($) {
   try {
     if (++frames % PANE_CHECK_FRAMES === 0 && !(await paneIsUp($))) {
@@ -60,7 +87,7 @@ async function frame($) {
     }
     const touched = new Set()
     for (const f of flights) {
-      f.step()
+      if (f.step()) arrive($, f.msg.to)
       touched.add(f.key)
     }
     flights = flights.filter((f) => !f.gone)
@@ -157,6 +184,7 @@ function stopPolling() {
   timer = undefined
   demo?.cancel()
   demo = undefined
+  stopBlinks()
   crew = null
   shown = null
   lastPlan = null
@@ -221,6 +249,8 @@ export function register(on) {
     mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
     colours = presetName(await $.store.get('colours')) ?? DEFAULT_PRESET
     theme = themeOf(colours)
+    blink = blinkName(await $.store.get('blink')) ?? DEFAULT_BLINK
+    blinks = new Blinks(blinkMs(blink))
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
     await $.command.register({ name: 'quarterdeck-settings', description: 'Pick the quarterdeck colours: /quarterdeck-settings [name]', immediate: true })
@@ -317,6 +347,6 @@ export function register(on) {
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.
     const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-    return quarterdeck(ui, { ...shown, paint, cols, theme })
+    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => blinks.reversed(id) })
   })
 }

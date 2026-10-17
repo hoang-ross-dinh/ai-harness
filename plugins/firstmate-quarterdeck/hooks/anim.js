@@ -22,14 +22,14 @@ const mix = (a, b, t) => {
   return (m(16) << 16) | (m(8) << 8) | m(0)
 }
 
-// A flight: a dot with a trail. { key, rows, cells, msg, dir, color, pos }. The dot is on cells[pos]. It has arrived when
+// A flight: a dot with a trail. { key, rows, cells, msg, dir, color, pos, arrived }. The dot is on cells[pos]. It has arrived when
 // pos reaches the last cell, and it is gone once its trail has left the path. A flight walks the cells of its hop, which
 // the lane graph gives it, one cell per step.
 export const flightColor = (theme, dir) => (theme[dir] ?? theme.up).rgb
 
 export class Flight {
   constructor(path, msg, theme = DEFAULT_THEME) {
-    Object.assign(this, { key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: flightColor(theme, msg.dir), pos: 0 })
+    Object.assign(this, { key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: flightColor(theme, msg.dir), pos: 0, arrived: false })
   }
 
   // A Flight from its fields: a copy of a flight, or a plain object of the same shape.
@@ -41,8 +41,12 @@ export class Flight {
     return this.pos > this.cells.length - 1 + TRAIL
   }
 
+  // One frame. Returns true on the step that reaches the receiver (once per flight): the message has arrived.
   step() {
     this.pos += 1
+    if (this.arrived || this.pos < this.cells.length - 1) return false
+    this.arrived = true
+    return true
   }
 
   recolour(theme) {

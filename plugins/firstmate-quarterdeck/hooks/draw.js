@@ -11,11 +11,12 @@ const WRAP = 'truncate-end'
 // One station line: mark, short name, age, start of the last report. `indent` is the blank column in front of a
 // worker line; it comes out of the budget.
 export class Station {
-  constructor(a, { firstmate = false, theme, identity } = {}) {
+  constructor(a, { firstmate = false, theme, identity, reversed = false } = {}) {
     this.a = a
     this.firstmate = firstmate
     this.theme = theme
     this.identity = identity // the name colour of a second mate: its identity colour
+    this.reversed = reversed // the name is in reverse video: a message has just arrived here (blink.js)
   }
 
   draw(ui, key, cols = COLUMNS, indent = '') {
@@ -24,17 +25,18 @@ export class Station {
     return Text({
       key,
       wrap: WRAP,
-      children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, color: this.identity?.text, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
+      children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, color: this.identity?.text, inverse: this.reversed || undefined, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
     })
   }
 }
 
 // The text lines of one deck, one per lane row: the mate line, its workers, an optional `+N more`.
 export class Deck {
-  constructor(d, i, theme) {
+  constructor(d, i, theme, reversed = () => false) {
     this.d = d
     this.i = i
     this.theme = theme
+    this.reversed = reversed // id -> whether that receiver's name is in reverse video
   }
 
   // A quiet deck is one dim line. Its name keeps the identity colour, so the name and the junction still agree.
@@ -49,12 +51,12 @@ export class Deck {
 
   draw(ui, cols, gutter) {
     const { Text } = ui
-    const { d, i, theme } = this
+    const { d, i, theme, reversed } = this
     if (d.collapsed) return [this.collapsedLine(ui, d, i)]
     return d.lines.map((l, j) => {
       const key = `st-${i}-${j}`
-      if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i) }).draw(ui, key, cols - gutter)
-      if (l.kind === 'worker') return new Station(l.a, { theme }).draw(ui, key, cols - gutter, ' ')
+      if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i), reversed: reversed(l.a.id) }).draw(ui, key, cols - gutter)
+      if (l.kind === 'worker') return new Station(l.a, { theme, reversed: reversed(l.a.id) }).draw(ui, key, cols - gutter, ' ')
       return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
     })
   }
@@ -85,8 +87,9 @@ export class LogRow {
   }
 }
 
-// view: { crew, log, now, mode, theme?, paint?, cols? } where cols is the body width, 50 by default and theme a preset.
+// view: { crew, log, now, mode, theme?, paint?, reversed?, cols? } where cols is the body width, 50 by default and theme a preset.
 // view.paint(key, rows) paints a Raster's rows with the flights; plain rows when absent.
+// view.reversed(id) says whether the name of that receiver is in reverse video (a blink); never when absent.
 export class Pane {
   constructor(view) {
     this.view = view
@@ -113,7 +116,7 @@ export class Pane {
         Box({
           flexDirection: 'column',
           flexGrow: 1,
-          children: [...(gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...decks.flatMap((d, i) => new Deck(d, i, this.view.theme).draw(ui, this.cols, gutter))],
+          children: [...(gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...decks.flatMap((d, i) => new Deck(d, i, this.view.theme, this.view.reversed).draw(ui, this.cols, gutter))],
         }),
       ],
     })
@@ -129,7 +132,7 @@ export class Pane {
       flexDirection: 'column',
       children: [
         Text({ wrap: WRAP, children: [Text({ bold: true, children: [title] }), Text({ color: theme.down.text, children: [down] }), gap, Text({ color: theme.up.text, children: [up] })] }),
-        new Station(view.crew.firstmate, { firstmate: true, theme: view.theme }).draw(ui, 'fm', cols),
+        new Station(view.crew.firstmate, { firstmate: true, theme: view.theme, reversed: view.reversed?.(view.crew.firstmate.id) }).draw(ui, 'fm', cols),
         ...(this.plan.decks.length ? [this.decks(ui)] : []),
         Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),
         ...(view.log.length ? view.log.slice(0, 5).map((m, i) => new LogRow(m, i, view.theme).draw(ui, cols)) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
