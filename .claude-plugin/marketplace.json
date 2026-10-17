@@ -13,6 +13,12 @@
       "source": "./plugins/teams",
       "description": "Agent orchestration system with parallel execution, code review pipeline, ticket system tracking, and configurable team roles (tech lead, coder, reviewer, QA, QC, shipper) for implementing tickets and epics",
       "category": "workflows"
+    },
+    {
+      "name": "firstmate-quarterdeck",
+      "source": "./plugins/firstmate-quarterdeck",
+      "description": "Live read-only quarterdeck view of firstmate, second mates and workers",
+      "category": "productivity"
     }
   ]
 }

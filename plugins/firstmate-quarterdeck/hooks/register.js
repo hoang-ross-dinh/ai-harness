@@ -1,0 +1,239 @@
+// quarterdeck: live, read-only view of firstmate, second mates and workers. Active only with FM_QUARTERDECK=1.
+import { buildCrew, diffMessages } from './feed.js'
+import { createCache, readFiles, safeHome } from './reader.js'
+import { quarterdeck } from './draw.js'
+import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
+import { BOLD_MS, FRAME_MS, flightPath, hasArrived, isGone, isMapped, makeFlight, paintTriplets, toBase64 } from './anim.js'
+
+const PANE = 'quarterdeck'
+const POLL_MS = 2000
+
+const BUSY_MS = 10000 // a poll running longer than this is treated as hung
+
+let root = '' // the firstmate home: FM_QUARTERDECK_HOME is the only source; empty means no polling
+let timer // the 2 s refresh; runs only while the pane is open
+let busy = false // one poll at a time
+let busyAt = 0
+let seq = 0
+let crew = null // last good buildCrew result, the base of the next diff
+let shown = null // what the pane draws: { crew, log } or { error }
+const cache = createCache()
+let mode = 'collapse' // or 'cap'; stored with $.store
+let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
+let flights = [] // active flights: { key, cells, color, pos }
+let bolds = [] // paths kept bold for 3 s after a flight arrived: { key, cells, color, timer }, one per path
+let frameTimer // the frame timer; runs only while a flight is active
+let frames = 0
+const MAX_FLIGHTS = 6 // a burst shows its newest flights only
+const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is still open about once a second
+
+// --- flights ---
+
+function paint(key, rows) {
+  return toBase64(paintTriplets(rows, key, flights, bolds))
+}
+
+function rowsOf(key) {
+  if (!lastPlan) return null
+  if (key === 'spine') return lastPlan.spine
+  const d = lastPlan.decks[Number(key.slice(7))]
+  return d && !d.collapsed ? d.branch : null
+}
+
+// Repaint the named Rasters in place. A denied blit (not mounted yet, resized) is skipped: the next frame or drawing repaints.
+async function paintKeys($, keys) {
+  for (const key of keys) {
+    const rows = rowsOf(key)
+    if (rows) await $.ui.blit({ requestId: PANE, key, cells: paint(key, rows), columns: [...rows[0]].length, rows: rows.length })
+  }
+}
+
+async function frame($) {
+  try {
+    if (++frames % PANE_CHECK_FRAMES === 0 && !(await paneIsUp($))) {
+      stopPolling()
+      return
+    }
+    const touched = new Set()
+    for (const f of flights) {
+      f.pos += 1
+      touched.add(f.key)
+      if (hasArrived(f) && !f.arrived) {
+        f.arrived = true
+        keepBold($, f)
+      }
+    }
+    flights = flights.filter((f) => !isGone(f))
+    if (!flights.length) {
+      frameTimer?.cancel()
+      frameTimer = undefined
+    }
+    await paintKeys($, touched)
+  } catch {
+    // a failed frame is skipped
+  }
+}
+
+// One bold entry per path: a second flight on the same path refreshes its 3 s timer.
+function keepBold($, f) {
+  const sig = f.key + ':' + f.cells.map((c) => c.join(',')).join(';')
+  const old = bolds.find((b) => b.sig === sig)
+  if (old) {
+    old.timer.cancel()
+    bolds = bolds.filter((b) => b !== old)
+  }
+  const bold = { sig, key: f.key, mate: f.mate, rows: f.rows, cells: f.cells, color: f.color }
+  bold.timer = $.clock.after(BOLD_MS, () => {
+    bolds = bolds.filter((b) => b !== bold)
+    void paintKeys($, [bold.key])
+  })
+  bolds.push(bold)
+}
+
+function startFrames($) {
+  if (!frameTimer && flights.length) frameTimer = $.clock.every(FRAME_MS, () => void frame($))
+}
+
+function stopFlights() {
+  frameTimer?.cancel()
+  frameTimer = undefined
+  bolds.forEach((b) => b.timer.cancel())
+  flights = []
+  bolds = []
+  frames = 0
+}
+
+const paneIsUp = async ($) => (await $.ui.panes()).some((p) => p.id === PANE)
+
+async function poll($) {
+  try {
+    // The engine's own record says whether the pane is open, so a close that skips the
+    // ui.close hook (Escape, unload) still stops the timer. It runs before the busy guard,
+    // so a hung read cannot keep a closed pane's timer alive.
+    if (!(await paneIsUp($))) {
+      stopPolling()
+      return
+    }
+    const now = await $.clock.now()
+    if (busy && now - busyAt < BUSY_MS) return
+    busy = true
+    busyAt = now
+    const mine = ++seq
+    try {
+      const files = await readFiles($, cache, root)
+      if (!timer) return // the pane closed during the read
+      if (files) {
+        const next = buildCrew(files, now)
+        const d = diffMessages(crew, next, now) // d.flights are animated from group 5 on
+        crew = next
+        shown = { crew: next, log: d.log, now, mode }
+        lastPlan = plan(next, { mode, now })
+        // The layout may have changed: drop flights and bold paths whose Raster is not the same any more.
+        flights = flights.filter((f) => isMapped(f, lastPlan))
+        bolds = bolds.filter((b) => (isMapped(b, lastPlan) ? true : (b.timer.cancel(), false)))
+        // One flight per path and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
+        const seen = new Set()
+        const fresh = []
+        for (const m of d.flights) {
+          const path = flightPath(lastPlan, m)
+          const id = path && path.key + '|' + m.dir
+          if (path && !seen.has(id)) {
+            seen.add(id)
+            fresh.push(makeFlight(path, m))
+          }
+        }
+        flights = [...fresh, ...flights].slice(0, MAX_FLIGHTS)
+      } else if (!shown) {
+        shown = { error: NO_READ } // keep polling: the home may appear later
+      }
+      $.ui.invalidate('ui.render')
+      startFrames($)
+    } finally {
+      if (seq === mine) busy = false
+    }
+  } catch {
+    // keep the last known crew; the next tick tries again
+  }
+}
+
+async function startPolling($) {
+  if (timer || !safeHome(root)) return
+  crew = null // the first poll after opening fills the log and flies nothing
+  timer = $.clock.every(POLL_MS, () => void poll($))
+  void poll($)
+}
+
+function stopPolling() {
+  timer?.cancel()
+  timer = undefined
+  crew = null
+  shown = null
+  lastPlan = null
+  stopFlights()
+}
+
+// A new mode redraws at once: flights and bold paths belong to the old layout.
+function applyMode($, next) {
+  mode = next
+  stopFlights()
+  if (shown?.crew) {
+    shown = { ...shown, mode }
+    lastPlan = plan(shown.crew, { mode, now: shown.now })
+  }
+  $.ui.invalidate('ui.render')
+}
+
+export function register(on) {
+  // Activation gate: set once per session from FM_QUARTERDECK; every other hook checks it first.
+  let active = false
+
+  on('session.start', async ($, e, next) => {
+    stopPolling()
+    active = (await $.env.get('FM_QUARTERDECK')) === '1'
+    if (!active) return next(e)
+    root = ((await $.env.get('FM_QUARTERDECK_HOME')) ?? '').trim()
+    mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
+    await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
+    return next(e)
+  })
+
+  on('command.run', { command: 'quarterdeck' }, async ($, e, next) => {
+    if (!active) return next(e)
+    const arg = e.args.trim()
+    if (arg === 'cap' || arg === 'collapse') {
+      await $.store.set('mode', arg)
+      applyMode($, arg)
+      return { text: arg === 'cap' ? 'quarterdeck: cap mode, 2 workers per deck' : 'quarterdeck: collapse mode, quiet decks on one line' }
+    }
+    if (arg) return { text: 'usage: /quarterdeck [cap|collapse]' }
+    if (await paneIsUp($)) {
+      await $.ui.close({ id: PANE })
+      return {}
+    }
+    await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, columns: COLUMNS })
+    await startPolling($)
+    return {}
+  })
+
+  on('ui.close', async ($, e, next) => {
+    if (!active || e.id !== PANE) return next(e)
+    try {
+      return await next(e)
+    } finally {
+      stopPolling()
+    }
+  })
+
+  on('ui.render', { component: 'Pane' }, async ($, e, next) => {
+    if (!active || e.requestId !== PANE) return next(e)
+    const ui = $.ui.resolve(e)
+    const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
+    if (!root) return line(NO_HOME)
+    if (!safeHome(root)) return line(BAD_HOME)
+    if (!shown) return line(READING, true)
+    if (!shown.crew) return line(shown.error)
+    // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.
+    const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
+    return quarterdeck(ui, { ...shown, paint, cols })
+  })
+}

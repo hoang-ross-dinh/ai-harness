@@ -1,0 +1,133 @@
+// Shared synthetic firstmate home and mods-API fakes for the quarterdeck tests.
+import { mock } from 'claude-code/testing'
+
+export const ROOT = '/fm'
+export const MATE_HOME = '/mates/alpha'
+export const SECONDMATES = `- alpha-mate - Owns alpha. (home: ${MATE_HOME}; scope: alpha; projects: none; added 2026-01-01)\n`
+export const MSG = (at: string, body: string) => `schema=fm-task-inbox.v1\nat=${at}\n--\n${body}\n`
+
+export function tree() {
+  return new Map<string, string>([
+    [`${ROOT}/data/secondmates.md`, SECONDMATES],
+    [`${ROOT}/state/alpha-mate.meta`, 'window=sess:fm-alpha-mate\nkind=secondmate\n'],
+    [`${ROOT}/state/alpha-mate.status`, 'working [at=1767344400]: hello\n'],
+    [`${ROOT}/state/other-ship.meta`, 'kind=ship\n'],
+    [`${ROOT}/state/alpha-mate.inbox/002.msg`, MSG('2026-01-02T09:58:00Z', 'new steer')],
+    [`${ROOT}/state/alpha-mate.inbox/handled/001.msg`, MSG('2026-01-02T09:50:00Z', 'old steer')],
+    [`${MATE_HOME}/state/cod-alpha-sample.meta`, 'window=sess:fm-cod-alpha-sample\nkind=ship\n'],
+    [`${MATE_HOME}/state/cod-alpha-sample.status`, 'working [at=1767344460]: tests\n'],
+  ])
+}
+
+export type Fs = Map<string, string>
+export function fake(fs: Fs, over: { failRead?: Set<string>; hangRead?: Set<string>; tmux?: () => Promise<{ exitCode: number; stdout: string }> } = {}) {
+  const calls = { exists: [] as string[], reads: [] as string[], lists: [] as string[], runs: [] as string[][] }
+  const dirs = (dir: string) => {
+    const out = new Map<string, { name: string; kind: 'file' | 'dir' | 'other' }>()
+    for (const path of fs.keys()) {
+      if (!path.startsWith(dir + '/')) continue
+      const [first, ...rest] = path.slice(dir.length + 1).split('/')
+      out.set(first, { name: first, kind: rest.length ? 'dir' : 'file' })
+    }
+    return [...out.values()]
+  }
+  const $ = {
+    fs: {
+      exists: async (p: string) => {
+        calls.exists.push(p)
+        return fs.has(p)
+      },
+      read: async (p: string) => {
+        calls.reads.push(p)
+        if (over.hangRead?.has(p)) return new Promise<string>(() => {})
+        if (over.failRead?.has(p) || !fs.has(p)) throw new Error('EIO')
+        return fs.get(p)!
+      },
+      list: async (d: string) => {
+        calls.lists.push(d)
+        const l = dirs(d)
+        if (!l.length) throw new Error('ENOENT')
+        return l
+      },
+    },
+    process: {
+      run: async (argv: string[]) => {
+        calls.runs.push(argv)
+        return over.tmux ? over.tmux() : { exitCode: 0, stdout: 'sess:fm-alpha-mate\nsess:fm-cod-alpha-sample\n' }
+      },
+    },
+  }
+  return { $, calls }
+}
+
+export const START = { cwd: '/work', surface: 'terminal' as const, isInteractive: true }
+export const COMMAND = { command: 'quarterdeck', args: '', origin: { kind: 'composer' as const }, presentation: { layout: 'main' as const, isFullscreen: false, columns: 80 } }
+
+export function world(
+  on: Parameters<typeof mock.env>[0],
+  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown> } = {},
+) {
+  mock.env(on, { FM_QUARTERDECK: '1', FM_QUARTERDECK_HOME: ROOT, ...(over.env ?? {}) })
+  const clock = mock.clock(on, { now: over.now ?? 0 })
+  mock.store(on, over.store)
+  const fs = over.fs ?? tree()
+  const { $: fake$, calls } = fake(fs, over)
+  const pane = { up: false }
+  const journal = { blits: [] as { key: string; cells: string; columns?: number; rows?: number }[], panesCalls: 0, opened: 0, closed: 0, invalidations: 0, writes: 0, registered: [] as { name: string; immediate?: boolean }[] }
+  on('fs.write', async () => {
+    journal.writes += 1
+    return { deny: 'view only' }
+  })
+  on('session.start', async (_$, e) => ({ cwd: e.cwd }))
+  on('command.register', async (_$, e) => {
+    journal.registered.push({ name: e.name, immediate: e.immediate })
+    return { value: { command: e.name } }
+  })
+  on('command.run', async () => ({}))
+  on('ui.open', async () => {
+    journal.opened += 1
+    pane.up = true
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', async () => {
+    journal.closed += 1
+    pane.up = false
+    return { value: undefined }
+  })
+  on('ui.panes', async () => {
+    journal.panesCalls += 1
+    return { value: pane.up ? [{ id: 'quarterdeck', title: 'Quarterdeck', isShown: true, isFocused: false, isPlaced: true }] : [] }
+  })
+  on('ui.blit', async (_$, e) => {
+    journal.blits.push({ key: e.key, cells: e.cells, columns: e.columns, rows: e.rows })
+    return { value: {} }
+  })
+  on('ui.invalidate', async () => {
+    journal.invalidations += 1
+    return { value: undefined }
+  })
+  on('fs.exists', async (_$, e) => ({ value: await fake$.fs.exists(e.path) }))
+  on('fs.read', async (_$, e) => {
+    try {
+      return { value: await fake$.fs.read(e.path) }
+    } catch {
+      return { deny: 'EIO' }
+    }
+  })
+  on('fs.list', async (_$, e) => {
+    try {
+      return { value: await fake$.fs.list(e.path) as never }
+    } catch {
+      return { deny: 'ENOENT' }
+    }
+  })
+  on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv])), stderr: '' } as never }))
+  // The person closes the pane with Escape: the engine drops it and the mod's ui.close hook does not run.
+  const escape = () => {
+    pane.up = false
+  }
+  return { clock, calls, journal, fs, escape }
+}
+
+
+export const RENDER = { plugin: 'firstmate-quarterdeck', surface: 'terminal' as const, component: 'Pane' as const, requestId: 'quarterdeck', viewport: { columns: 50, rows: 30 }, props: { title: 'Quarterdeck', isFocused: false, bodyColumns: 50, placement: 'inline', scroll: { offset: 0, bodyRows: 28 }, view: {} } }

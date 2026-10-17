@@ -1,0 +1,113 @@
+## ADDED Requirements
+
+### Requirement: Activation by environment variable
+The mod SHALL be active only while the environment variable `FM_QUARTERDECK` equals `1`. WHEN the variable is absent or has another value, the mod SHALL register no command, start no timer and draw nothing.
+
+#### Scenario: Variable set
+- **WHEN** a session starts with `FM_QUARTERDECK=1`
+- **THEN** the `/quarterdeck` command is in the command list
+
+#### Scenario: Variable absent
+- **WHEN** a session starts without `FM_QUARTERDECK`
+- **THEN** the `/quarterdeck` command is not registered and no pane opens
+
+### Requirement: Repository setting turns the mod on
+The captain's Claude Code settings SHALL set `FM_QUARTERDECK` to `1` and `FM_QUARTERDECK_HOME` in `env`, and SHALL enable the plugin `firstmate-quarterdeck` from the marketplace `hoang-ai-skills`.
+
+#### Scenario: Session started in this repository
+- **WHEN** the captain starts Claude Code in a trusted folder that holds the settings (pending task 1.3)
+- **THEN** the mod loads and `/quarterdeck` is available without a `--plugin-dir` flag
+
+### Requirement: Open and close the pane
+WHEN the captain runs `/quarterdeck`, the mod SHALL open the quarterdeck pane if it is closed and close it if it is open. The command SHALL run while Claude is working.
+
+#### Scenario: Toggle
+- **WHEN** the captain runs `/quarterdeck` twice
+- **THEN** the pane opens after the first run and closes after the second
+
+### Requirement: Quarterdeck layout in 50 columns
+The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it and joined to firstmate by one vertical spine. Each deck SHALL hold its second mate's station and one station for each worker of that second mate, joined by a tree branch. The quarterdeck SHALL fit 50 columns without horizontal cut of borders.
+
+#### Scenario: Current crew
+- **WHEN** the crew is firstmate, 3 second mates and 5 workers
+- **THEN** the pane shows 1 firstmate station and 3 decks with 1, 2 and 2 worker stations
+
+#### Scenario: Host gives a narrower body
+- **WHEN** the host reports a pane body narrower than 50 columns
+- **THEN** the pane SHALL draw every line to that width, cut by display width, and SHALL NOT let the host wrap or cut a line
+
+#### Scenario: Unknown worker parent
+- **IF** a worker record names no known home
+- **THEN** the mod SHALL leave that worker out and SHALL NOT fail the drawing
+
+### Requirement: Station line content
+Each station SHALL be one line with, in order: the state mark, the short name, the age since the last report, and the first 20 characters of the last report.
+
+#### Scenario: Station line
+- **WHEN** gamma-mate is working, last reported 1 minute ago with "draft is up"
+- **THEN** its station reads `● gamma-mate  1m  draft is up` with `●` in green
+
+### Requirement: Short names
+WHEN an agent name starts with `cod-`, the mod SHALL remove that prefix. WHEN the result is longer than 16 characters, the mod SHALL cut it to 15 characters and add `…`.
+
+#### Scenario: Long worker name
+- **WHEN** the worker id is `cod-sample-endpoint-deadline-check`
+- **THEN** the station shows `sample-endpoint…`
+
+### Requirement: State marks and colors
+Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` green for working, `○` gray for idle, `◆` yellow for waiting on the captain, `✖` red for stopped, `▼` cyan for an instruction, `▲` green for a report.
+
+#### Scenario: Waiting second mate
+- **WHEN** a second mate has an open decision for the captain
+- **THEN** its station mark is a yellow `◆`
+
+### Requirement: Message flight animation
+WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. After arrival, the mod SHALL keep that path bold for 3 seconds.
+
+#### Scenario: Instruction to a second mate
+- **WHEN** firstmate sends a steer to gamma-mate
+- **THEN** a cyan dot flies down the spine from the firstmate station to the gamma-mate deck
+
+#### Scenario: Report from a worker
+- **WHEN** cod-delta-sample appends a report line
+- **THEN** a green dot flies up the branch from the worker station to the gamma-mate station
+
+#### Scenario: Several messages at once
+- **WHEN** 2 messages arrive in one refresh on different paths
+- **THEN** both dots fly at the same time
+
+### Requirement: Message log
+The pane SHALL show the 5 newest messages under the quarterdeck, newest first, each as: time, sender, `▼` or `▲`, receiver, and the first line of the text.
+
+#### Scenario: Log row
+- **WHEN** firstmate sent "backoff option A" to gamma-mate at 23:20
+- **THEN** the log shows `23:20 firstmate ▼ gamma-mate  backoff option A`
+
+### Requirement: Deck collapse by default
+WHILE a deck has no message in the last 10 minutes and none of its agents is waiting or stopped, the mod SHALL draw that deck as one line with its name and worker count. WHEN a message flies into the deck or one of its agents becomes waiting or stopped, the mod SHALL expand the deck.
+
+#### Scenario: Quiet deck
+- **WHEN** alpha-mate has had no message for 12 minutes and all its agents are idle
+- **THEN** the deck shows as `alpha-mate ▸ 1 worker · quiet 12m`
+
+### Requirement: Cap workers per deck option
+WHERE the captain selects the cap mode, the mod SHALL show at most 2 worker stations per deck, waiting, stopped and working workers first, and one `+N more` line for the rest, and SHALL NOT collapse decks.
+
+#### Scenario: Deck with 4 workers in cap mode
+- **WHEN** a deck has 4 idle workers and cap mode is on
+- **THEN** the deck shows 2 worker stations and `+2 more`
+
+### Requirement: Read-only live feed
+The mod SHALL read the records of the main home and of every second-mate home listed in `data/secondmates.md` every 2 seconds while the pane is open, and SHALL NOT read them while the pane is closed. The mod SHALL NOT write any record, send any message or change any tmux window. One feed module SHALL own all parsing of record formats.
+
+#### Scenario: Pane closed
+- **WHEN** the pane is closed
+- **THEN** no record is read and no timer runs
+
+#### Scenario: Home not set
+- **WHEN** `FM_QUARTERDECK_HOME` is empty
+- **THEN** the mod SHALL NOT poll and the pane shows one line that asks for `FM_QUARTERDECK_HOME`
+
+#### Scenario: Unreadable record
+- **IF** a record file is missing or does not parse
+- **THEN** the mod SHALL skip that record, show the last known state, and SHALL NOT stop the refresh

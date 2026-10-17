@@ -1,0 +1,193 @@
+## Context
+
+- Before this change, `mods/quarterdeck` held a static mock: a `Box`/`Text` layout with 3 decks side by side, about 96 columns wide, with hand-made data. The live feed replaced it.
+- The target width is 50 columns, so the layout changes to stacked decks (design review with the captain, 2026-10-16).
+- Firstmate already writes every fact the view needs:
+  - `state/<id>.meta`: one per direct report. `kind=` (`secondmate`, `ship`, `scout`), `window=<session>:fm-<id>`.
+  - `state/<id>.inbox/NNN.msg` and `state/<id>.inbox/handled/NNN.msg`: one file per steer, `schema=fm-task-inbox.v1`, an `at=<ISO time>` header, `--`, then the body. The file sits in the sender's home, so the sender is that home's agent.
+  - `state/<id>.status`: one line per report, `<state> [key=...] [at=<epoch>]: <text>`.
+  - `data/secondmates.md`: one line per second mate with `home: <path>`.
+- Mods API facts (Claude Code 2.1.301 docs): `Box` (flex layout, `borderStyle`, no `flexBasis`), `Text`, `Raster` (grid of 1-column cells), `$.ui.blit` (repaint one `Raster` without a full render), `$.clock.every`, `$.fs.read/list/exists`, `$.process.run` (no shell, 30 s timeout), `$.env.get` with a string literal name.
+
+## Goals / Non-Goals
+
+**Goals:**
+- A live, read-only quarterdeck in 50 columns, opened with `/quarterdeck`.
+- One flight animation per message, one hop at a time.
+- The mod is off unless `FM_QUARTERDECK=1`, and the captain's settings turn it on.
+
+**Non-Goals:**
+- No action from the pane: no steer, no peek, no merge, no cleanup.
+- No change to firstmate scripts or record formats.
+- No remote second-mate homes (none exist). A remote home shows as one line "remote, not shown".
+- No contribution upstream.
+
+## Decisions
+
+1. **Layout: `Box`/`Text` for stations and decks, small `Raster` strips for lines.**
+   - The quarterdeck is a `Box` row: a 3-column `Raster` for the spine on the left, and a `Box` column of decks on the right. Each expanded deck holds a 2-column `Raster` for its tree branch next to its station lines.
+   - Flex layout draws borders, text and truncation. Only the connection cells are hand-drawn, and only those cells animate through `$.ui.blit`.
+   - Alternative: one `Raster` for the whole quarterdeck. Rejected, because every border, text cut and color then becomes our own drawing code.
+   - Alternative: a graph-layout library (beautiful-mermaid, D2). Rejected after a test on the real crew: the shared connector lines hid the hierarchy, and subgraphs put a second mate in the wrong deck.
+   - The layout is a fixed tree, so each station's row is known. The spine row for deck *k* is the sum of the heights of decks before it. The feed computes these rows, so the `Raster` cells line up with the `Box` lines.
+
+2. **Activation gate.** `session.start` reads `$.env.get('FM_QUARTERDECK')`. If it is not `'1'`, the hook calls `next(e)` and returns, so nothing is registered. Other hooks check the same module flag first.
+
+3. **Loading from this repository.** *Applies today. After the move to its own repository, see "Layouts".* `mods/` becomes a local plugin marketplace with `mods/.claude-plugin/marketplace.json` that lists `./quarterdeck`. The settings entry uses a directory source for `./mods`.
+
+4. **Feed module (`hooks/feed.js`) owns all parsing.** It exports pure functions that take file text and return plain objects: `parseMeta`, `parseStatusLine`, `parseInboxMessage`, `parseSecondmates`. The `ui.render` hook and the timer call these functions only. A firstmate format change then needs a fix in one file. The functions are pure, so tests cover them without the mods API.
+
+5. **State mapping.** From the newest status line prefix: `working` → working. `done` or none → idle. `blocked` or `needs-decision` with an open key → waiting. If the tmux window of the agent's record is missing (`tmux list-windows -a`, read-only through `$.process.run`), the state is stopped. A second mate with an open decision in its home is waiting.
+
+6. **Message detection.** The feed keeps, per file, the count of lines or message files already seen. A new inbox file is a down flight from the home's owner to the inbox's agent. A new status line is an up flight from the agent to its parent. On the first poll after `/quarterdeck`, the mod fills the log but animates nothing, so opening the pane does not replay history.
+
+7. **Animation.** One `$.clock.every(83)` timer (about 12 fps) runs while a flight is active and stops when none is. Each frame moves each dot one cell and blits the changed strips. A path stays bold for 3 s after arrival. The data refresh is a separate `$.clock.every(2000)` that runs only while the pane is open.
+
+8. **Overflow mode.** Default: collapse quiet decks (no message for 10 min, no waiting or stopped agent). `/quarterdeck cap` switches to cap mode (2 workers per deck plus `+N more`), and `/quarterdeck collapse` switches back. The choice is stored with `$.store`.
+
+## Risks / Trade-offs
+
+- [Record formats change in a firstmate update] → All parsing is in `feed.js`, and its tests use real samples, so a change fails a test first.
+- [`Raster` rows drift from `Box` lines when a station text wraps] → `layout.js` cuts every line by display width, so each station is one line. Every `Text` also keeps `wrap: 'truncate-end'` as a backstop for any width the table misjudges.
+- [A mark draws 2 columns wide in some fonts] → Only marks that the spec lists are used, and a test checks that each mark is one code point outside the East Asian wide range.
+- [Many files read every 2 s] → About 10 agents means about 30 small reads per refresh. It runs only while the pane is open.
+- [Second-mate homes are worktrees of this repo] → They load `.claude/settings.json` from their own branch. Because the setting is only on `ross-space`, second mates on `main` do not activate the mod.
+- [`$.env.get` sees only the session environment] → The `env` block in `.claude/settings.json` sets it for the session. Verify in task 1.1.
+
+## Migration Plan
+
+- The feed replaced the mock data in `hooks/register.js`. No mock remains.
+- Rollback: remove the `enabledPlugins` entry or set `FM_QUARTERDECK` to `0` in `.claude/settings.json`. Nothing else depends on the mod.
+
+## Open Questions
+
+- Does a project settings file register the plugin through `extraKnownMarketplaces` and `enabledPlugins`? Task 1.1a verified the plugin load. Task 1.1b stays open until task 1.3 applies the entry.
+
+## Feed module notes (group 2)
+
+- `buildCrew(files, now)` takes `{ secondmates, windows, homes }`. `homes` is keyed `firstmate` for the main home and by second-mate id for each second-mate home. Each home holds `meta`, `status` and `inbox` maps keyed by agent id.
+- A message is one status line (up, agent to its home owner) or one inbox file (down, home owner to agent). Its id is built from home, agent and file or line, so `diffMessages` finds new messages by id.
+- Firstmate shows `working` when its newest message is under 2 minutes old, otherwise `idle`.
+- Only `ship` and `scout` records in a second-mate home become workers. Ships that firstmate itself runs have no deck and are not shown.
+- A `failed` status maps to waiting, so a failed worker turns its second mate yellow. This is intended: both need the captain's attention.
+- An agent whose last status is `done` and whose window has closed shows stopped until teardown removes its record. This is intended.
+- A status line without `[at=]` makes no message and no age. Firstmate never infers time.
+- A status line is read with the real grammar: `corr=<16 hex>` is allowed, a key may open the text, and a keyless decision and a keyless `resolved` both use the key `default`.
+- A message flies only while it is under 30 s old. `paused` and `resolved` map to working.
+
+## Reader notes (group 3)
+
+- The firstmate home comes from `FM_QUARTERDECK_HOME` only. There is no `FM_HOME` or working-directory fallback and no default path in the mod, because the mod moves to its own repository. WHEN the value is empty, the mod does not poll and the pane shows one line: `set FM_QUARTERDECK_HOME to the firstmate home`. A route home that is not absolute or has a `..` segment is not read.
+- `hooks/reader.js` reads `data/secondmates.md`, then `state/` of the main home (second mates only) and of each local second-mate home, and runs one `tmux list-windows` through `$.process.run`. It uses no other command and writes nothing.
+- Each path keeps its last good text, so an unreadable file shows its last known state. An inbox message is read once. A failed `tmux` gives `windows: null`.
+- If `data/secondmates.md` is missing or was never readable, the read returns null and the refresh keeps the last known crew.
+- A poll runs one at a time (a busy flag), and the `tmux` call has a 1.5 s timeout. A poll that ends after the pane closed draws nothing.
+- Every tick asks `$.ui.panes()` whether the pane is open, before the busy check. A pane that is gone (Escape, unload, or a close that skips the `ui.close` hook) stops the timer on the next tick, and a hung read cannot keep it alive. A poll that runs longer than 10 s counts as hung. The toggle also asks `$.ui.panes()`. Whether Escape fires `ui.close` in a real session is still checked in task 6.2.
+- WHEN a home cannot be read, the refresh keeps running and the pane shows `cannot read the firstmate records` (or the last crew). A relative `FM_QUARTERDECK_HOME` shows `FM_QUARTERDECK_HOME must be an absolute path` and nothing is read.
+- A missing file, an unlistable state directory and an unparseable route file keep the last known state. Maps built from record ids have no prototype.
+- The refresh starts when `/quarterdeck` opens the pane (first read at once, no flights) and stops when the pane closes. A second `/quarterdeck` closes the pane.
+- The mods validator needs every function that takes `$` to be declared at the top level of a file, so the timer state lives at module level.
+
+## Drawing notes (group 4)
+
+- `hooks/layout.js` holds the pure plan: station fields, the spine rows, the branch rows of each deck, and the log row. `hooks/register.js` turns the plan into `Box`, `Text` and `Raster` elements.
+- Width budget at 50 columns: spine 3, deck border 2, branch 2, so a station line has 43 columns (the firstmate line 47). `layout.js` cuts every line by display width (wide characters count 2, combining marks 0) with `…` at the cut, so the guarantee does not rest on the host alone. The width table is generated from Unicode 16 `EastAsianWidth` (W and F), and a base character followed by U+FE0F counts 2. Every `Text` also keeps `wrap: 'truncate-end'` as a backstop. Record text has control, format and bidi characters (soft hyphen, bidi marks and overrides, line and paragraph separators, BOM) replaced by spaces, and the last report is cut at 20 code points.
+- `hooks/draw.js` builds the element tree from a plain element table, so tests draw it without the host and measure every line.
+- The spine starts with `┌──` at the firstmate line. Each deck's mate line has `├──` (the last deck `└──`). Each deck draws a rounded border box with a 2-column branch `Raster` beside its lines.
+- Before the first poll ends, the pane shows `reading the firstmate records…`.
+- The log shows the 5 newest messages.
+
+## Flight and overflow notes (group 5)
+
+- `hooks/anim.js` is pure: `flightPath` gives the cells of one hop (spine for firstmate and a mate, a deck branch for a mate and a worker; an up flight is the reversed path), `paintTriplets` paints the dot, a 3-cell trail and bold glyphs over a Raster's base rows.
+- A flight moves one cell per frame (83 ms). It arrives when its dot reaches the last cell, which takes length-1 frames, and it is gone 3 frames later. The frame timer exists only while a flight is active.
+- A kept path uses heavy glyphs in the flight colour. A `$.clock.after(3000)` per arrived flight clears it and repaints, so the frame timer does not run for it.
+- The drawing paints the same flights and bold paths, so a redraw during a flight does not erase it. A denied blit (Raster not mounted yet) is skipped.
+- One flight per path and direction in a refresh (the newest), at most 6 alive, one bold entry per path with its timer refreshed. A flight or bold path whose Raster is no longer the same (another mate at that index, another row count, a collapsed deck) is dropped at the next refresh.
+- While a flight runs, every 12th frame asks `$.ui.panes()`, so an Escape close stops the animation within about a second. The poll tick stops the rest.
+- A hop that is not drawn (a collapsed deck, a worker hidden by cap mode, an unknown id) has no flight. A message makes its deck recent, so the deck opens in the same refresh.
+- Collapse rule: no message for 10 minutes, no waiting or stopped agent, and not a remote deck. Cap mode never collapses, shows 2 workers per deck (waiting, stopped, working first, then idle) and a `+N more` line.
+- `/quarterdeck cap` and `/quarterdeck collapse` store the mode with `$.store` under `mode` and redraw at once. They do not open or close the pane. Any other argument answers with a usage line.
+
+## Layouts
+
+The plugin name is `firstmate-quarterdeck` in both layouts. The build used the marketplace `firstmate-mods`. After the move, the plugin is listed in the `hoang-ai-skills` marketplace of the ai-skills repository. Firstmate home paths come from `FM_QUARTERDECK_HOME` only (no default), never from a path relative to the mod folder.
+
+| | Today (in this repository) | After the move |
+|---|---|---|
+| Plugin folder | `mods/quarterdeck` | `plugins/firstmate-quarterdeck` of the ai-skills repository |
+| Marketplace file | `mods/.claude-plugin/marketplace.json` | `.claude-plugin/marketplace.json` at the ai-skills root |
+| Plugin `source` | `./quarterdeck` | `./plugins/firstmate-quarterdeck` |
+| Directory source | `./mods` (relative to the project) | `<absolute path of the ai-skills clone>` |
+
+The real path appears only in the settings edit of the firstmate repository.
+
+Settings entries today (inside this repository). Put `env` in the local settings file, because `FM_QUARTERDECK_HOME` is a per-person absolute path. Put the marketplace and plugin entries in the shared settings file.
+
+Shared file (`.claude/settings.json`):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "firstmate-mods": { "source": { "source": "directory", "path": "./mods" } }
+  },
+  "enabledPlugins": { "firstmate-quarterdeck@firstmate-mods": true }
+}
+```
+
+Local file (`.claude/settings.local.json`):
+
+```json
+{
+  "env": { "FM_QUARTERDECK": "1", "FM_QUARTERDECK_HOME": "<absolute path of the firstmate home>" }
+}
+```
+
+Settings entries after the move. The shared file holds the marketplace and plugin entries, and the local file holds `env`.
+
+Shared file:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "hoang-ai-skills": {
+      "source": { "source": "directory", "path": "<absolute path of the ai-skills clone>" }
+    }
+  },
+  "enabledPlugins": { "firstmate-quarterdeck@hoang-ai-skills": true }
+}
+```
+
+Local file:
+
+```json
+{
+  "env": { "FM_QUARTERDECK": "1", "FM_QUARTERDECK_HOME": "<absolute path of the firstmate home>" }
+}
+```
+
+The captain must trust the folder once, because Claude Code applies `extraKnownMarketplaces` and most `env` values only in a trusted folder.
+
+Fallback load path: `claude --plugin-dir <absolute path to the plugin folder>`.
+
+## Task 1.1 result
+
+Checked on Claude Code 2.1.301, with a copy of the plugin in a directory outside the repository (the after-move layout: `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json` at the root, plugin `source` `./`).
+
+- Verified: `claude plugin validate` passes for the outside directory, and its 90 tests pass there.
+- Verified: `claude --plugin-dir <absolute outside directory>` loads the plugin. `/quarterdeck cap` answered `quarterdeck: cap mode, 2 workers per deck`, so the command registers under its plain name `/quarterdeck`.
+- Verified: with an isolated config directory, `claude plugin marketplace add <absolute outside directory>` and `claude plugin install firstmate-quarterdeck@firstmate-mods` succeed, and `claude plugin list` shows the plugin enabled, read from that directory.
+- Verified: the `env` block of a project `.claude/settings.json` reaches `$.env.get`. A session started with no `FM_QUARTERDECK` in its process environment and with the block present answered the command. The same session without the block did not know `/quarterdeck`.
+- Not verified: the settings-driven registration itself (`extraKnownMarketplaces` plus `enabledPlugins` in a project settings file). Under an isolated config, `claude plugin list` did not show the plugin from those keys alone, and an interactive check needs a login and a trust prompt that would write the captain's own plugin configuration. The captain's session shows whether it loads. The fallback `claude --plugin-dir <absolute path>` is verified.
+- Side effect to know: the check of `/quarterdeck cap` and `/quarterdeck collapse` wrote the mod's own store entry `mode` in the captain's Claude Code plugin data. It was left at `collapse`, the default.
+
+## Task 6.2 result
+
+Checked in a real interactive Claude Code 2.1.301 session in a private `tmux` server (terminal 110 to 160 columns), with a synthetic firstmate home (3 second mates, 7 workers) and synthetic `tmux` windows. Nothing of the captain's fleet was read.
+
+- Opening: `/quarterdeck` opens the pane. The firstmate station, the spine, the bordered decks with their branches, and the 5-row message log draw. Marks and colours show working, waiting (`◆`) and stopped (`✖`, a worker whose window is gone).
+- Width: the host decides the pane width. In this build the body was 45 columns at 110, 120, 140 and 160 terminal columns, whatever `columns` was asked (50, 55 or 70). The host types say why: `columns` is honoured only while the pane docks beside a fullscreen transcript, and the inline block ignores it. The mod therefore draws to the `bodyColumns` its render props report, at most 50, and cuts every line by display width. At 45 columns no line was cut by the host. The 50-column drawing is pinned by tests at `cols` 50 and by the width tests down to 24. A real 50-column body was not seen, and the docked fullscreen case was not tried.
+- Flights: a new steer and a new worker report flew at the same time, each as a dot with a fading trail along its own path (down the spine into the deck, up the branch), then the path stayed bold and returned to normal about 3 s later. The new log rows and the station ages updated.
+- Modes: stored mode `cap` showed 2 workers per deck and `+1 more`. `/quarterdeck collapse` drew the quiet deck as `gamma-mate ▸ 1 worker · quiet 3h`.
+- Close: `/quarterdeck` a second time closes the pane, and `tmux` was not called again for 7 s. A reopen worked. Escape closes the pane and `tmux` was not called again for 13 s. Whether the engine fires `ui.close` on Escape was not separated from the next poll tick stopping the timer. Both stop it.
+- View only: the mod made no record write. The validator lists no write call, and the tests assert none.
