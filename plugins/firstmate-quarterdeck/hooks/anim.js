@@ -41,6 +41,19 @@ export function startPos(flights, msg) {
   const a = flights.find((f) => f.dir === msg.dir && f.msg.to === msg.from && f.msg.at <= msg.at && f.pos <= f.cells.length - 1)
   return a ? a.pos - a.cells.length : 0
 }
+// Sets the start of every flight that has not started: the new ones (`fresh`) and those still waiting (`pos` below 0).
+// Oldest first, and for equal times the hop nearer the sender first (a report starts at its worker, an instruction at
+// the firstmate), so a relay finds the flight before it. A waiting flight is set again at every call, so a layout change
+// in the air keeps it on the frame after its source arrives.
+const depth = (f) => (f.msg.from === 'firstmate' || f.msg.to === 'firstmate' ? 0 : 1)
+const rank = (f) => (f.dir === 'up' ? -depth(f) : depth(f))
+export function scheduleRelays(flights, fresh) {
+  const pool = []
+  for (const f of [...flights].sort((a, b) => a.msg.at - b.msg.at || rank(a) - rank(b))) {
+    if (fresh.has(f) || f.pos < 0) f.pos = startPos(pool, f.msg)
+    pool.push(f)
+  }
+}
 export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL
 
 // Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its

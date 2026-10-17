@@ -1,9 +1,9 @@
 // The lane graph: junction glyphs, the cells a hop walks, and a relay that walks on without a pause.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS, flightPath, startPos } from '../hooks/anim.js'
+import { FRAME_MS, flightPath, scheduleRelays, startPos } from '../hooks/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/lanes.js'
 import { plan } from '../hooks/layout.js'
-import { COMMAND, MATE_HOME, ROOT, START, world } from './support.ts'
+import { COMMAND, MATE_HOME, MSG, ROOT, START, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const st = (id: string) => ({ id, kind: 'ship', name: id, state: 'idle', age: '1m', last: 'ok' })
@@ -84,4 +84,71 @@ test('a worker report relayed by its mate in the same refresh crosses the ┬ on
   }
   expect(heads).toEqual([[2, 2], [1, 2], [1, 1], [1, 0], [0, 0]]) // up the branch, over the ┬ at (1, 2), left, up the lane
   heads.slice(1).forEach((h, i) => expect(adjacent(heads[i], h)).toBe(true))
+})
+
+const heads = (b: { cells: string; columns?: number; rows?: number }) => {
+  const at: number[][] = []
+  for (let r = 0; r < b.rows!; r++) for (let c = 0; c < b.columns!; c++) if (glyph(b, r, c) === '●') at.push([r, c])
+  return at
+}
+const iso = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')
+
+test('a down relay with the same second as its instruction walks on the same way', async ($, on) => {
+  const { clock, fs, journal } = world(on, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(0)
+  fs.set(`${ROOT}/state/alpha-mate.inbox/003.msg`, MSG(iso(NOW), 'go on')) // firstmate to the mate
+  fs.set(`${MATE_HOME}/state/cod-alpha-sample.inbox/001.msg`, MSG(iso(NOW), 'go on')) // the mate to its worker, same second
+  await clock.advance(2000)
+  const seen: number[][] = []
+  for (let f = 0; f < 5; f++) {
+    await clock.advance(FRAME_MS)
+    const h = heads(journal.blits.at(-1)!)
+    expect(h).toHaveLength(1)
+    seen.push(h[0])
+  }
+  expect(seen).toEqual([[1, 0], [1, 1], [1, 2], [2, 2], [2, 3]]) // down the lane, over the ┬ at (1, 2), down to the worker
+})
+
+test('a flight that waits for its relay source follows it when the source path changes length', () => {
+  const a: any = { dir: 'down', msg: { from: 'firstmate', to: 'a', at: 1, dir: 'down' }, cells: Array(4).fill([0, 0]), pos: 1 }
+  const b: any = { dir: 'down', msg: { from: 'a', to: 'w', at: 1, dir: 'down' }, cells: [[0, 0]], pos: -3 }
+  a.cells = Array(9).fill([0, 0]) // a layout change: the source path grows
+  scheduleRelays([b, a], new Set())
+  expect(b.pos).toBe(1 - 9) // it starts on the frame after the source arrives, not on the old frame
+  a.pos = 20 // the source has arrived and gone: the relay no longer waits for it
+  scheduleRelays([b, a], new Set())
+  expect(b.pos).toBe(0)
+})
+
+test('the demo relays walk through the ┬ with a head on every frame and no gap', async ($, on) => {
+  const { clock, journal } = world(on, { now: NOW, env: { FM_QUARTERDECK_HOME: '' } })
+  await $.session.start(START)
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
+  await clock.advance(0)
+  let t = 0
+  // worker > mate > firstmate (13.0, 15.2, 37.6) and firstmate > mate > worker (17.5, 36.0, 42.0), each relay in the second of its source
+  for (const sec of [13, 15.2, 17.5, 36, 37.6, 42]) {
+    const tick = Math.ceil(sec * 2) / 2 * 1000 // the demo refreshes every 500 ms
+    await clock.advance(tick - t)
+    t = tick
+    const seen: number[][][] = []
+    for (let f = 0; f < 16; f++) { // 1.3 s: the longest chain is 12 frames and the next event is 2 s away
+      const n = journal.blits.length
+      await clock.advance(FRAME_MS)
+      t += FRAME_MS
+      seen.push(journal.blits.length > n ? heads(journal.blits.at(-1)!) : [])
+    }
+    const first = seen.findIndex((h) => h.length)
+    const last = seen.findLastIndex((h) => h.length)
+    expect(first).toBeGreaterThanOrEqual(0)
+    const run = seen.slice(first, last + 1)
+    expect(run.length).toBeGreaterThanOrEqual(5) // two hops, each with at least 2 cells
+    run.forEach((h, i) => {
+      expect(h).toHaveLength(1) // a head on every frame, never two
+      if (i) expect(adjacent(run[i - 1][0], h[0])).toBe(true) // one cell per frame, through the ┬
+    })
+    expect(new Set(run.map((h) => h[0].join())).size).toBe(run.length) // no cell twice
+  }
 })

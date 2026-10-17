@@ -20,7 +20,8 @@ for (const [mate, ws] of Object.entries(ROSTER)) for (const w of ws) PARENT[w] =
 export const QUIET = { deck: 'gamma-mate', from: 30, to: 34, minutes: 12 }
 
 // Events by second, in time order. `from`/`to`/`text`: one message (a report also sets the sender's last text and `state`).
-// `id`/`state`/`text`: a station changes state. `mode`: the layout mode. The same flight path and direction on one
+// `id`/`state`/`text`: a station changes state. `mode`: the layout mode. A relay (a mate that passes a message on to its worker or up to the firstmate) has the same second as the message it passes on,
+// so both are ingested in one refresh and the relay walks on from the junction without a pause. The same flight path and direction on one
 // path need a gap of 0.8 s, so each refresh makes one flight per path.
 const msg = (t, from, to, text, state) => ({ t, from, to, text, state })
 const set = (t, id, state, text) => ({ t, id, state, text })
@@ -52,15 +53,15 @@ export const SCRIPT = [
   msg(9.4, 'beta-worker-1', 'beta-mate', 'option A passes', 'idle'),
   msg(10.0, 'gamma-worker-1', 'gamma-mate', 'option A passes', 'idle'),
   msg(10.8, 'gamma-worker-2', 'gamma-mate', 'option A passes', 'idle'),
-  msg(12.0, 'gamma-mate', 'firstmate', 'option A done', 'idle'),
+  msg(10.8, 'gamma-mate', 'firstmate', 'option A done', 'idle'),
   msg(13.0, 'alpha-worker-3', 'alpha-mate', 'need a decision', 'waiting'),
-  msg(13.8, 'alpha-mate', 'firstmate', 'option B or C?', 'waiting'),
+  msg(13.0, 'alpha-mate', 'firstmate', 'option B or C?', 'waiting'),
   // 14-30 s: states cycle: waiting, working again, stopped, restarted, idle
   msg(15.2, 'beta-worker-2', 'beta-mate', 'option A passes', 'idle'),
-  msg(16.0, 'beta-mate', 'firstmate', 'option A done', 'idle'),
+  msg(15.2, 'beta-mate', 'firstmate', 'option A done', 'idle'),
   msg(17.5, 'firstmate', 'alpha-mate', 'choose option B'),
+  msg(17.5, 'alpha-mate', 'alpha-worker-3', 'go with option B'),
   set(18.2, 'alpha-mate', 'working', 'relaying option B'),
-  msg(18.6, 'alpha-mate', 'alpha-worker-3', 'go with option B'),
   set(19.4, 'alpha-worker-3', 'working', 'option B running'),
   set(21.0, 'beta-worker-2', 'stopped', 'window closed'),
   set(23.6, 'beta-mate', 'working', 'restarting a worker'),
@@ -70,14 +71,14 @@ export const SCRIPT = [
   set(27.6, 'beta-mate', 'idle', 'all quiet'),
   // 30-34 s: gamma-mate ages 12 min (see QUIET) and its deck collapses; 34-40 s: the other decks stay busy
   msg(36.0, 'firstmate', 'alpha-mate', 'status check'),
-  msg(36.8, 'alpha-mate', 'alpha-worker-2', 'status?'),
+  msg(36.0, 'alpha-mate', 'alpha-worker-2', 'status?'),
   msg(37.6, 'alpha-worker-2', 'alpha-mate', 'on track', 'working'),
-  msg(38.4, 'alpha-mate', 'firstmate', 'on track', 'working'),
+  msg(37.6, 'alpha-mate', 'firstmate', 'on track', 'working'),
   // 40-52 s: cap mode, 2 workers per deck and `+N more`
   { t: 40, mode: 'cap' },
   set(41.0, 'alpha-worker-4', 'waiting', 'need a decision'),
   msg(42.0, 'firstmate', 'beta-mate', 'cap check'),
-  msg(43.0, 'beta-mate', 'beta-worker-1', 'cap check'),
+  msg(42.0, 'beta-mate', 'beta-worker-1', 'cap check'),
   msg(44.0, 'beta-worker-1', 'beta-mate', 'cap ok', 'idle'),
   msg(45.0, 'alpha-worker-2', 'alpha-mate', 'half done', 'working'),
   msg(47.0, 'alpha-mate', 'alpha-worker-2', 'keep going'),
