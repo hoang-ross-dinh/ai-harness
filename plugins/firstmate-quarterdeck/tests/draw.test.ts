@@ -31,7 +31,7 @@ test('every mark is one code point and one column wide', () => {
 test('marks and the default colours follow the spec', () => {
   expect(Object.values(STATE).map((s: { mark: string }) => s.mark)).toEqual(['●', '○', '◆', '✖'])
   const d = PRESETS.default
-  expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#5f87ff', '#00d75f'])
+  expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#87afff', '#00d75f'])
 })
 
 test('a station line has the mark, short name, age and the first 20 characters of the last report', () => {
@@ -88,7 +88,7 @@ test('a log row reads time, sender, mark, receiver and text', () => {
   const at = new Date(2026, 0, 2, 23, 20).getTime()
   expect(clock(at)).toBe('23:20')
   const m = { at, from: 'firstmate', to: 'cod-alpha-sample', dir: 'down', text: 'backoff option A' }
-  expect(logParts(m)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#5f87ff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
+  expect(logParts(m)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
   expect(logString({ ...m, to: 'gamma-mate' })).toBe('23:20 firstmate ▼ gamma-mate  backoff option A')
 })
 

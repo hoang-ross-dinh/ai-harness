@@ -106,7 +106,7 @@ Group 2: component classes (pure refactor, own commit).
 
 Group 3: blue instructions and the legend.
 
-- [x] 11.6 Replace cyan by blue `#5f87ff` for instructions in the default preset. Reports stay green. `high-contrast` takes `#87d7ff` so it stays apart, and `colour-blind` and `monochrome` keep their pairs (the colour-blind check stays).
+- [x] 11.6 Replace cyan by blue `#87afff` for instructions in the default preset. Reports stay green. `high-contrast` takes `#87d7ff` so it stays apart, and `colour-blind` and `monochrome` keep their pairs (the colour-blind check stays).
 - [x] 11.7 Draw the header legend in the direction colours of the preset: `▼ instruction` in the instruction colour and `▲ report` in the report colour. Add a test per preset and a narrow-pane case.
 - [x] 11.8 Fix the group 2 review: stale comments (F2), and remove the dead `isGone` and `remap` and the per-frame flight copy (F1) with a minimal edit of `flight.test.ts`.
 - [x] 11.9 Fix the group 3 review: `high-contrast` instruction `#87d7ff` (clear gap for deuteranopia, F1), a test that every preset's instruction and report colours stay apart also for deuteranopia and that the default is blue (F2), stale design lines (F3), a legend test for every preset (F4), the exact `#00d75f` for the report colour (F5).
@@ -176,4 +176,10 @@ Group 10b (round 3): Refresh row.
 - [x] 15.6 Run the poll timer at the chosen period and set it again at the next poll when the choice changed. Leave the frame, blink and demo timers alone.
 - [x] 15.7 Add the Refresh row and the `longest wait before a change shows: <n>s` line to the Motion section; Enter saves under `refresh` and closes.
 - [x] 15.8 Add `tests/refresh.test.ts`: the choices and the fallback, the row and the line, the poll gaps for every choice and for an invalid value, the change 2s, 10s, 1s with no reopen, and the frame and blink steps with a 10 s refresh.
+
+Group 11 (round 3): lighter instruction blue.
+
+- [x] 16.1 Change the default instruction colour from `#5f87ff` to `#87afff` and replace every mention of the old value in code, spec, tasks and tests.
+- [x] 16.2 Check the other presets' instruction colour for darkness and the identity palette distance to the new blue (report only: violet is 35.0 from it).
+- [x] 16.3 Test the new value, its lightness (at least 0.4, within 0.1 of the green) and the lightness floor of every preset.
 

@@ -100,13 +100,13 @@ test('a dot keeps its colour on an identity junction, its trail fades into the i
   expect(colours[jr][jc]).toBe(0xd75fd7)
   const fg = (w: number[], r: number, c: number) => w[(r * p.gutter + c) * 3 + 1]
   const onJunction = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length - 1 })
-  expect(fg(paintTriplets(p.lanes, 'lanes', [onJunction], 0x808080, colours), jr, jc)).toBe(0x5f87ff) // the head is blue
+  expect(fg(paintTriplets(p.lanes, 'lanes', [onJunction], 0x808080, colours), jr, jc)).toBe(0x87afff) // the head is blue
   const pastIt = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length }) // the head is one cell on: the junction is trail 1
   const w = paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours)
-  expect(fg(w, jr, jc)).toBe(mixColours(0x5f87ff, 0xd75fd7, 3 / 4)) // a mix of the blue and the magenta, not the lane gray
+  expect(fg(w, jr, jc)).toBe(mixColours(0x87afff, 0xd75fd7, 3 / 4)) // a mix of the blue and the magenta, not the lane gray
   expect(fg(w, jr, jc)).not.toBe(0x808080)
   const [br, bc] = route.at(-2) // the lane cell before it fades into the lane gray
-  expect(fg(paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours), br, bc)).toBe(mixColours(0x5f87ff, 0x808080, 2 / 4))
+  expect(fg(paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours), br, bc)).toBe(mixColours(0x87afff, 0x808080, 2 / 4))
   const after = paintTriplets(p.lanes, 'lanes', [], 0x808080, colours)
   expect(fg(after, jr, jc)).toBe(0xd75fd7) // after the flight the cell is the identity colour again
   const six = plan(crewOf(6) as never, { now: 0 })

@@ -389,3 +389,29 @@ test('a stored blink that names no time falls back to 2s, and closing the pane s
   await clock.advance(5000)
   expect(journal.invalidations).toBe(n)
 })
+
+// --- the instruction colour is light enough ---
+
+const luminance = (rgb: number) => {
+  const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * lin((rgb >> 16) & 255) + 0.7152 * lin((rgb >> 8) & 255) + 0.0722 * lin(rgb & 255)
+}
+
+test('the default instruction colour is the light blue #87afff, close to the report green in lightness and not cyan', () => {
+  const { down, up } = PRESETS.default
+  expect(down.rgb).toBe(0x87afff)
+  expect(down.text).toBe('#87afff')
+  expect(luminance(down.rgb)).toBeGreaterThanOrEqual(0.4)
+  expect(Math.abs(luminance(down.rgb) - luminance(up.rgb))).toBeLessThan(0.1) // the green stays: its lightness is the aim
+  expect(up.rgb).toBe(0x00d75f)
+  expect(down.rgb & 255).toBeGreaterThan((down.rgb >> 8) & 255) // blue above green: it reads blue, not cyan
+  expect(dE(down.rgb, up.rgb)).toBeGreaterThanOrEqual(100)
+})
+
+test('no preset draws instructions in a dark colour, and every preset keeps them apart from reports', () => {
+  for (const name of PRESET_NAMES) {
+    const { down, up } = (PRESETS as any)[name]
+    expect(luminance(down.rgb)).toBeGreaterThanOrEqual(0.35)
+    expect(down.rgb).not.toBe(up.rgb)
+  }
+})

@@ -211,7 +211,7 @@ test('a stored cap mode applies at session start and caps a deck of 4 workers', 
 
 // --- direction, colour, frame count, close mid-flight, quiet deck, burst, layout change ---
 
-const BLUE = 0x5f87ff
+const BLUE = 0x87afff
 const GREEN = 0x00d75f
 const grid = (b: { cells: string; columns?: number }, r: number, c: number) => cell(b.cells, b.columns!, r, c)
 const append = (fs: Map<string, string>, path: string, line: string) => fs.set(path, (fs.get(path) ?? '') + line)

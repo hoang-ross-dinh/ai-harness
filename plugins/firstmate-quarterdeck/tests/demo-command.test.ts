@@ -5,7 +5,7 @@ import { COMMAND, RENDER, ROOT, START, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const DEMO = { ...COMMAND, command: 'quarterdeck-demo' }
-const BLUE = 0x5f87ff
+const BLUE = 0x87afff
 const GREEN = 0x00d75f
 const SEC = 1000
 

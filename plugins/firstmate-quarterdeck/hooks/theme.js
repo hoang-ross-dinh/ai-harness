@@ -15,7 +15,7 @@ export const PRESETS = {
   default: {
     label: 'default',
     working: c(0x00d75f, 'green'), idle: c(0x808080, 'gray'), waiting: c(0xd7af00, 'yellow'), stopped: c(0xd70000, 'red'),
-    down: c(0x5f87ff), up: c(0x00d75f), lane: c(LINE_COLOR),
+    down: c(0x87afff), up: c(0x00d75f), lane: c(LINE_COLOR),
     // magenta, orange, violet, pink, tan
     identity: palette(0xd75fd7, 0xff8700, 0xaf87ff, 0xff5f87, 0xd7af87),
   },
