@@ -111,3 +111,74 @@ The mod SHALL read the records of the main home and of every second-mate home li
 #### Scenario: Unreadable record
 - **IF** a record file is missing or does not parse
 - **THEN** the mod SHALL skip that record, show the last known state, and SHALL NOT stop the refresh
+
+### Requirement: Demo command
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-demo` next to `/quarterdeck`. WHEN the captain runs `/quarterdeck-demo` and no demo runs, the mod SHALL open the quarterdeck pane and draw an invented crew from a script. WHEN `FM_QUARTERDECK` is absent or has another value, the mod SHALL NOT register `/quarterdeck-demo`.
+
+#### Scenario: Variable set
+- **WHEN** a session starts with `FM_QUARTERDECK=1`
+- **THEN** both `/quarterdeck` and `/quarterdeck-demo` are in the command list
+
+#### Scenario: Variable absent
+- **WHEN** a session starts without `FM_QUARTERDECK`
+- **THEN** `/quarterdeck-demo` is not registered
+
+#### Scenario: Home not set
+- **WHEN** `FM_QUARTERDECK_HOME` is empty and the captain runs `/quarterdeck-demo`
+- **THEN** the demo runs, because it needs no firstmate home
+
+### Requirement: Demo data is synthetic and read-only
+The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
+
+#### Scenario: Demo running
+- **WHEN** the demo runs for one full pass
+- **THEN** no file is read or listed, no `tmux` command runs, and no write occurs
+
+### Requirement: Demo script
+The demo SHALL loop a script of 60 seconds on the same drawing path as the live pane. The script SHALL contain, in this order:
+1. One instruction from firstmate to each second mate, each as a cyan flight down the spine.
+2. Each second mate relays an instruction to its workers, and workers report up as green flights. After each arrival the path stays bold for 3 seconds.
+3. Stations that cycle through working, idle, waiting and stopped.
+4. One deck that goes quiet. The script ages the deck by 12 minutes within 4 seconds, and the deck collapses to one line.
+5. Cap mode with 2 workers in a deck of 4 and a `+2 more` line, and then collapse mode again.
+6. A message log that fills newest first.
+
+#### Scenario: Opening
+- **WHEN** the demo has run for 4 seconds
+- **THEN** firstmate has sent one instruction to each of the 3 second mates, and each flew as one cyan dot
+
+#### Scenario: Quiet deck
+- **WHEN** the demo has run for 35 seconds
+- **THEN** the deck of gamma-mate shows as one line `gamma-mate ▸ 2 workers · quiet 12m`
+
+#### Scenario: Cap mode
+- **WHEN** the demo has run for 42 seconds
+- **THEN** the deck of alpha-mate shows 2 worker stations and `+2 more`
+
+#### Scenario: Loop
+- **WHEN** the script reaches 60 seconds
+- **THEN** the demo starts a new pass, keeps the log, and does not fly a message of the earlier pass again
+
+### Requirement: Demo start and stop
+The demo SHALL share the pane `quarterdeck` with the live view, so only one of them is open at a time.
+- WHEN the captain runs `/quarterdeck-demo` while the demo runs, the mod SHALL close the pane and stop the demo.
+- WHEN the pane closes in any way (Escape or a second command), the mod SHALL stop the demo timer and cancel every flight.
+- WHEN the captain runs `/quarterdeck-demo` while the live pane is open, the mod SHALL close the live pane and start the demo.
+- WHEN the captain runs `/quarterdeck` while the demo runs, the mod SHALL close the demo first and then open the live pane.
+- WHILE the demo runs, `/quarterdeck cap` and `/quarterdeck collapse` SHALL answer that the demo is running and SHALL change nothing, because the script sets the mode.
+
+#### Scenario: Repeat command
+- **WHEN** the captain runs `/quarterdeck-demo` twice
+- **THEN** the pane opens after the first run and closes after the second, and no timer runs
+
+#### Scenario: Live command during the demo
+- **WHEN** the demo runs and the captain runs `/quarterdeck`
+- **THEN** the demo stops, and the live pane opens and reads the firstmate records
+
+#### Scenario: Demo command during the live pane
+- **WHEN** the live pane is open and the captain runs `/quarterdeck-demo`
+- **THEN** the live reads stop and the demo runs
+
+#### Scenario: Stored mode untouched
+- **WHEN** the demo runs through its cap phase
+- **THEN** the stored `mode` is the same value as before the demo
