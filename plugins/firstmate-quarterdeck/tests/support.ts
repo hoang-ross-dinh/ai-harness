@@ -18,8 +18,8 @@ export function tree() {
     [`${ROOT}/state/other-ship.meta`, 'kind=ship\n'],
     [`${ROOT}/state/alpha-mate.inbox/002.msg`, MSG('2026-01-02T09:58:00Z', 'new steer')],
     [`${ROOT}/state/alpha-mate.inbox/handled/001.msg`, MSG('2026-01-02T09:50:00Z', 'old steer')],
-    [`${MATE_HOME}/state/cod-alpha-sample.meta`, 'window=sess:fm-cod-alpha-sample\nkind=ship\n'],
-    [`${MATE_HOME}/state/cod-alpha-sample.status`, 'working [at=1767344460]: tests\n'],
+    [`${MATE_HOME}/state/alpha-sample.meta`, 'window=sess:fm-alpha-sample\nkind=ship\n'],
+    [`${MATE_HOME}/state/alpha-sample.status`, 'working [at=1767344460]: tests\n'],
   ])
 }
 
@@ -57,7 +57,7 @@ export function fake(fs: Fs, over: { failRead?: Set<string>; hangRead?: Set<stri
     process: {
       run: async (argv: string[]) => {
         calls.runs.push(argv)
-        return over.tmux ? over.tmux() : { exitCode: 0, stdout: 'sess:fm-alpha-mate\nsess:fm-cod-alpha-sample\n' }
+        return over.tmux ? over.tmux() : { exitCode: 0, stdout: 'sess:fm-alpha-mate\nsess:fm-alpha-sample\n' }
       },
     },
   }

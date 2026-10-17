@@ -9,8 +9,8 @@ test('reads the main home, each second-mate home, the handled inbox and the tmux
   expect(Object.keys(files!.homes)).toEqual(['firstmate', 'alpha-mate'])
   expect(Object.keys(files!.homes.firstmate.meta)).toEqual(['alpha-mate']) // other-ship is not a second mate
   expect(Object.keys(files!.homes.firstmate.inbox['alpha-mate'])).toEqual(['002.msg', 'handled/001.msg'])
-  expect(files!.homes['alpha-mate'].status['cod-alpha-sample']).toContain('tests')
-  expect(files!.windows).toEqual(['sess:fm-alpha-mate', 'sess:fm-cod-alpha-sample'])
+  expect(files!.homes['alpha-mate'].status['alpha-sample']).toContain('tests')
+  expect(files!.windows).toEqual(['sess:fm-alpha-mate', 'sess:fm-alpha-sample'])
   expect(calls.runs).toEqual([['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_name}']])
 })
 

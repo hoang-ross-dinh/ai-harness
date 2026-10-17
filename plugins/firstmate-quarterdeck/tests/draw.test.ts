@@ -87,7 +87,7 @@ test('a lane ends at its mate: │ above the corner, ╰ at it, never │ below'
 test('a log row reads time, sender, mark, receiver and text', () => {
   const at = new Date(2026, 0, 2, 23, 20).getTime()
   expect(clock(at)).toBe('23:20')
-  const m = { at, from: 'firstmate', to: 'cod-alpha-sample', dir: 'down', text: 'backoff option A' }
+  const m = { at, from: 'firstmate', to: 'alpha-sample', dir: 'down', text: 'backoff option A' }
   expect(logParts(m)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
   expect(logString({ ...m, to: 'gamma-mate' })).toBe('23:20 firstmate ▼ gamma-mate  backoff option A')
 })

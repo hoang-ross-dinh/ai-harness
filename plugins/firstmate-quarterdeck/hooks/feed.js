@@ -62,8 +62,7 @@ export function parseInboxMessage(text) {
 }
 
 export function shortName(id) {
-  const name = id.replace(/^cod-/, '')
-  return name.length > 16 ? name.slice(0, 15) + '…' : name
+  return id.length > 16 ? id.slice(0, 15) + '…' : id
 }
 
 // ageMs -> `now`, `Nm`, `Nh` or `Nd`

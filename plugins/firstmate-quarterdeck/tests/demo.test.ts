@@ -35,7 +35,7 @@ test('every name and text is synthetic: no ticket key, merge request, host or pa
   expect(strings.length).toBeGreaterThan(100)
   for (const s of strings) {
     expect(s).not.toMatch(/[A-Z]{2,}-\d+/) // ticket key
-    expect(s).not.toMatch(/![0-9]+|cod-|\/|\\|https?:|@|\.(com|ai|internal|md|msg)\b/i) // merge request, real id, path, host, address
+    expect(s).not.toMatch(/![0-9]+|\/|\\|https?:|@|\.(com|ai|internal|md|msg)\b/i) // merge request, real id, path, host, address
   }
   for (const id of Object.keys(PARENT)) expect(id).toMatch(/^(alpha|beta|gamma)-(mate|worker-\d)$/)
 })

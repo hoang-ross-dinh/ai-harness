@@ -56,11 +56,15 @@ Each station SHALL be one line with, in order: the state mark, the short name, t
 - **THEN** its station reads `● gamma-mate  1m  draft is up` with `●` in green
 
 ### Requirement: Short names
-WHEN an agent name starts with `cod-`, the mod SHALL remove that prefix. WHEN the result is longer than 16 characters, the mod SHALL cut it to 15 characters and add `…`.
+WHEN an agent name is longer than 16 characters, the mod SHALL cut it to 15 characters and add `…`. The mod SHALL NOT remove any prefix.
 
 #### Scenario: Long worker name
-- **WHEN** the worker id is `cod-sample-endpoint-deadline-check`
+- **WHEN** the worker id is `sample-endpoint-deadline-check`
 - **THEN** the station shows `sample-endpoint…`
+
+#### Scenario: Short worker name
+- **WHEN** the worker id is `alpha-worker-1`
+- **THEN** the station shows `alpha-worker-1`
 
 ### Requirement: State marks and colors
 Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` for working, `○` for idle, `◆` for waiting for your answer, `✖` for stopped, `▼` for an instruction, `▲` for a report. In the default colour preset these are green, gray, yellow, red, blue (`#87afff`) and green, and the lane is thin gray. The header legend `▼ instruction ▲ report` SHALL be drawn in the colours of the instruction and report marks of the active preset (the `▼` and `instruction` in the instruction colour, the `▲` and `report` in the report colour), so it explains the log arrows and the colours of the flight dots.
@@ -81,7 +85,7 @@ WHEN a new message appears in the records, the mod SHALL animate it as a dot wit
 - **THEN** a blue dot flies down the lane of gamma-mate, round its corner and along the `─` to the `┬` of gamma-mate
 
 #### Scenario: Report from a worker
-- **WHEN** cod-delta-sample appends a report line
+- **WHEN** delta-sample appends a report line
 - **THEN** a green dot flies up from the worker line to the `┬` of gamma-mate
 
 #### Scenario: Relay through a second mate

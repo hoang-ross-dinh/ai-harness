@@ -9,7 +9,7 @@
 ## 2. Feed module
 
 - [x] 2.1 Create `hooks/feed.js` with pure parsers: `parseSecondmates`, `parseMeta`, `parseStatusLine`, `parseInboxMessage`. Use synthetic records in the real record formats as test fixtures.
-- [x] 2.2 Add `shortName` (drop `cod-`, cut at 16 with `…`) and `ageText` (now, Nm, Nh, Nd). Add tests with the spec examples.
+- [x] 2.2 Add `shortName` (cut at 16 with `…`, no prefix strip) and `ageText` (now, Nm, Nh, Nd). Add tests with the spec examples.
 - [x] 2.3 Add `buildCrew(files)`: from the read files, return the tree (firstmate, decks, workers) with state, age and last report. Apply the state mapping from design decision 5.
 - [x] 2.4 Add `diffMessages(prev, next)`: return the new down and up flights and the log rows. Return no flights on the first poll.
 

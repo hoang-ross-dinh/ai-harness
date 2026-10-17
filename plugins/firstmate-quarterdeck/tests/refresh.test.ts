@@ -135,7 +135,7 @@ test('a change applies at the next refresh with no reopen: 2s, then 10s, then 1s
 test('the animation and the blink do not follow the refresh interval', async ($, on) => {
   const iso = NOW / 1000
   const { clock, fs, journal } = await opened($, on, { store: { refresh: '10s' } })
-  const path = `${MATE_HOME}/state/cod-alpha-sample.status`
+  const path = `${MATE_HOME}/state/alpha-sample.status`
   fs.set(path, fs.get(path) + `working [at=${iso}]: step\n`)
   await clock.advance(10000) // the poll sees the line (10 s rhythm), and one flight starts
   const before = journal.blits.length

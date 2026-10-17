@@ -11,15 +11,15 @@ const T1 = at('2026-01-02T06:00:00Z')
 const T2 = at('2026-01-02T08:00:00Z')
 const busyLine = (state: string, event = 'stop') => `v1 gen=g1 seq=3 state=${state} source=claude-hook event=${event} ts=1767344400\n`
 
-// One deck: alpha-mate and its worker cod-alpha-sample. `mate` and `worker` are the records of each agent.
-function crewOf(mate: { status?: string; busy?: string }, worker: { status?: string; busy?: string }, windows: string[] | null = ['sess:fm-alpha-mate', 'sess:fm-cod-alpha-sample']) {
+// One deck: alpha-mate and its worker alpha-sample. `mate` and `worker` are the records of each agent.
+function crewOf(mate: { status?: string; busy?: string }, worker: { status?: string; busy?: string }, windows: string[] | null = ['sess:fm-alpha-mate', 'sess:fm-alpha-sample']) {
   return buildCrew(
     {
       secondmates: '- alpha-mate - Owns alpha. (home: /homes/alpha; scope: alpha; projects: none; added 2026-01-01)\n',
       windows,
       homes: {
         firstmate: { meta: { 'alpha-mate': 'window=sess:fm-alpha-mate\nkind=secondmate\n' }, status: { 'alpha-mate': mate.status ?? '' }, busy: { 'alpha-mate': mate.busy ?? '' }, inbox: {} },
-        'alpha-mate': { meta: { 'cod-alpha-sample': 'window=sess:fm-cod-alpha-sample\nkind=ship\n' }, status: { 'cod-alpha-sample': worker.status ?? '' }, busy: { 'cod-alpha-sample': worker.busy ?? '' }, inbox: {} },
+        'alpha-mate': { meta: { 'alpha-sample': 'window=sess:fm-alpha-sample\nkind=ship\n' }, status: { 'alpha-sample': worker.status ?? '' }, busy: { 'alpha-sample': worker.busy ?? '' }, inbox: {} },
       },
     },
     NOW,
@@ -91,7 +91,7 @@ test('the mark follows one precedence: stopped, then waiting, then working, then
     [false, 'busy', false, 'stopped'],
   ] as const
   for (const [open, busy, up, want] of grid) {
-    const c = crewOf({}, { status: open ? ask : '', busy: busyLine(busy) }, up ? ['sess:fm-alpha-mate', 'sess:fm-cod-alpha-sample'] : ['sess:fm-alpha-mate'])
+    const c = crewOf({}, { status: open ? ask : '', busy: busyLine(busy) }, up ? ['sess:fm-alpha-mate', 'sess:fm-alpha-sample'] : ['sess:fm-alpha-mate'])
     expect(c.decks[0].workers[0].state).toBe(want)
   }
 })
@@ -101,11 +101,11 @@ test('the mark follows one precedence: stopped, then waiting, then working, then
 test('the reader reads state/<id>.busy-state in every home, with no write and no extra process', async () => {
   const fs = tree()
   fs.set(`${ROOT}/state/alpha-mate.busy-state`, busyLine('busy'))
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.busy-state`, busyLine('idle', 'session-end'))
+  fs.set(`${MATE_HOME}/state/alpha-sample.busy-state`, busyLine('idle', 'session-end'))
   const { $, calls } = fake(fs)
   const files = await readFiles($ as never, createCache(), ROOT)
   expect(files!.homes.firstmate.busy['alpha-mate']).toContain('state=busy')
-  expect(files!.homes['alpha-mate'].busy['cod-alpha-sample']).toContain('session-end')
+  expect(files!.homes['alpha-mate'].busy['alpha-sample']).toContain('session-end')
   expect(files!.homes.firstmate.busy['alpha-mate']).not.toBeUndefined()
   expect(calls.runs).toHaveLength(1) // the one tmux window list, as before
   const missing = await readFiles(fake(tree()).$ as never, createCache(), ROOT)
@@ -128,8 +128,8 @@ test('the pane draws ◆ only for a question and the mate line from its own busy
   const fs = tree()
   // the worker asks and is busy, the mate is busy: the mate shows ●, the worker ◆
   fs.set(`${ROOT}/state/alpha-mate.busy-state`, busyLine('busy'))
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.busy-state`, busyLine('busy'))
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.status`, `needs-decision [key=pick] [at=1767344460]: pick one\n`)
+  fs.set(`${MATE_HOME}/state/alpha-sample.busy-state`, busyLine('busy'))
+  fs.set(`${MATE_HOME}/state/alpha-sample.status`, `needs-decision [key=pick] [at=1767344460]: pick one\n`)
   const { clock, journal } = world(on, { now: NOW, fs })
   await $.session.start(START)
   await $.command.run(COMMAND)
@@ -180,9 +180,9 @@ test('a worker with no spawn time comes after the others and sorts by id, in eve
 test('the reader may finish its reads in any order: the pane draws the workers in the same order', async () => {
   const lines = async (reverse: boolean) => {
     const fs = tree()
-    const ids = ['cod-alpha-sample', 'cod-alpha-other']
-    fs.set(`${MATE_HOME}/state/cod-alpha-sample.meta`, SPAWN(1700000200))
-    fs.set(`${MATE_HOME}/state/cod-alpha-other.meta`, SPAWN(1700000100))
+    const ids = ['alpha-sample', 'alpha-other']
+    fs.set(`${MATE_HOME}/state/alpha-sample.meta`, SPAWN(1700000200))
+    fs.set(`${MATE_HOME}/state/alpha-other.meta`, SPAWN(1700000100))
     const { $ } = fake(fs)
     const read = $.fs.read
     // a read of the first-listed id finishes last when `reverse` is set: the meta keys are filled in another order
@@ -194,7 +194,7 @@ test('the reader may finish its reads in any order: the pane draws the workers i
     return buildCrew(files as never, NOW).decks[0].workers.map((w: any) => w.id)
   }
   const a = await lines(false)
-  expect(a).toEqual(['cod-alpha-other', 'cod-alpha-sample'])
+  expect(a).toEqual(['alpha-other', 'alpha-sample'])
   expect(await lines(true)).toEqual(a)
 })
 
@@ -219,7 +219,7 @@ test('F3: a busy-state that firstmate would call unknown is ignored, and the sta
     'v1 gen=g1 seq=3 state=BUSY source=claude-hook event=stop ts=1\n',
   ]) expect(parseBusyState(odd, 'g1')).toBeNull()
   // through the crew: a worker of another incarnation falls back to its log
-  const meta = (gen: string) => `window=sess:fm-cod-alpha-sample\nkind=ship\nbusy_gen=${gen}\n`
+  const meta = (gen: string) => `window=sess:fm-alpha-sample\nkind=ship\nbusy_gen=${gen}\n`
   const crew = (gen: string) =>
     buildCrew(
       {
@@ -227,7 +227,7 @@ test('F3: a busy-state that firstmate would call unknown is ignored, and the sta
         windows: null,
         homes: {
           firstmate: { meta: { 'alpha-mate': 'kind=secondmate\n' }, status: {}, busy: {}, inbox: {} },
-          'alpha-mate': { meta: { 'cod-alpha-sample': meta(gen) }, status: { 'cod-alpha-sample': `done ${T2}: finished\n` }, busy: { 'cod-alpha-sample': busyLine('busy') }, inbox: {} },
+          'alpha-mate': { meta: { 'alpha-sample': meta(gen) }, status: { 'alpha-sample': `done ${T2}: finished\n` }, busy: { 'alpha-sample': busyLine('busy') }, inbox: {} },
         },
       },
       NOW,
@@ -238,28 +238,28 @@ test('F3: a busy-state that firstmate would call unknown is ignored, and the sta
 
 test('F2: a busy-state file that is deleted stops counting at once, and a failed read keeps the last text', async () => {
   const fs = tree()
-  const path = `${MATE_HOME}/state/cod-alpha-sample.busy-state`
+  const path = `${MATE_HOME}/state/alpha-sample.busy-state`
   fs.set(path, busyLine('busy'))
   const cache = createCache()
-  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].busy['cod-alpha-sample']).toContain('state=busy')
+  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].busy['alpha-sample']).toContain('state=busy')
   fs.delete(path) // firstmate retires the agent: the record is deleted
-  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].busy['cod-alpha-sample']).toBe('') // missing: the fallback applies
+  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].busy['alpha-sample']).toBe('') // missing: the fallback applies
   fs.set(path, busyLine('busy'))
   await readFiles(fake(fs).$ as never, cache, ROOT)
   const failing = fake(fs, { failRead: new Set([path]) }) // a read that fails is not a deletion
-  expect((await readFiles(failing.$ as never, cache, ROOT))!.homes['alpha-mate'].busy['cod-alpha-sample']).toContain('state=busy')
+  expect((await readFiles(failing.$ as never, cache, ROOT))!.homes['alpha-mate'].busy['alpha-sample']).toContain('state=busy')
   // an ordinary file keeps its last text when it disappears, as before
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.status`, `working ${T2}: x\n`)
+  fs.set(`${MATE_HOME}/state/alpha-sample.status`, `working ${T2}: x\n`)
   await readFiles(fake(fs).$ as never, cache, ROOT)
-  fs.delete(`${MATE_HOME}/state/cod-alpha-sample.status`)
-  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].status['cod-alpha-sample']).toContain('working')
+  fs.delete(`${MATE_HOME}/state/alpha-sample.status`)
+  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].status['alpha-sample']).toContain('working')
 })
 
 test('F2 through the pane: a retired worker stops showing as working', async ($, on) => {
   const fs = tree()
-  const path = `${MATE_HOME}/state/cod-alpha-sample.busy-state`
+  const path = `${MATE_HOME}/state/alpha-sample.busy-state`
   fs.set(path, busyLine('busy'))
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.status`, `done [at=1767344460]: finished\n`)
+  fs.set(`${MATE_HOME}/state/alpha-sample.status`, `done [at=1767344460]: finished\n`)
   const { clock } = world(on, { now: NOW, fs })
   await $.session.start(START)
   await $.command.run(COMMAND)

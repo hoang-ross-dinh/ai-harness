@@ -114,7 +114,7 @@ test('a blinking station reverses its name only: the mark, the age and the text 
 
 // --- the timers through the mod ---
 
-const statusOf = (id: string) => `${id === 'cod-alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
+const statusOf = (id: string) => `${id === 'alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
 const reversedNames = async ($: any) => walk(await $.ui.render({ ...RENDER } as never)).filter((n) => n.props?.inverse).map(textOf)
 
 async function started($: any, on: any, over: Record<string, unknown> = {}) {
@@ -131,7 +131,7 @@ const report = (fs: Map<string, string>, id: string) => fs.set(statusOf(id), fs.
 for (const [ms, blinkOver] of [[2000, {}], [1000, { blink: '1s' }], [5000, { blink: '5s' }]] as const) {
   test(`the receiver name blinks every 250 ms for ${ms} ms after the flight arrives, then stays normal`, async ($, on) => {
     const { clock, fs } = await started($, on, { store: blinkOver })
-    report(fs, 'cod-alpha-sample') // a worker report: the receiver is the second mate
+    report(fs, 'alpha-sample') // a worker report: the receiver is the second mate
     await clock.advance(2000 + ARRIVE - 1)
     expect(await reversedNames($)).toEqual([]) // the dot has not arrived
     await clock.advance(1)
@@ -178,9 +178,9 @@ test('the firstmate and a worker blink every 250 ms for the blink time too, from
   const starts = edges(a.firstmate) // 4 reverse periods of 250 ms, 500 ms apart
   expect(starts).toHaveLength(4)
   starts.slice(1).forEach((t, i) => expect(t - starts[i]).toBe(500))
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.inbox/001.msg`, MSG('2026-01-02T10:00:01Z', 'go on')) // an instruction: the receiver is the worker
+  fs.set(`${MATE_HOME}/state/alpha-sample.inbox/001.msg`, MSG('2026-01-02T10:00:01Z', 'go on')) // an instruction: the receiver is the worker
   const w = await sample($, clock, 4500)
-  expect(Object.keys(w)).toEqual(['alpha-sample']) // shortName drops the cod- prefix
+  expect(Object.keys(w)).toEqual(['alpha-sample'])
   const ws = edges(w['alpha-sample'])
   expect(ws).toHaveLength(4)
   ws.slice(1).forEach((t, i) => expect(t - ws[i]).toBe(500))
@@ -191,7 +191,7 @@ test('two receivers blink independently, each 250 ms from its own arrival', asyn
   const { clock, fs } = await started($, on)
   report(fs, 'alpha-mate') // receiver: the firstmate
   await clock.advance(1000) // the second report arrives some time into the first blink, whatever the poll offset
-  report(fs, 'cod-alpha-sample') // receiver: the second mate
+  report(fs, 'alpha-sample') // receiver: the second mate
   const seen = await sample($, clock, 5000)
   const [fm, mate] = [seen.firstmate, seen['alpha-mate']]
   expect(fm?.length).toBeGreaterThan(0)
@@ -204,7 +204,7 @@ test('two receivers blink independently, each 250 ms from its own arrival', asyn
 
 test('a new arrival at the same receiver restarts the blink', async ($, on) => {
   const { clock, fs } = await started($, on, { store: { blink: '5s' } })
-  report(fs, 'cod-alpha-sample')
+  report(fs, 'alpha-sample')
   let t = 0
   const first = async () => {
     for (; t < 5000; t += 50) {
@@ -215,7 +215,7 @@ test('a new arrival at the same receiver restarts the blink', async ($, on) => {
   }
   await first() // the first arrival: T1
   await clock.advance(1000) // some time into the blink, the second report goes in
-  fs.set(statusOf('cod-alpha-sample'), fs.get(statusOf('cod-alpha-sample')) + `working [at=${NOW / 1000 + 1}]: again\n`)
+  fs.set(statusOf('alpha-sample'), fs.get(statusOf('alpha-sample')) + `working [at=${NOW / 1000 + 1}]: again\n`)
   await clock.advance(4250) // T1 + 5250: the first blink has ended, the second arrival is at most 3000 after T1
   const seen = await sample($, clock, 500) // T1 + 5250 to T1 + 5750: a restarted blink (it ends at T2 + 5000, T2 > T1 + 1000) shows reverse here
   expect(seen['alpha-mate']?.length).toBeGreaterThan(0)
@@ -223,7 +223,7 @@ test('a new arrival at the same receiver restarts the blink', async ($, on) => {
 
 test('closing the pane stops the blink timers', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
-  report(fs, 'cod-alpha-sample')
+  report(fs, 'alpha-sample')
   await clock.advance(2000 + ARRIVE)
   await $.command.run(COMMAND) // close
   const n = journal.invalidations

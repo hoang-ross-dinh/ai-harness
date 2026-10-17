@@ -21,7 +21,7 @@ const MSG = (at: string, body: string) => `schema=fm-task-inbox.v1\nat=${at}\n--
 function files(over: Record<string, unknown> = {}) {
   return {
     secondmates: SECONDMATES,
-    windows: ['sess:fm-alpha-mate', 'sess:fm-beta-mate', 'sess:fm-cod-alpha-sample', 'sess:fm-beta-worker'],
+    windows: ['sess:fm-alpha-mate', 'sess:fm-beta-mate', 'sess:fm-alpha-sample', 'sess:fm-beta-worker'],
     homes: {
       firstmate: {
         meta: { 'alpha-mate': META('secondmate', 'alpha-mate'), 'beta-mate': META('secondmate', 'beta-mate') },
@@ -32,8 +32,8 @@ function files(over: Record<string, unknown> = {}) {
         inbox: { 'alpha-mate': { '001.msg': MSG('2026-01-02T09:58:00Z', 'backoff option A\nmore text') } },
       },
       'alpha-mate': {
-        meta: { 'cod-alpha-sample': META('ship', 'cod-alpha-sample') },
-        status: { 'cod-alpha-sample': `working [at=${epoch('2026-01-02T09:57:00Z')}]: writing tests\n` },
+        meta: { 'alpha-sample': META('ship', 'alpha-sample') },
+        status: { 'alpha-sample': `working [at=${epoch('2026-01-02T09:57:00Z')}]: writing tests\n` },
         inbox: {},
       },
       'beta-mate': {
@@ -73,9 +73,10 @@ test('parseInboxMessage reads the header and the body', () => {
   expect(parseInboxMessage('no separator')).toBeNull()
 })
 
-test('shortName drops cod- and cuts at 16 with an ellipsis', () => {
-  expect(shortName('cod-sample-endpoint-deadline-check')).toBe('sample-endpoint…')
-  expect(shortName('cod-alpha-sample')).toBe('alpha-sample')
+test('shortName cuts a long name at 16 characters with an ellipsis, leaves a short one and strips no prefix', () => {
+  expect(shortName('sample-endpoint-deadline-check')).toBe('sample-endpoint…')
+  expect(shortName('pre-alpha-sample')).toBe('pre-alpha-sample') // no prefix is stripped
+  expect(shortName('alpha-sample')).toBe('alpha-sample')
   expect(shortName('alpha-mate')).toBe('alpha-mate')
   expect(shortName('seventeen-chars!!')).toBe('seventeen-chars…')
   expect(shortName('sixteen-chars-ok')).toBe('sixteen-chars-ok')
@@ -124,7 +125,7 @@ test('a resolved decision closes the waiting state', () => {
 
 test('a second mate keeps its own state when one of its workers has an open decision', () => {
   const f = files()
-  f.homes['alpha-mate'].status['cod-alpha-sample'] += `needs-decision [key=need-x] [at=${epoch('2026-01-02T09:58:30Z')}]: need X\n`
+  f.homes['alpha-mate'].status['alpha-sample'] += `needs-decision [key=need-x] [at=${epoch('2026-01-02T09:58:30Z')}]: need X\n`
   const crew = buildCrew(f, NOW)
   expect(crew.decks[0].workers[0].state).toBe('waiting')
   expect(crew.decks[0].mate.state).toBe('working') // the question is the worker's: the mate line stays its own
@@ -134,7 +135,7 @@ test('buildCrew lists every message once, newest first, one hop each', () => {
   const m = buildCrew(files(), NOW).messages
   expect(m.map((x: { at: number }) => x.at)).toEqual([...m.map((x: { at: number }) => x.at)].sort((a, b) => b - a))
   expect(m.find((x: { text: string }) => x.text === 'backoff option A')).toMatchObject({ from: 'firstmate', to: 'alpha-mate', dir: 'down' })
-  expect(m.find((x: { text: string }) => x.text === 'writing tests')).toMatchObject({ from: 'cod-alpha-sample', to: 'alpha-mate', dir: 'up' })
+  expect(m.find((x: { text: string }) => x.text === 'writing tests')).toMatchObject({ from: 'alpha-sample', to: 'alpha-mate', dir: 'up' })
   expect(m.find((x: { text: string }) => x.text === 'draft is up')).toMatchObject({ from: 'alpha-mate', to: 'firstmate', dir: 'up' })
 })
 
@@ -143,7 +144,7 @@ test('diffMessages returns no flights on the first poll, then only new messages'
   expect(diffMessages(null, first).flights).toEqual([])
   expect(diffMessages(null, first).log.length).toBe(5)
   const f = files()
-  f.homes['alpha-mate'].status['cod-alpha-sample'] += `working [at=${epoch('2026-01-02T09:59:45Z')}]: more tests\n`
+  f.homes['alpha-mate'].status['alpha-sample'] += `working [at=${epoch('2026-01-02T09:59:45Z')}]: more tests\n`
   const next = buildCrew(f, NOW)
   const d = diffMessages(first, next, NOW)
   expect(d.flights.map((x: { text: string }) => x.text)).toEqual(['more tests'])
@@ -200,7 +201,7 @@ test('parsers answer empty and missing input without throwing', () => {
 
 test('a line or an inbox file with a bad time makes no message and no age', () => {
   const f = files()
-  f.homes['alpha-mate'].status['cod-alpha-sample'] = 'working: no time\n'
+  f.homes['alpha-mate'].status['alpha-sample'] = 'working: no time\n'
   f.homes.firstmate.inbox['alpha-mate']['002.msg'] = 'schema=fm-task-inbox.v1\nat=not-a-time\n--\nbody\n'
   const crew = buildCrew(f, NOW)
   expect(crew.decks[0].workers[0]).toMatchObject({ age: '', last: 'no time' })
@@ -232,9 +233,9 @@ test('two status lines in the same second both count as new', () => {
   const f = files()
   const first = buildCrew(f, NOW)
   const line = `working [at=${epoch('2026-01-02T09:59:50Z')}]: step`
-  f.homes['alpha-mate'].status['cod-alpha-sample'] += line + '\n'
+  f.homes['alpha-mate'].status['alpha-sample'] += line + '\n'
   const second = buildCrew(f, NOW)
-  f.homes['alpha-mate'].status['cod-alpha-sample'] += line + '\n'
+  f.homes['alpha-mate'].status['alpha-sample'] += line + '\n'
   const third = buildCrew(f, NOW)
   expect(diffMessages(first, second, NOW).flights).toHaveLength(1)
   expect(diffMessages(second, third, NOW).flights).toHaveLength(1)
@@ -243,7 +244,7 @@ test('two status lines in the same second both count as new', () => {
 test('an old line that appears for the first time does not fly but shows in the log', () => {
   const first = buildCrew(files(), NOW)
   const f = files()
-  f.homes['alpha-mate'].status['cod-alpha-sample'] += `working [at=${epoch('2026-01-02T09:30:00Z')}]: old news\n`
+  f.homes['alpha-mate'].status['alpha-sample'] += `working [at=${epoch('2026-01-02T09:30:00Z')}]: old news\n`
   const d = diffMessages(first, buildCrew(f, NOW), NOW)
   expect(d.flights).toEqual([])
   expect(d.log.some((m: { text: string }) => m.text === 'old news')).toBe(true)

@@ -142,7 +142,7 @@ test('painting puts the dot at the head and a fading trail behind, and leaves th
 // --- timers through the mod ---
 
 const iso = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')
-const statusOf = (id: string) => `${id === 'cod-alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
+const statusOf = (id: string) => `${id === 'alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
 
 async function started($: any, on: any, over: Record<string, unknown> = {}) {
   const w = world(on, { now: NOW, ...over })
@@ -155,7 +155,7 @@ async function started($: any, on: any, over: Record<string, unknown> = {}) {
 test('the first poll flies nothing, and a new worker report flies up from its worker line frame by frame', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
   expect(journal.blits).toHaveLength(0)
-  const path = statusOf('cod-alpha-sample')
+  const path = statusOf('alpha-sample')
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000) // the poll sees the line and starts one flight
   expect(journal.blits).toHaveLength(0)
@@ -169,7 +169,7 @@ test('the first poll flies nothing, and a new worker report flies up from its wo
 
 test('after arrival the lane returns to thin gray: no heavy glyph, no colour, and no timer is left', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
-  const path = statusOf('cod-alpha-sample')
+  const path = statusOf('alpha-sample')
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS * 2) // arrived
@@ -185,7 +185,7 @@ test('after arrival the lane returns to thin gray: no heavy glyph, no colour, an
 
 test('two messages in one refresh fly at the same time on their own paths', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
-  const path = statusOf('cod-alpha-sample')
+  const path = statusOf('alpha-sample')
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   fs.set(`${ROOT}/state/alpha-mate.inbox/003.msg`, MSG(iso(NOW), 'go on'))
   await clock.advance(2000)
@@ -208,8 +208,8 @@ test('/quarterdeck cap and /quarterdeck collapse switch the mode and keep it in 
 test('a stored cap mode applies at session start and caps a deck of 4 workers', async ($, on) => {
   const fs = tree()
   for (const n of ['b', 'c', 'd']) {
-    fs.set(`${MATE_HOME}/state/cod-${n}-sample.meta`, `window=sess:fm-cod-${n}-sample\nkind=ship\n`)
-    fs.set(`${MATE_HOME}/state/cod-${n}-sample.status`, `done [at=${NOW / 1000 - 60}]: ok\n`)
+    fs.set(`${MATE_HOME}/state/${n}-sample.meta`, `window=sess:fm-${n}-sample\nkind=ship\n`)
+    fs.set(`${MATE_HOME}/state/${n}-sample.status`, `done [at=${NOW / 1000 - 60}]: ok\n`)
   }
   const { clock } = world(on, { now: NOW, fs, store: { mode: 'cap' } })
   await $.session.start(START)
@@ -242,7 +242,7 @@ test('an instruction flies down its lane in blue, one cell per frame', async ($,
 
 test('a worker report flies up from its worker line in green and arrives on the last cell after length-1 frames', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
-  append(fs, statusOf('cod-alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
+  append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(journal.blits[0].key).toBe('lanes')
@@ -253,7 +253,7 @@ test('a worker report flies up from its worker line in green and arrives on the 
 
 test('closing the pane mid-flight stops every blit and timer', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
-  append(fs, statusOf('cod-alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
+  append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS * 2)
   const n = journal.blits.length
@@ -264,7 +264,7 @@ test('closing the pane mid-flight stops every blit and timer', async ($, on) => 
 
 test('an Escape close mid-flight stops the animation within one poll tick', async ($, on) => {
   const { clock, fs, journal, escape } = await started($, on)
-  append(fs, statusOf('cod-alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
+  append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS * 2)
   escape()
@@ -279,7 +279,7 @@ test('a message into a quiet deck opens it and flies', async ($, on) => {
   let ui = await $.ui.mount({ ...RENDER, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /alpha-mate ▸ 1 worker · quiet/ })).toBeDefined()
   await ui.unmount()
-  append(fs, statusOf('cod-alpha-sample'), `working [at=${(NOW + 60 * MIN) / 1000}]: step\n`)
+  append(fs, statusOf('alpha-sample'), `working [at=${(NOW + 60 * MIN) / 1000}]: step\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(journal.blits.some((b) => b.key === 'lanes')).toBe(true)
@@ -290,7 +290,7 @@ test('a message into a quiet deck opens it and flies', async ($, on) => {
 
 test('a burst of 50 reports on one path makes one flight', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
-  for (let i = 0; i < 50; i++) append(fs, statusOf('cod-alpha-sample'), `working [at=${NOW / 1000}]: step ${i}\n`)
+  for (let i = 0; i < 50; i++) append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step ${i}\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS * 8)
   expect(journal.blits.length).toBe(6) // one flight: 6 frames until its trail has left

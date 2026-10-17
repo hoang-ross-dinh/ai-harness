@@ -70,7 +70,7 @@ test('a worker report relayed by its mate in the same refresh crosses the ┬ on
   await $.command.run(COMMAND)
   await clock.advance(0)
   const add = (path: string, line: string) => fs.set(path, (fs.get(path) ?? '') + line)
-  add(`${MATE_HOME}/state/cod-alpha-sample.status`, `working [at=${NOW / 1000}]: step\n`)
+  add(`${MATE_HOME}/state/alpha-sample.status`, `working [at=${NOW / 1000}]: step\n`)
   add(`${ROOT}/state/alpha-mate.status`, `working [at=${NOW / 1000}]: relayed\n`)
   await clock.advance(2000)
   const heads: number[][] = []
@@ -99,7 +99,7 @@ test('a down relay with the same second as its instruction walks on the same way
   await $.command.run(COMMAND)
   await clock.advance(0)
   fs.set(`${ROOT}/state/alpha-mate.inbox/003.msg`, MSG(iso(NOW), 'go on')) // firstmate to the mate
-  fs.set(`${MATE_HOME}/state/cod-alpha-sample.inbox/001.msg`, MSG(iso(NOW), 'go on')) // the mate to its worker, same second
+  fs.set(`${MATE_HOME}/state/alpha-sample.inbox/001.msg`, MSG(iso(NOW), 'go on')) // the mate to its worker, same second
   await clock.advance(2000)
   const seen: number[][] = []
   for (let f = 0; f < 5; f++) {
