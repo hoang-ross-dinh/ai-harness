@@ -44,7 +44,7 @@
 Group A: data and timeline.
 
 - [x] 7.1 Add the Demo requirements to the spec: command, synthetic and read-only, script, start and stop.
-- [x] 7.2 Add `hooks/demo.js`: the invented crew (3 second mates, 8 workers), the 60 s script as data, `demoView(base, now)` returning the shape `buildCrew` returns plus the mode, and `startDemo($, apply)` on the plugin clock.
+- [x] 7.2 Add `hooks/demo.js`: the invented crew (3 second mates, 8 workers), the 60 s script as data, `demoView(base, now)` returning the shape `buildCrew` returns plus the mode, and `startDemo($, apply, isUp)` on the plugin clock.
 - [x] 7.3 Add `tests/demo.test.ts`: synthetic names only, one hop per message, every message flies on a drawn path, the phases (open start, states, quiet collapse and reopen, cap and `+2 more`, log order, loop) and the `startDemo` lifecycle (handle at once, cancel, pane closed, failing apply).
 
 Group B: command and live run.
@@ -53,3 +53,4 @@ Group B: command and live run.
 - [x] 7.5 Start, stop and toggle rules: a repeat command stops the demo, closing the pane stops it, `/quarterdeck` while the demo runs closes the demo first, `/quarterdeck-demo` while the live pane runs closes the live pane first, mode commands answer while the demo runs. The demo never writes the store, and the script mode stays out of the module `mode` variable, so the live pane after the demo draws the stored mode.
 - [x] 7.6 Add command tests with `mock.clock`: nothing read or written, the phases reach the pane (cyan and green flights, bold path, collapse line, `+2 more`, log), the toggle rules.
 - [x] 7.7 Run the demo live in a private `tmux` server and record the result in design.md ("Demo result").
+- [x] 7.8 Fix the group B review: an Escape close clears flights, bold timers and demo state at once. Add tests for it, for the commands after an Escape-closed demo, and for a cancel during the pane check.

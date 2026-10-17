@@ -193,7 +193,8 @@ function playDemo($) {
       $.ui.invalidate('ui.render')
       startFrames($)
     },
-    () => paneIsUp($),
+    // An Escape close skips ui.close, so a closed pane clears the whole demo state here: flights, bold timers and the drawing.
+    async () => (await paneIsUp($)) || (stopPolling(), false),
   )
 }
 

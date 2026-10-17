@@ -197,6 +197,18 @@ test('cancel stops the applies, also for a tick already in flight', async () => 
   expect(r.seen).toEqual([0, 1]) // a tick after cancel applies nothing
 })
 
+test('a cancel while the pane check is pending applies nothing', async () => {
+  const r = rig()
+  let release!: (up: boolean) => void
+  const pending = new Promise<boolean>((res) => (release = res))
+  const h = startDemo(r.$, r.apply, () => pending)
+  await r.flush() // the first step waits for the pane check
+  h.cancel()
+  release(true)
+  await r.flush()
+  expect(r.seen).toEqual([])
+})
+
 test('a cancel before the clock answers starts no timer', async () => {
   const r = rig()
   const h = startDemo(r.$, r.apply)

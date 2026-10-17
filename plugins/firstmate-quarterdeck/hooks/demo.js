@@ -21,7 +21,7 @@ export const QUIET = { deck: 'gamma-mate', from: 30, to: 34, minutes: 12 }
 
 // Events by second, in time order. `from`/`to`/`text`: one message (a report also sets the sender's last text and `state`).
 // `id`/`state`/`text`: a station changes state. `mode`: the layout mode. The same flight path and direction on one
-// path need a gap of 0.7 s, so each refresh makes one flight per path.
+// path need a gap of 0.8 s, so each refresh makes one flight per path.
 const msg = (t, from, to, text, state) => ({ t, from, to, text, state })
 const set = (t, id, state, text) => ({ t, id, state, text })
 export const SCRIPT = [

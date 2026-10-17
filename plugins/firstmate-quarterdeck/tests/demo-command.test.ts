@@ -88,16 +88,42 @@ test('a repeat /quarterdeck-demo closes the pane and no timer remains', async ($
   expect(journal.panesCalls).toBe(panes) // no refresh, frame or bold timer asks any more
 })
 
-test('an Escape close stops the demo within one tick', async ($, on) => {
+test('an Escape close mid-flight clears the flights, the bold timers and the demo state within one tick', async ($, on) => {
   const { clock, journal, escape } = await started($, on)
-  await clock.advance(10 * SEC)
+  await clock.advance(10 * SEC + 200) // a flight is alive: the report at 10 s
   escape()
-  await clock.advance(1 * SEC)
+  await clock.advance(500) // the next demo refresh finds the pane gone
   const blits = journal.blits.length
   const panes = journal.panesCalls
-  await clock.advance(30 * SEC)
+  await clock.advance(30 * SEC) // not even the 3 s bold clearing
   expect(journal.blits.length).toBe(blits)
   expect(journal.panesCalls).toBe(panes)
+  expect(await find($, /alpha-mate/)).toBeUndefined() // the demo state is gone: the pane has nothing to draw
+})
+
+test('/quarterdeck after an Escape-closed demo opens the live pane with no demo text', async ($, on) => {
+  const { clock, calls, journal, escape } = await started($, on, { env: { FM_QUARTERDECK_HOME: ROOT } })
+  await clock.advance(10 * SEC)
+  escape()
+  await $.command.run(COMMAND)
+  expect(journal.opened).toBe(2)
+  await clock.advance(2 * SEC)
+  expect(calls.reads.length).toBeGreaterThan(0)
+  expect(await find($, /new steer/)).toBeDefined()
+  expect(await find($, /option A/)).toBeUndefined()
+})
+
+test('/quarterdeck-demo after an Escape-closed demo starts a fresh pass', async ($, on) => {
+  const { clock, journal, escape } = await started($, on)
+  await clock.advance(61 * SEC) // the log holds the end of the pass
+  expect(await find($, /all hands check/)).toBeDefined()
+  escape()
+  await $.command.run(DEMO)
+  expect(journal.opened).toBe(2)
+  expect(journal.closed).toBe(0)
+  await clock.advance(1 * SEC)
+  expect(await find($, /all hands check/)).toBeUndefined() // no row of the old pass
+  expect(await find($, /backoff option A/)).toBeDefined() // the new pass sent its first instruction
 })
 
 test('/quarterdeck while the demo runs closes the demo first and opens the live pane', async ($, on) => {
