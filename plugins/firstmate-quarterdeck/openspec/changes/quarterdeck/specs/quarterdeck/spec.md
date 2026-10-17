@@ -25,8 +25,8 @@ WHEN the captain runs `/quarterdeck`, the mod SHALL open the live quarterdeck pa
 - **WHEN** the captain runs `/quarterdeck` twice
 - **THEN** the pane opens after the first run and closes after the second
 
-### Requirement: Quarterdeck layout in 50 columns
-The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it. Each second mate SHALL have its own vertical lane from firstmate, and the lanes SHALL run side by side with no shared spine. Each lane SHALL turn right with a rounded corner at its second mate's line and SHALL reach a junction `┬` (left, right and down), and the line SHALL go on right with `─` into the station. The `┬` joins the lane to the worker lines below it. WHEN the deck draws no worker line, the junction SHALL be a plain `─`. Each deck SHALL hold its second mate's station and one station for each worker of that second mate. A worker line SHALL start with `├─` (the last one `└─`) under the `┬` and its text SHALL start one column right of the mate text. The quarterdeck SHALL fit 50 columns, and no line SHALL be wider than the gutter plus its text.
+### Requirement: Quarterdeck layout in 50 columns and wider
+The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it. Each second mate SHALL have its own vertical lane from firstmate, and the lanes SHALL run side by side with no shared spine. Each lane SHALL turn right with a rounded corner at its second mate's line and SHALL reach a junction `┬` (left, right and down), and the line SHALL go on right with `─` into the station. The `┬` joins the lane to the worker lines below it. WHEN the deck draws no worker line, the junction SHALL be a plain `─`. Each deck SHALL hold its second mate's station and one station for each worker of that second mate. A worker line SHALL start with `├─` (the last one `└─`) under the `┬` and its text SHALL start one column right of the mate text. The quarterdeck SHALL ask for 50 columns at open and SHALL draw to the body width the host reports, from a minimum of 24 columns with no upper limit. No line SHALL be wider than the body width, and no text beside the lanes SHALL be wider than the body width less the gutter. The extra width of a wide pane SHALL go to text only: the last report of a crew line and the text of a log row grow to fill the line, a name stays cut at 16 characters, and the lane gutter does not change.
 
 #### Scenario: Current crew
 - **WHEN** the crew is firstmate, 3 second mates and 5 workers
@@ -44,12 +44,16 @@ The pane SHALL draw the firstmate station at the top and one deck per registered
 - **WHEN** the host reports a pane body narrower than 50 columns
 - **THEN** the pane SHALL draw every line to that width, cut by display width, and SHALL NOT let the host wrap or cut a line
 
+#### Scenario: Host gives a wider body
+- **WHEN** the host reports a pane body of 140 columns
+- **THEN** the pane SHALL draw the messages rule and the log text to 140 columns, the last report of a crew line SHALL grow to the end of the line, and the lanes and the flights SHALL be the same as at 50 columns
+
 #### Scenario: Unknown worker parent
 - **IF** a worker record names no known home
 - **THEN** the mod SHALL leave that worker out and SHALL NOT fail the drawing
 
 ### Requirement: Station line content
-Each station SHALL be one line with, in order: the state mark, the short name, the age since the last report, and the first 20 characters of the last report.
+Each station SHALL be one line with, in order: the state mark, the short name, the age since the last report, and as much of the last report as the line holds (the extra width of a wide pane goes to this text).
 
 #### Scenario: Station line
 - **WHEN** gamma-mate is working, last reported 1 minute ago with "draft is up"
@@ -307,7 +311,7 @@ The mod SHALL draw the workers of a deck in one order that does not change betwe
 - **THEN** the worker lines are in the same order as before
 
 ### Requirement: Refresh setting
-The Motion section SHALL have a Refresh row, after the Blink row, with the choices `1s`, `2s`, `5s` and `10s`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `refresh`, and the default SHALL be `2s`. WHILE the stored value names no choice, the mod SHALL use `2s`. The choice SHALL set the interval at which the live pane reads the firstmate records. WHEN the captain presses Enter on a choice, the mod SHALL store it and close the pane, and the live pane, if open, SHALL take the new interval at its next refresh, with no reopen. The choice SHALL NOT change the 83 ms flight frames, the 250 ms blink steps or the interval of the demo. One dim line under the row SHALL read `longest wait before a change shows: <n>s` for the highlighted choice, and every line of the row SHALL fit the pane (50 columns).
+The Motion section SHALL have a Refresh row, after the Blink row, with the choices `1s`, `2s`, `5s` and `10s`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `refresh`, and the default SHALL be `2s`. WHILE the stored value names no choice, the mod SHALL use `2s`. The choice SHALL set the interval at which the live pane reads the firstmate records. WHEN the captain presses Enter on a choice, the mod SHALL store it and close the pane, and the live pane, if open, SHALL take the new interval at its next refresh, with no reopen. The choice SHALL NOT change the 83 ms flight frames, the 250 ms blink steps or the interval of the demo. One dim line under the row SHALL read `longest wait before a change shows: <n>s` for the highlighted choice, and every line of the row SHALL fit the pane.
 
 #### Scenario: Slower refresh
 - **WHEN** the captain presses Enter on `10s` while the live pane is open and has read the records every 2 s
@@ -362,7 +366,7 @@ The Motion section SHALL have a Blink row with the choices `off`, `1s`, `2s`, `3
 - **THEN** the sample name is in reverse video for 250 ms, normal for 250 ms, in reverse video for 250 ms, and normal from 500 ms on
 
 ### Requirement: Legend of the symbols in the settings pane
-The settings pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane (50 columns). The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
+The settings pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane. The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
 
 #### Scenario: Legend follows the highlight
 - **WHEN** the highlight moves from `default` to `monochrome`

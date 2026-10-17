@@ -7,9 +7,9 @@ import { LaneGraph, gutterCols } from './lanes.js'
 // worker line one less (its tree branch is one column further in). The firstmate line has the whole width.
 
 export const COLUMNS = 50
-// The host decides the pane's width: in Claude Code 2.1.301 a terminal of 120 to 160 columns gave a body of 45
-// whatever `columns` was asked (checked live). The mod asks for 50, draws to the body width the host reports
-// (`bodyColumns`, at most 50) and never draws a line wider than that.
+// The host decides the pane's width. The mod asks for 50 at open, draws to the body width the host reports
+// (`bodyColumns`, never less than MIN_COLS and with no upper limit) and never draws a line wider than that. The extra
+// width goes to text only: the last report of a crew line and the text of a log row grow, names stay cut at 16.
 export const MIN_COLS = 24
 // The one line of a directory that is not a firstmate home: the live pane is off there.
 export const noHome = (dir) => `quarterdeck is off: ${dir || 'the working directory'} is not a firstmate home`
@@ -113,11 +113,11 @@ export function fitSegments(segments, n) {
   return out
 }
 
-// One station line: mark, short name, age since the last report, start of the last report (first 20 characters).
+// One station line: mark, short name, age since the last report, start of the last report (as much as the line holds).
 export function stationParts(a, isFirstmate = false, cols = COLUMNS, theme = DEFAULT_THEME) {
   const key = STATE[a.state] ? a.state : 'idle'
   const s = STATE[key]
-  const last = units(clean(a.last)).slice(0, 20).join('')
+  const last = units(clean(a.last)).slice(0, cols).join('') // the cut to the line is fitSegments below
   const tail = [a.age, last].filter(Boolean).join('  ')
   const mark = (isFirstmate ? FIRSTMATE_MARK : s.mark) + ' '
   const [m, name = '', t = ''] = fitSegments([mark, clean(a.name), tail ? '  ' + tail : ''], cols)

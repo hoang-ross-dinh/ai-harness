@@ -3,7 +3,7 @@
 // painted in the highlighted preset, so it shows every mark, the lanes and both flight colours.
 import { quarterdeck } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
-import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fitSegments, plan } from './layout.js'
+import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
 import { BLINK_NAMES, DEFAULT_BLINK } from './blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES, longestWait } from './refresh.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
@@ -84,20 +84,36 @@ export class Legend {
 // A section header: a dim rule with the title in it, as wide as the pane.
 const rule = (title, cols) => '── ' + title + ' ' + '─'.repeat(Math.max(0, cols - title.length - 4))
 
-// One row of choices: a label, then one Button per choice, the saved one marked. Enter on a choice calls `press(name)`.
-function choiceRow(ui, { label, prefix, names, saved, press }) {
+// The rows of choices: a label, then one Button per choice, the saved one marked. Enter on a choice calls `press(name)`.
+// A row that is wider than the pane goes on in a second row under the first choice, so no row is wider than `cols`.
+const LABEL = 9
+function choiceRows(ui, { label, prefix, names, saved, press, cols }) {
   const { Box, Text, Button } = ui
-  return Box({
-    key: prefix + 'row',
-    flexDirection: 'row',
-    children: [
-      Text({ dimColor: true, children: [label.padEnd(9)] }),
-      ...names.flatMap((name, i) => [
-        ...(i ? [Text({ key: prefix + 'gap-' + i, children: ['  '] })] : []),
-        Button({ key: prefix + name, label: name + (name === saved ? ' (saved)' : ''), plain: true, onPress: () => press(name) }),
-      ]),
-    ],
-  })
+  const text = (name) => name + (name === saved ? ' (saved)' : '')
+  const lines = [[]]
+  let used = LABEL
+  for (const name of names) {
+    const w = width(text(name)) + (lines.at(-1).length ? 2 : 0)
+    if (lines.at(-1).length && used + w > cols) {
+      lines.push([])
+      used = LABEL
+    }
+    used += width(text(name)) + (lines.at(-1).length ? 2 : 0)
+    lines.at(-1).push(name)
+  }
+  return lines.map((line, n) =>
+    Box({
+      key: prefix + (n ? 'row-' + n : 'row'),
+      flexDirection: 'row',
+      children: [
+        Text({ dimColor: true, children: [(n ? '' : label).padEnd(LABEL)] }),
+        ...line.flatMap((name, i) => [
+          ...(i ? [Text({ key: prefix + 'gap-' + name, children: ['  '] })] : []),
+          Button({ key: prefix + name, label: text(name), plain: true, onPress: () => press(name) }),
+        ]),
+      ],
+    }),
+  )
 }
 
 // The settings pane, in sections: Colours (the presets) and Motion (the blink time and the refresh interval), then the sample and the legend.
@@ -111,23 +127,23 @@ export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedB
   return Box({
     flexDirection: 'column',
     children: [
-      Text({ bold: true, wrap: WRAP, children: ['⎈ QUARTERDECK SETTINGS'] }),
-      Text({ dimColor: true, wrap: WRAP, children: ['arrows pick · Enter saves · Esc closes'] }),
+      Text({ bold: true, wrap: WRAP, children: [fit('⎈ QUARTERDECK SETTINGS', cols)] }),
+      Text({ dimColor: true, wrap: WRAP, children: [fit('arrows pick · Enter saves · Esc closes', cols)] }),
       head('Colours'),
       ...PRESET_NAMES.map((name) =>
         Button({
           key: PRESET_KEY + name,
-          label: PRESETS[name].label + (name === saved ? '  (saved)' : ''),
+          label: fit(PRESETS[name].label + (name === saved ? '  (saved)' : ''), cols),
           plain: true,
           ...(name === saved ? { autoFocus: true } : {}),
           onPress: () => press(name),
         }),
       ),
       head('Motion'),
-      choiceRow(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink }),
-      choiceRow(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh }),
-      Text({ dimColor: true, wrap: WRAP, children: ['longest wait before a change shows: ' + longestWait(pickedRefresh) + 's'] }),
-      Text({ dimColor: true, wrap: WRAP, children: [sampleTitle + '─'.repeat(Math.max(0, cols - sampleTitle.length))] }),
+      ...choiceRows(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink, cols }),
+      ...choiceRows(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh, cols }),
+      Text({ dimColor: true, wrap: WRAP, children: [fit('longest wait before a change shows: ' + longestWait(pickedRefresh) + 's', cols)] }),
+      Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle + '─'.repeat(Math.max(0, cols - sampleTitle.length)), cols)] }),
       quarterdeck(ui, sampleView(themeOf(picked), cols, reversed)),
       ...new Legend(themeOf(picked)).draw(ui, cols),
     ],

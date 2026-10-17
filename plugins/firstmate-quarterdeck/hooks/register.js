@@ -13,6 +13,9 @@ import { Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
+// The width the pane draws to: the body width the host reports, at least MIN_COLS and with no upper limit. COLUMNS (50) is
+// only the width asked at open.
+const bodyCols = (e) => Math.max(MIN_COLS, Math.floor(e.props?.bodyColumns ?? COLUMNS))
 
 const BUSY_MS = 10000 // a poll running longer than this is treated as hung
 const DEMO_MS = 100 // the demo refresh: fixed, the Refresh setting is for the live pane
@@ -462,17 +465,17 @@ export function register(on) {
 
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
-      const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
+      const cols = bodyCols(e)
       return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, refresh, pickedRefresh, reversed: (id) => sample.reversed(id), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
     const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
-    if (!demo && !root) return line(fit(noHome(dir), Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))))
+    if (!demo && !root) return line(fit(noHome(dir), bodyCols(e)))
     if (!shown) return line(READING, true)
     if (!shown.crew) return line(shown.error)
-    // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.
-    const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
+    // Draw to the body width the host reports, so no line depends on the host's cut.
+    const cols = bodyCols(e)
     return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => live.reversed(id) })
   })
 }

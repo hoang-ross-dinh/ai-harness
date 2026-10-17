@@ -34,9 +34,10 @@ test('marks and the default colours follow the spec', () => {
   expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#87afff', '#00d75f'])
 })
 
-test('a station line has the mark, short name, age and the first 20 characters of the last report', () => {
+test('a station line has the mark, short name, age and as much of the last report as the line holds', () => {
   const st = stationParts({ state: 'working', name: 'gamma-mate', age: '1m', last: 'draft is up and a very long tail' })
-  expect(st).toEqual({ mark: '● ', color: 'green', name: 'gamma-mate', tail: '  1m  draft is up and a ve' })
+  expect(st).toEqual({ mark: '● ', color: 'green', name: 'gamma-mate', tail: '  1m  draft is up and a very long tail' })
+  expect(stationParts({ state: 'working', name: 'gamma-mate', age: '1m', last: 'x'.repeat(80) }).tail).toBe('  1m  ' + 'x'.repeat(31) + '…') // cut at 50
   expect(stationString({ state: 'idle', name: 'x', age: '', last: '' })).toBe('○ x')
   expect(stationParts({ state: 'working', name: 'firstmate', age: '', last: '' }, true).mark).toBe('⎈ ')
   expect(stationString({ state: 'working', name: 'gamma-mate', age: '1m', last: 'draft is up' })).toBe('● gamma-mate  1m  draft is up')
@@ -363,9 +364,9 @@ test('the pane draws to the body width its props report', async ($, on) => {
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  for (const bodyColumns of [45, 50, 80]) {
+  for (const bodyColumns of [24, 45, 50, 80, 140]) {
     const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
     const rule = lines(tree).find((l) => l.startsWith('── messages'))!
-    expect(rule.length).toBe(Math.min(50, bodyColumns)) // never wider than 50, never wider than the body
+    expect(rule.length).toBe(bodyColumns) // the body width the host reports: no upper limit
   }
 })

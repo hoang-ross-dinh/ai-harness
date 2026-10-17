@@ -237,3 +237,4 @@ Group 19 (round 4): feedback of the fourth captain round, one commit per item.
 
 - [x] 25.1 Flight end: a flight with a second mate as sender or receiver ends or starts on the `─` right of the `┬`, in both directions and for workers and firstmate. A relay shares that cell and starts on the arrival frame. Failing-before test on the path end cell, spec scenarios, and the tests of the paths, relays and timings updated.
 - [x] 25.2 Role tags: messages carry `fromRole` and `toRole` (`fm`, `sm`, `w`) from the feed, and the log row writes `[fm] firstmate ▼ [sm] alpha-mate  text`. Crew lines get no tag. Tests for the feed roles and the log row, spec updated.
+- [x] 25.3 Dynamic width: drop the cap at 50 (`bodyCols`), let the last report and the log text fill the line, fit every settings line and wrap the choice rows. Tests at 24, 50, 77 and 140 for the crew lines, the log, the gutter with 1, 3 and 5 mates, the flights and the settings pane. Spec and design updated.
