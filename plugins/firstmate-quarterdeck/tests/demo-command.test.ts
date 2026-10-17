@@ -193,9 +193,9 @@ test('the demo blinks the receiver name as each demo message arrives: reverse, n
     const runs = times.reduce<number[][]>((r, t) => (r.length && t - r.at(-1)!.at(-1)! <= 50 ? (r.at(-1)!.push(t), r) : [...r, [t]]), [])
     for (const run of runs) expect(run.length).toBeLessThanOrEqual(5 + 1) // a reverse period is 250 ms (5 samples)
   }
-  await clock.advance(2500)
-  // after the last arrival of the first seconds nothing stays reversed at a quiet moment (second 12.5 of the script)
-  expect((await names()).length).toBeLessThanOrEqual(1)
+  await clock.advance(60 * SEC)
+  // after the last message of the script (58 s) and its blink nothing stays reversed
+  expect((await names()).length).toBe(0)
 })
 
 test('the demo refreshes every 100 ms whatever the Refresh setting says', async ($, on) => {

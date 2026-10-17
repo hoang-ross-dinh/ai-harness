@@ -231,3 +231,8 @@ Group 18 (round 3): fix of the final review.
 - [x] 24.3 F3: correct the notes and requirements that said every 2 s, the old home variable, the static sample, the 24 rows and the null read of a missing list.
 - [x] 24.4 F4: `PICKER_ROWS` is 36 and a test counts the rows the pane draws. F5: a new home gets a new reader cache. F6: remove the unused `BLINK_NAMES` import.
 
+
+
+Group 19 (round 4): feedback of the fourth captain round, one commit per item.
+
+- [x] 25.1 Flight end: a flight with a second mate as sender or receiver ends or starts on the `─` right of the `┬`, in both directions and for workers and firstmate. A relay shares that cell and starts on the arrival frame. Failing-before test on the path end cell, spec scenarios, and the tests of the paths, relays and timings updated.

@@ -124,8 +124,8 @@ async function started($: any, on: any, over: Record<string, unknown> = {}) {
   await w.clock.advance(0)
   return w
 }
-// A report written in the file reaches the mate's name `ARRIVE` ms after the poll sees it: 2 frames.
-const ARRIVE = FRAME_MS * 2
+// A report written in the file reaches the mate's name `ARRIVE` ms after the poll sees it: 3 frames (the dot ends right of the ┬).
+const ARRIVE = FRAME_MS * 3
 const report = (fs: Map<string, string>, id: string) => fs.set(statusOf(id), fs.get(statusOf(id)) + `working [at=${NOW / 1000}]: step\n`)
 
 for (const [ms, blinkOver] of [[2000, {}], [1000, { blink: '1s' }], [5000, { blink: '5s' }]] as const) {

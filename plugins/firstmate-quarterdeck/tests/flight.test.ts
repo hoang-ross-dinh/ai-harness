@@ -68,7 +68,7 @@ test('cap mode keeps the drawn order when a state changes: the urgency only pick
 
 const open = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1'), st('w2')]), deckOf('beta-mate', NOW - MIN, [st('w3')])), { now: NOW })
 
-test('a down flight to a second mate runs down its own lane, round the corner and along to the ┬', () => {
+test('a down flight to a second mate runs down its own lane, round the corner and along to the cell right of the ┬', () => {
   // two mates: gutter 6; alpha owns lane 1 and beta lane 0; alpha-mate is on row 1 and beta-mate on row 4
   const path = flightPath(open, { from: 'firstmate', to: 'beta-mate', dir: 'down' })!
   expect(path.key).toBe('lanes')
@@ -76,20 +76,20 @@ test('a down flight to a second mate runs down its own lane, round the corner an
   const mateRow = open.decks[1].mateRow
   expect(path.cells[0]).toEqual([0, 0])
   expect(path.cells.slice(0, mateRow + 1).every(([, c]: number[]) => c === 0)).toBe(true) // straight down lane 0
-  expect(path.cells.slice(mateRow + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3]]) // right along the dashes to the ┬
+  expect(path.cells.slice(mateRow + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3], [mateRow, 4]]) // right along the dashes, over the ┬ at 3, to the ─ at 4
   const alpha = flightPath(open, { from: 'firstmate', to: 'alpha-mate', dir: 'down' })!
-  expect(alpha.cells).toEqual([[0, 1], [1, 1], [1, 2], [1, 3]])
+  expect(alpha.cells).toEqual([[0, 1], [1, 1], [1, 2], [1, 3], [1, 4]])
   const up = flightPath(open, { from: 'beta-mate', to: 'firstmate', dir: 'up' })!
-  expect(up.cells).toEqual([...path.cells].reverse().slice(1)) // a dot leaves the mate on the cell after its ┬
+  expect(up.cells).toEqual([...path.cells].reverse()) // a dot leaves the mate on the ─ right of its ┬
 })
 
-test('a worker flight runs from the ┬ down to its worker line, one hop', () => {
+test('a worker flight runs between the cell right of the ┬ and its worker line, one hop', () => {
   const up = flightPath(open, { from: 'w2', to: 'alpha-mate', dir: 'up' })!
   expect(up.key).toBe('lanes')
-  expect(up.cells).toEqual([[3, 4], [3, 3], [2, 3], [1, 3]])
+  expect(up.cells).toEqual([[3, 4], [3, 3], [2, 3], [1, 3], [1, 4]])
   const down = flightPath(open, { from: 'beta-mate', to: 'w3', dir: 'down' })!
   expect(down.key).toBe('lanes')
-  expect(down.cells).toEqual([[5, 3], [5, 4]]) // the ┬ at (4, 3) belongs to the hop before: a relay never stands on it twice
+  expect(down.cells).toEqual([[4, 4], [4, 3], [5, 3], [5, 4]]) // from the ─ right of the ┬ at (4, 3), the cell the flight into the mate ended on
 })
 
 test('a hop that is not drawn has no path', () => {
@@ -159,12 +159,12 @@ test('the first poll flies nothing, and a new worker report flies up from its wo
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000) // the poll sees the line and starts one flight
   expect(journal.blits).toHaveLength(0)
-  await clock.advance(FRAME_MS * 2)
-  expect(journal.blits.map((b) => b.key)).toEqual(['lanes', 'lanes']) // 3 cells: arrives after 2 frames
+  await clock.advance(FRAME_MS * 3)
+  expect(journal.blits.map((b) => b.key)).toEqual(['lanes', 'lanes', 'lanes']) // 4 cells: arrives after 3 frames
   await clock.advance(FRAME_MS * 4) // the trail leaves
-  expect(journal.blits).toHaveLength(6)
+  expect(journal.blits).toHaveLength(7)
   await clock.advance(1000)
-  expect(journal.blits).toHaveLength(6) // no frame timer while no flight is active
+  expect(journal.blits).toHaveLength(7) // no frame timer while no flight is active
 })
 
 test('after arrival the lane returns to thin gray: no heavy glyph, no colour, and no timer is left', async ($, on) => {
@@ -172,7 +172,7 @@ test('after arrival the lane returns to thin gray: no heavy glyph, no colour, an
   const path = statusOf('alpha-sample')
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
-  await clock.advance(FRAME_MS * 2) // arrived
+  await clock.advance(FRAME_MS * 3) // arrived
   await clock.advance(FRAME_MS * 4) // the trail has left
   const last = journal.blits.at(-1)!
   const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell(last.cells, 4, Math.floor(i / 4), i % 4))
@@ -248,7 +248,7 @@ test('a worker report flies up from its worker line in green and arrives on the 
   expect(journal.blits[0].key).toBe('lanes')
   expect(grid(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN })
   await clock.advance(FRAME_MS)
-  expect(grid(journal.blits[1], 1, 2).ch).toBe('●') // path has 3 cells: it arrives at the mate after 2 frames
+  expect(grid(journal.blits[1], 1, 2).ch).toBe('●') // the dot is over the ┬; the path has 4 cells and ends right of it after 3 frames
 })
 
 test('closing the pane mid-flight stops every blit and timer', async ($, on) => {
@@ -293,9 +293,9 @@ test('a burst of 50 reports on one path makes one flight', async ($, on) => {
   for (let i = 0; i < 50; i++) append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step ${i}\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS * 8)
-  expect(journal.blits.length).toBe(6) // one flight: 6 frames until its trail has left
+  expect(journal.blits.length).toBe(7) // one flight: 7 frames until its trail has left
   await clock.advance(3000)
-  expect(journal.blits.length).toBe(6) // nothing repaints after the trail has left
+  expect(journal.blits.length).toBe(7) // nothing repaints after the trail has left
 })
 
 test('a layout change moves a flight to its hop on the new lanes, and drops it when the hop is not drawn', () => {

@@ -104,8 +104,9 @@ export class LaneGraph {
 
   // The cells a message walks, in flight order, or null when the hop is not drawn. A hop is one lane run: firstmate and
   // a second mate, or a second mate and a worker. A dot starts on the cell after its sender and ends on the cell of its
-  // receiver: a second mate is the junction, a worker is its stub, firstmate is the lane's first cell. A junction cell is
-  // so never on two hops of a relay, and a relay walks on without a pause.
+  // receiver. A second mate is its stub, the lane cell right of the junction (next to the mate mark), so the dot crosses
+  // the junction and stops beside the mate. A worker is its stub, firstmate is the lane's first cell. The junction is on
+  // both hops of a relay: the flight in ends on the mate's stub and the flight out starts on the same cell (scheduleRelays).
   // Returns { id, cells } where `id` names the hop whichever way it flies.
   route(msg) {
     const down = msg.dir === 'down'
@@ -113,7 +114,7 @@ export class LaneGraph {
       const mate = msg.from === 'firstmate' ? msg.to : msg.from
       const hop = this.hops.get(mate)
       if (!hop) return null
-      const cells = down ? [...hop.top.cells, hop.joint.cell] : [...hop.top.cells].reverse()
+      const cells = down ? [...hop.top.cells, hop.joint.cell, hop.joint.stub] : [hop.joint.stub, hop.joint.cell, ...[...hop.top.cells].reverse()]
       return { id: 'firstmate>' + mate, cells }
     }
     const mate = down ? msg.from : msg.to
@@ -122,7 +123,7 @@ export class LaneGraph {
     const k = hop ? hop.branches.findIndex((b) => b.id === worker) : -1
     if (k < 0) return null
     const run = hop.branches.slice(0, k + 1).map((b) => b.junction.cell)
-    const cells = down ? [...run, hop.branches[k].junction.stub] : [hop.branches[k].junction.stub, ...run.reverse(), hop.joint.cell]
+    const cells = down ? [hop.joint.stub, hop.joint.cell, ...run, hop.branches[k].junction.stub] : [hop.branches[k].junction.stub, ...run.reverse(), hop.joint.cell, hop.joint.stub]
     return { id: mate + '>' + worker, cells }
   }
 }

@@ -63,14 +63,13 @@ export class Flight {
 
   // Paints the dot and its fading trail over a grid of [codePoint, colour, base colour] cells: the trail fades to the
   // colour of the cell it is on.
-  paint(grid) {
-    for (let t = 0; t <= TRAIL; t++) {
-      const at = this.cells[this.pos - t]
-      const cell = at && grid[at[0]]?.[at[1]]
-      if (!cell) continue
-      cell[0] = DOT[t].codePointAt(0)
-      cell[1] = mix(this.color, cell[2], 1 - t / (TRAIL + 1))
-    }
+  paint(grid, t) {
+    if (t === undefined) return [...DOT.keys()].reverse().forEach((k) => this.paint(grid, k))
+    const at = this.cells[this.pos - t]
+    const cell = at && grid[at[0]]?.[at[1]]
+    if (!cell) return
+    cell[0] = DOT[t].codePointAt(0)
+    cell[1] = mix(this.color, cell[2], 1 - t / (TRAIL + 1))
   }
 }
 // The colours of a dot and its trail on a base colour, head first (what `paint` puts on the cells), as rgb numbers.
@@ -82,9 +81,12 @@ export const makeFlight = (path, msg, theme) => new Flight(path, msg, theme)
 
 // Where a new flight starts: 0, or the negative step that makes it begin on the frame after the flight into its sender
 // arrives (same direction, sent earlier or at the same time, not yet arrived). A relay then walks on with no pause.
-export function startPos(flights, msg) {
+// `first` is the first cell of the new flight: when the flight before ends on that same cell (the mate's stub), the new
+// flight starts on the frame the other arrives, so the dot stands on that cell for one frame and walks on.
+export function startPos(flights, msg, first) {
   const a = flights.find((f) => f.dir === msg.dir && f.msg.to === msg.from && f.msg.at <= msg.at && f.pos <= f.cells.length - 1)
-  return a ? a.pos - a.cells.length : 0
+  if (!a) return 0
+  return a.pos - a.cells.length + (first && String(a.cells.at(-1)) === String(first) ? 1 : 0)
 }
 // Sets the start of every flight that has not started: the new ones (`fresh`) and those still waiting (`pos` below 0).
 // Oldest first, and for equal times the hop nearer the sender first (a report starts at its worker, an instruction at
@@ -95,7 +97,7 @@ const rank = (f) => (f.dir === 'up' ? -depth(f) : depth(f))
 export function scheduleRelays(flights, fresh) {
   const pool = []
   for (const f of [...flights].sort((a, b) => a.msg.at - b.msg.at || rank(a) - rank(b))) {
-    if (fresh.has(f) || f.pos < 0) f.pos = startPos(pool, f.msg)
+    if (fresh.has(f) || f.pos < 0) f.pos = startPos(pool, f.msg, f.cells[0])
     pool.push(f)
   }
 }
@@ -104,7 +106,8 @@ export function scheduleRelays(flights, fresh) {
 // fading trail have colour. Returns packed cells data: an array of [codePoint, colour, background] triplets, row-major.
 export function paintTriplets(rows, key, flights, lane = LINE_COLOR, colours) {
   const grid = rows.map((r, i) => [...r].map((ch, j) => [ch.codePointAt(0), colours?.[i]?.[j] ?? lane, colours?.[i]?.[j] ?? lane]))
-  for (const f of flights) if (f.key === key) f.paint(grid)
+  // Far trail first and heads last: a head is never hidden by the trail of another flight (a relay shares a cell).
+  for (let t = TRAIL; t >= 0; t--) for (const f of flights) if (f.key === key) f.paint(grid, t)
   return grid.flat().flatMap(([cp, fg]) => [cp, fg, 0x01000000])
 }
 

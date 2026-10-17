@@ -94,18 +94,18 @@ test('monochrome draws no identity colour', () => {
 test('a dot keeps its colour on an identity junction, its trail fades into the identity colour, and the cell is back after it', () => {
   const p = plan(crewOf(2) as never, { now: 0 })
   const m = { from: 'firstmate', to: 'm0-mate', dir: 'down' }
-  const route = p.graph.route(m).cells // the last cell is the junction
+  const route = p.graph.route(m).cells // the last cell is the stub right of the junction
   const colours = p.graph.colours(PRESETS.default)
-  const [jr, jc] = route.at(-1)
+  const [jr, jc] = route.at(-2) // the junction
   expect(colours[jr][jc]).toBe(0xd75fd7)
   const fg = (w: number[], r: number, c: number) => w[(r * p.gutter + c) * 3 + 1]
-  const onJunction = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length - 1 })
+  const onJunction = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length - 2 })
   expect(fg(paintTriplets(p.lanes, 'lanes', [onJunction], 0x808080, colours), jr, jc)).toBe(0x87afff) // the head is blue
-  const pastIt = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length }) // the head is one cell on: the junction is trail 1
+  const pastIt = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length - 1 }) // the head is one cell on: the junction is trail 1
   const w = paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours)
   expect(fg(w, jr, jc)).toBe(mixColours(0x87afff, 0xd75fd7, 3 / 4)) // a mix of the blue and the magenta, not the lane gray
   expect(fg(w, jr, jc)).not.toBe(0x808080)
-  const [br, bc] = route.at(-2) // the lane cell before it fades into the lane gray
+  const [br, bc] = route.at(-3) // the lane cell before it fades into the lane gray
   expect(fg(paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours), br, bc)).toBe(mixColours(0x87afff, 0x808080, 2 / 4))
   const after = paintTriplets(p.lanes, 'lanes', [], 0x808080, colours)
   expect(fg(after, jr, jc)).toBe(0xd75fd7) // after the flight the cell is the identity colour again
