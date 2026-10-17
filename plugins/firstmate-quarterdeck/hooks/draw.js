@@ -1,17 +1,18 @@
 // quarterdeck drawing: pure functions from a view to an element tree. They take the element
 // table `ui` ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
-import { BRANCH_COLS, COLUMNS, DIR, NO_MESSAGES, SPINE_COLS, STATION_COLS, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
+import { COLUMNS, DIR, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
 const WRAP = 'truncate-end'
 
-function stationText(ui, a, key, isFirstmate, cols = STATION_COLS) {
+// `indent` is the blank column in front of a worker line; it comes out of the budget.
+function stationText(ui, a, key, isFirstmate, cols = COLUMNS, indent = '') {
   const { Text } = ui
-  const p = stationParts(a, isFirstmate, cols)
+  const p = stationParts(a, isFirstmate, cols - indent.length)
   return Text({
     key,
     wrap: WRAP,
-    children: [Text({ color: p.color, children: [p.mark] }), Text({ bold: true, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
+    children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
   })
 }
 
@@ -20,24 +21,15 @@ function cellsOf(view, key, rows) {
   return view.paint ? view.paint(key, rows) : packCells(rows)
 }
 
-function deckBox(ui, view, d, i, cols) {
-  const { Box, Raster, Text } = ui
-  if (d.collapsed) return Text({ key: 'deck-' + i, wrap: WRAP, dimColor: true, children: [d.text] })
-  return Box({
-    key: 'deck-' + i,
-    flexDirection: 'row',
-    borderStyle: 'round',
-    borderColor: 'gray',
-    children: [
-      Raster({ key: 'branch-' + i, columns: BRANCH_COLS, rows: d.branch.length, cells: cellsOf(view, 'branch-' + i, d.branch) }),
-      Box({
-        flexDirection: 'column',
-        flexGrow: 1,
-        children: d.lines.map((l, j) =>
-          l.kind === 'more' ? ui.Text({ key: `st-${i}-${j}`, wrap: WRAP, dimColor: true, children: [fit(l.text, cols - 7)] }) : stationText(ui, l.a, `st-${i}-${j}`, false, cols - 7),
-        ),
-      }),
-    ],
+// The text lines of one deck, one per lane row: the mate line, its workers, an optional `+N more`.
+function deckLines(ui, d, i, cols, gutter) {
+  const { Text } = ui
+  if (d.collapsed) return [Text({ key: 'deck-' + i, wrap: WRAP, dimColor: true, children: [d.text] })]
+  return d.lines.map((l, j) => {
+    const key = `st-${i}-${j}`
+    if (l.kind === 'mate') return stationText(ui, l.a, key, false, cols - gutter)
+    if (l.kind === 'worker') return stationText(ui, l.a, key, false, cols - gutter, ' ')
+    return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
   })
 }
 
@@ -67,17 +59,22 @@ export function quarterdeck(ui, view) {
     flexDirection: 'column',
     children: [
       Text({ bold: true, wrap: WRAP, children: [head[0], Text({ dimColor: true, children: [head[1] ?? ''] })] }),
-      Box({
-        flexDirection: 'row',
-        children: [
-          Raster({ key: 'spine', columns: SPINE_COLS, rows: p.spine.length, cells: cellsOf(view, 'spine', p.spine) }),
-          Box({
-            flexDirection: 'column',
-            flexGrow: 1,
-            children: [stationText(ui, view.crew.firstmate, 'fm', true, cols - SPINE_COLS), ...p.decks.map((d, i) => deckBox(ui, view, d, i, cols))],
-          }),
-        ],
-      }),
+      stationText(ui, view.crew.firstmate, 'fm', true, cols),
+      ...(p.lanes.length
+        ? [
+            Box({
+              flexDirection: 'row',
+              children: [
+                Raster({ key: 'lanes', columns: p.gutter, rows: p.lanes.length, cells: cellsOf(view, 'lanes', p.lanes) }),
+                Box({
+                  flexDirection: 'column',
+                  flexGrow: 1,
+                  children: [Text({ key: 'fan', wrap: WRAP, children: [' '] }), ...p.decks.flatMap((d, i) => deckLines(ui, d, i, cols, p.gutter))],
+                }),
+              ],
+            }),
+          ]
+        : []),
       Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),
       ...(view.log.length ? view.log.slice(0, 5).map((m, i) => logText(ui, m, i, cols)) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
     ],

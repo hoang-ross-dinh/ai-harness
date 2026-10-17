@@ -79,7 +79,7 @@ test('every message of a pass flies once on a drawn path, in the refresh after i
     const keys = t.flights.map((m) => {
       const path = flightPath(p, m)
       expect(path).not.toBeNull()
-      return path!.key + '|' + m.dir
+      return path!.id + '|' + m.dir
     })
     expect(new Set(keys).size).toBe(keys.length) // poll keeps one flight per path and direction
   }
@@ -144,8 +144,8 @@ test('a station age grows while the deck ages, and every line fits 50 columns', 
 
 test('all 3 decks are open from second 0, so the opening flights keep their rows', () => {
   for (const s of [0, 0.4, 0.9, 2.4]) expect(decksOf(s).p.decks.map((d: any) => d.collapsed)).toEqual([false, false, false])
-  const rows = (s: number) => decksOf(s).p.spine.length
-  expect(new Set([0, 0.5, 1.5, 2.5, 3.5].map(rows)).size).toBe(1) // the spine does not change while the instructions fly
+  const rows = (s: number) => decksOf(s).p.lanes.length
+  expect(new Set([0, 0.5, 1.5, 2.5, 3.5].map(rows)).size).toBe(1) // the lanes do not change while the instructions fly
 })
 
 test('a message into the quiet deck opens it, and the deck stays open over the loop', () => {

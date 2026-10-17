@@ -37,9 +37,7 @@ function paint(key, rows) {
 
 function rowsOf(key) {
   if (!lastPlan) return null
-  if (key === 'spine') return lastPlan.spine
-  const d = lastPlan.decks[Number(key.slice(7))]
-  return d && !d.collapsed ? d.branch : null
+  return key === 'lanes' ? lastPlan.lanes : null
 }
 
 // Repaint the named Rasters in place. A denied blit (not mounted yet, resized) is skipped: the next frame or drawing repaints.
@@ -84,7 +82,7 @@ function keepBold($, f) {
     old.timer.cancel()
     bolds = bolds.filter((b) => b !== old)
   }
-  const bold = { sig, key: f.key, mate: f.mate, rows: f.rows, cells: f.cells, color: f.color }
+  const bold = { sig, key: f.key, msg: f.msg, rows: f.rows, cells: f.cells, color: f.color }
   bold.timer = $.clock.after(BOLD_MS, () => {
     bolds = bolds.filter((b) => b !== bold)
     void paintKeys($, [bold.key])
@@ -118,12 +116,12 @@ function ingest(next, now, viewMode) {
   // The layout may have changed: drop flights and bold paths whose Raster is not the same any more.
   flights = flights.filter((f) => isMapped(f, lastPlan))
   bolds = bolds.filter((b) => (isMapped(b, lastPlan) ? true : (b.timer.cancel(), false)))
-  // One flight per path and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
+  // One flight per hop and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
   const seen = new Set()
   const fresh = []
   for (const m of d.flights) {
     const path = flightPath(lastPlan, m)
-    const id = path && path.key + '|' + m.dir
+    const id = path && path.id + '|' + m.dir
     if (path && !seen.has(id)) {
       seen.add(id)
       fresh.push(makeFlight(path, m))

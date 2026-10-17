@@ -1,11 +1,10 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
 import { ageText, shortName } from './feed.js'
 
-// Width budget at 50 columns: spine 3 + deck border 2 + branch 2 leaves 43 for a station line.
+// Width budget at 50 columns: the lane gutter takes n + 3 columns for n second mates, a mate line gets the rest and a
+// worker line one less (its tree branch is one column further in). The firstmate line has the whole width.
 
 export const COLUMNS = 50
-export const STATION_COLS = 43 // 50 - spine 3 - border 2 - branch 2
-export const FIRSTMATE_COLS = 47 // 50 - spine 3
 // The host decides the pane's width: in Claude Code 2.1.301 a terminal of 120 to 160 columns gave a body of 45
 // whatever `columns` was asked (checked live). The mod asks for 50, draws to the body width the host reports
 // (`bodyColumns`, at most 50) and never draws a line wider than that.
@@ -15,8 +14,6 @@ export const BAD_HOME = 'FM_QUARTERDECK_HOME must be an absolute path'
 export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'
-export const SPINE_COLS = 3
-export const BRANCH_COLS = 2
 
 // Every mark is one terminal column wide (checked in the tests).
 export const STATE = {
@@ -115,7 +112,7 @@ export function fitSegments(segments, n) {
 }
 
 // One station line: mark, short name, age since the last report, start of the last report (first 20 characters).
-export function stationParts(a, isFirstmate = false, cols = STATION_COLS) {
+export function stationParts(a, isFirstmate = false, cols = COLUMNS) {
   const s = STATE[a.state] ?? STATE.idle
   const last = units(clean(a.last)).slice(0, 20).join('')
   const tail = [a.age, last].filter(Boolean).join('  ')
@@ -123,17 +120,9 @@ export function stationParts(a, isFirstmate = false, cols = STATION_COLS) {
   const [m, name = '', t = ''] = fitSegments([mark, clean(a.name), tail ? '  ' + tail : ''], cols)
   return { mark: m, color: s.color, name, tail: t }
 }
-export const stationString = (a, isFirstmate = false, cols = STATION_COLS) => {
+export const stationString = (a, isFirstmate = false, cols = COLUMNS) => {
   const p = stationParts(a, isFirstmate, cols)
   return p.mark + p.name + p.tail
-}
-
-// Tree branch strings for the lines of one deck: the mate line, then one line per worker, then an optional extra line.
-export function branchRows(workerCount, extra = 0) {
-  const rows = [workerCount + extra ? '│ ' : '  ']
-  const n = workerCount + extra
-  for (let i = 0; i < n; i++) rows.push(i === n - 1 ? '└─' : '├─')
-  return rows
 }
 
 export const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
@@ -148,19 +137,47 @@ export function isQuiet(deck, now) {
   return deck.lastAt == null || now - deck.lastAt >= QUIET_MS
 }
 
-export function collapsedString(deck, now, cols = FIRSTMATE_COLS) {
+export function collapsedString(deck, now, cols = COLUMNS) {
   const n = deck.workers.length
   const quiet = deck.lastAt == null ? 'quiet' : 'quiet ' + ageText(now - deck.lastAt)
   return fit(`${clean(deck.mate.name)} ▸ ${n} worker${n === 1 ? '' : 's'} · ${quiet}`, cols)
 }
 
-// The plan: spine rows (3 columns each) and, per deck, its lines and branch rows.
+// The lane gutter for n second mates is n + 3 columns wide and one Raster row per drawn line. Row 0 is the fan-out
+// from the firstmate: n lanes side by side. Mate i (top down) owns lane c = n - 1 - i, so the lanes of the mates
+// below it keep running on its left. Its mate line turns right at lane c with `╰`, runs `─` to column n + 1 and ends
+// in `╮`, which connects the lane to the workers below. A worker line is `├─` or `└─` under the `╮`.
+//   │││
+//   ││╰─╮ ● alpha-mate
+//   ││  ├─ ● alpha-worker-1
+//   ││  └─ ○ alpha-worker-2
+//   │╰──╮ ● beta-mate
+//   ╰───╮ ○ gamma-mate
+export const gutterCols = (n) => (n ? n + 3 : 0)
+// ponytail: each second mate costs one column of the 50, so about 12 mates is the ceiling; a longer crew needs a cap.
+
+export function laneRows(n, decks) {
+  if (!n) return []
+  const rows = ['│'.repeat(n) + '   ']
+  decks.forEach((d, i) => {
+    const c = n - 1 - i
+    d.mateRow = rows.length
+    rows.push('│'.repeat(c) + '╰' + '─'.repeat(n - c) + '╮ ')
+    if (d.collapsed) return
+    const tail = d.lines.length - 1 // worker lines and the optional `+N more` line
+    for (let k = 0; k < tail; k++) rows.push('│'.repeat(c) + ' '.repeat(n - c + 1) + (k === tail - 1 ? '└' : '├') + '─')
+  })
+  return rows
+}
+
+// The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
-// 2 workers (waiting, stopped and working first) and a `+N more` line. Row 0 is the firstmate station.
-// An open deck box is its lines plus 2 border rows; `mateRow` is the spine row of its mate line.
+// 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
 export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) {
+  const n = crew.decks.length
+  const gutter = gutterCols(n)
   const decks = crew.decks.map((deck) => {
-    if (mode === 'collapse' && isQuiet(deck, now)) return { deck, collapsed: true, lines: [], branch: [], text: collapsedString(deck, now, cols - SPINE_COLS) }
+    if (mode === 'collapse' && isQuiet(deck, now)) return { deck, collapsed: true, lines: [], text: collapsedString(deck, now, cols - gutter) }
     let workers = deck.workers
     let more = 0
     if (mode === 'cap' && workers.length > CAP_WORKERS) {
@@ -169,23 +186,9 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
     }
     const lines = [{ kind: 'mate', a: deck.mate }, ...workers.map((a) => ({ kind: 'worker', a }))]
     if (more) lines.push({ kind: 'more', text: `+${more} more` })
-    return { deck, collapsed: false, lines, workers, branch: branchRows(workers.length, more ? 1 : 0) }
+    return { deck, collapsed: false, lines, workers }
   })
-  const spine = ['┌──']
-  decks.forEach((d, i) => {
-    d.row = spine.length // first row of the deck (its top border, or its only line when collapsed)
-    const last = i === decks.length - 1
-    if (d.collapsed) {
-      d.mateRow = d.row
-      spine.push(last ? '└──' : '├──')
-      return
-    }
-    d.mateRow = d.row + 1
-    spine.push('│  ') // top border row
-    spine.push(last ? '└──' : '├──') // the mate line row
-    for (let r = 1; r < d.lines.length + 1; r++) spine.push(last ? '   ' : '│  ') // the other lines and the bottom border
-  })
-  return { spine, decks }
+  return { lanes: laneRows(n, decks), gutter, decks }
 }
 
 // Row-major cells of a Raster from strings, one colour, default background.

@@ -44,20 +44,19 @@ test('a full pass reads nothing, runs nothing, writes nothing and draws the demo
   expect(await find($, /all hands check/)).toBeDefined() // the log holds the newest demo message
 })
 
-test('the instruction flies down the spine in cyan, and the reports fly up a branch in green and stay bold', async ($, on) => {
+test('the instruction flies down a lane in cyan, and the reports fly up from a worker line in green and stay bold', async ($, on) => {
   const { clock, journal } = await started($, on)
   await clock.advance(1 * SEC) // the first instruction is sent at 0.5 s
   await clock.advance(FRAME_MS * 3)
-  const spine = journal.blits.filter((b) => b.key === 'spine')
-  expect(spine.length).toBeGreaterThan(0)
-  const colours = new Set(spine.flatMap((b) => Array.from({ length: b.rows! }, (_, r) => cell(b as any, r, 0).fg)))
-  expect(colours.has(CYAN)).toBe(true)
+  const lanes = journal.blits.filter((b) => b.key === 'lanes')
+  expect(lanes.length).toBeGreaterThan(0)
+  const fgs = (b: any) => Array.from({ length: b.rows! * b.columns! }, (_, i) => cell(b, Math.floor(i / b.columns!), i % b.columns!).fg)
+  const chs = (b: any) => Array.from({ length: b.rows! * b.columns! }, (_, i) => cell(b, Math.floor(i / b.columns!), i % b.columns!).ch).join('')
+  expect(lanes.some((b) => fgs(b).includes(CYAN))).toBe(true)
   await clock.advance(8 * SEC) // reports from 8 s
-  const branch = journal.blits.filter((b) => b.key === 'branch-0')
-  const green = branch.some((b) => Array.from({ length: b.rows! }, (_, r) => cell(b as any, r, 0).fg).includes(GREEN))
-  expect(green).toBe(true)
+  expect(journal.blits.filter((b) => b.key === 'lanes').some((b) => fgs(b).includes(GREEN))).toBe(true)
   // a kept path uses heavy glyphs
-  expect(branch.some((b) => Array.from({ length: b.rows! }, (_, r) => cell(b as any, r, 0).ch + cell(b as any, r, 1).ch).join('').match(/[┃┣┗━]/))).toBe(true)
+  expect(journal.blits.some((b) => chs(b).match(/[┃┣┗━]/))).toBe(true)
 })
 
 test('the phases reach the pane: quiet collapse, cap mode with +2 more, collapse mode again', async ($, on) => {

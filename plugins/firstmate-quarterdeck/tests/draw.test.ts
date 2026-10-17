@@ -1,7 +1,7 @@
 // The live quarterdeck drawing: layout plan, marks, station and log rows, and the pane through the mod.
 import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/draw.js'
-import { BAD_HOME, BRANCH_COLS, DIR, FIRSTMATE_MARK, NO_HOME, NO_MESSAGES, NO_READ, READING, SPINE_COLS, STATE, branchRows, clock, logParts, logString, plan, stationParts, stationString, width } from '../hooks/layout.js'
+import { BAD_HOME, DIR, FIRSTMATE_MARK, NO_HOME, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, logString, plan, stationParts, stationString, width } from '../hooks/layout.js'
 import { COMMAND, RENDER, START, world as realWorld } from './support.ts'
 
 const crew = (workerCounts: number[]) => ({
@@ -21,7 +21,7 @@ const wide = (cp: number) => KNOWN_WIDE.has(String.fromCodePoint(cp))
 test('every mark is one code point and one column wide', () => {
   const marks = [FIRSTMATE_MARK, ...Object.values(STATE).map((s: { mark: string }) => s.mark), DIR.down.mark, DIR.up.mark]
   expect(marks).toEqual(['⎈', '●', '○', '◆', '✖', '▼', '▲'])
-  for (const m of marks) {
+  for (const m of [...marks, ...'│╰─╮├└']) {
     expect([...m]).toHaveLength(1)
     expect(wide(m.codePointAt(0)!)).toBe(false)
   }
@@ -40,22 +40,46 @@ test('a station line has the mark, short name, age and the first 20 characters o
   expect(stationString({ state: 'working', name: 'gamma-mate', age: '1m', last: 'draft is up' })).toBe('● gamma-mate  1m  draft is up')
 })
 
-test('branch rows draw a tree: a mate line, then one line per worker', () => {
-  expect(branchRows(0)).toEqual(['  '])
-  expect(branchRows(1)).toEqual(['│ ', '└─'])
-  expect(branchRows(3)).toEqual(['│ ', '├─', '├─', '└─'])
-  expect(branchRows(2, 1)).toEqual(['│ ', '├─', '├─', '└─'])
+// The lane gutter, drawn as the captain's example: one lane per second mate, side by side, each turning right at its mate.
+test('each second mate has its own lane: the lanes run side by side and turn right at their mate with ╮', () => {
+  const p = plan(crew([2, 1, 0]) as never, { now: 0 })
+  expect(p.lanes).toEqual([
+    '│││   ',
+    '││╰─╮ ',
+    '││  ├─',
+    '││  └─',
+    '│╰──╮ ',
+    '│   └─',
+    '╰───╮ ',
+  ])
+  expect(p.gutter).toBe(6)
+  expect(p.decks.map((d: { mateRow: number }) => d.mateRow)).toEqual([1, 4, 6])
+  const drawn = p.lanes.map((r: string) => r.replace(/ +$/, '')).join('\n')
+  expect(drawn).toContain('││╰─╮')
+  expect(drawn).not.toContain('││││') // the mate's own glyph is ╮, not │
 })
 
-test('the spine has one row per drawn row and a connector on each mate line', () => {
-  const p = plan(crew([1, 2, 0]) as never, { now: 0 })
-  const heights = [1, 2, 0].map((w) => 1 + w + 2)
-  expect(p.spine).toHaveLength(1 + heights.reduce((a, b) => a + b, 0))
-  expect(p.spine.every((r: string) => [...r].length === SPINE_COLS)).toBe(true)
-  expect(p.decks.map((d: { row: number }) => d.row)).toEqual([1, 5, 10])
-  expect(p.spine[0]).toBe('┌──')
-  expect(p.decks.map((d: { row: number }) => p.spine[d.row + 1])).toEqual(['├──', '├──', '└──'])
-  expect(p.decks[0].branch.every((r: string) => [...r].length === BRANCH_COLS)).toBe(true)
+test('the gutter has one row per drawn line and n + 3 columns, and none for an empty crew', () => {
+  for (const counts of [[1], [3, 0], [1, 2, 2], [0, 0, 0, 5]]) {
+    const p = plan(crew(counts) as never, { now: 0 })
+    expect(p.lanes).toHaveLength(1 + counts.reduce((a, w) => a + 1 + w, 0))
+    expect(p.lanes.every((r: string) => [...r].length === counts.length + 3)).toBe(true)
+    expect(p.gutter).toBe(gutterCols(counts.length))
+  }
+  expect(plan(crew([]) as never, { now: 0 })).toMatchObject({ lanes: [], gutter: 0 })
+})
+
+test('a lane ends at its mate: │ above the corner, ╰ at it, never │ below', () => {
+  const p = plan(crew([1, 1, 1]) as never, { now: 0 })
+  p.decks.forEach((d: { mateRow: number }, i: number) => {
+    const c = 2 - i
+    for (let r = 0; r < p.lanes.length; r++) {
+      const ch = [...p.lanes[r]][c]
+      if (r < d.mateRow) expect(ch).toBe('│')
+      else if (r === d.mateRow) expect(ch).toBe('╰')
+      else expect(ch).not.toBe('│')
+    }
+  })
 })
 
 test('a log row reads time, sender, mark, receiver and text', () => {
@@ -87,7 +111,7 @@ const table = {
   Raster: (p: any) => ({ type: 'Raster', props: p }),
 }
 const text = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(text).join(''))
-// Outermost Text lines, in order, with the deck or spine they belong to.
+// Outermost Text lines, in order.
 const lines = (n: any, out: string[] = []): string[] => {
   if (typeof n === 'string') return out
   if (n.type === 'Text') out.push(text(n))
@@ -114,8 +138,8 @@ test('station lines fit 43 columns for wide characters, long ids and an unknown 
     { state: 'idle', name: 'x', age: '', last: '😀'.repeat(30) },
   ]
   for (const a of cases) {
-    expect(cols(stationString(a))).toBeLessThanOrEqual(43)
-    expect(width(stationString(a))).toBe(cols(stationString(a)))
+    expect(cols(stationString(a, false, 43))).toBeLessThanOrEqual(43)
+    expect(width(stationString(a, false, 43))).toBe(cols(stationString(a, false, 43)))
   }
   expect(stationString(cases[3]).startsWith('○ ')).toBe(true) // unknown state draws as idle
   expect(stationString({ state: 'working', name: 'a', age: '1m' } as never)).toBe('● a  1m') // no last text
@@ -151,45 +175,58 @@ const crewOf = (counts: number[], extra: Record<string, unknown> = {}) => ({
   messages: [],
 })
 
+// The text lines of each deck, from the keys `st-<deck>-<line>` and `deck-<deck>` (a collapsed deck), in drawn order.
 function drawn(c: any, log: any[] = [], extra: Record<string, unknown> = {}) {
   const tree = quarterdeck(table as never, view(c, log, extra))
-  const spine = find(tree, (n) => n.type === 'Raster' && n.props.key === 'spine')[0]
-  const decks = find(tree, (n) => n.type === 'Box' && String(n.props.key).startsWith('deck-'))
-  return { tree, spine, decks }
+  const lanes = find(tree, (n) => n.type === 'Raster' && n.props.key === 'lanes')[0]
+  const keyed = find(tree, (n) => n.type === 'Text' && /^(st|deck)-\d+/.test(String(n.props.key)))
+  const decks = c.decks.map((_: unknown, i: number) => keyed.filter((n) => new RegExp(`^(st|deck)-${i}(-|$)`).test(String(n.props.key))))
+  return { tree, lanes, decks }
 }
+const deckLinesOf = (d: Node[]) => d.map(text)
 
-test('3 second mates with 1, 2 and 2 workers draw 3 decks with 2, 3 and 3 station lines', () => {
-  const { spine, decks, tree } = drawn(crewOf([1, 2, 2]))
-  expect(decks).toHaveLength(3)
-  expect(decks.map((d) => lines(d).length)).toEqual([2, 3, 3])
-  expect(spine.props).toMatchObject({ columns: 3, rows: 1 + (2 + 2) + (3 + 2) + (3 + 2) })
-  const rasters = find(tree, (n) => n.type === 'Raster')
-  expect(rasters.filter((r) => r.props.columns === 2).map((r) => r.props.rows)).toEqual([2, 3, 3])
+test('3 second mates with 1, 2 and 2 workers draw 3 decks with 2, 3 and 3 station lines on one lane gutter', () => {
+  const { lanes, decks, tree } = drawn(crewOf([1, 2, 2]))
+  expect(decks.map((d: Node[]) => d.length)).toEqual([2, 3, 3])
+  expect(lanes.props).toMatchObject({ columns: 6, rows: 1 + 2 + 3 + 3 })
+  expect(find(tree, (n) => n.type === 'Raster')).toHaveLength(1) // one gutter Raster: no shared spine, no per-deck branch
+  expect(find(tree, (n) => n.type === 'Box' && n.props.borderStyle)).toHaveLength(0) // no deck border
+  const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
+  expect(text(firstmate)).toMatch(/^⎈ firstmate/) // the firstmate line is above the lanes, full width
+})
+
+test('a worker line sits one column right of its mate line', () => {
+  const { decks } = drawn(crewOf([2]))
+  const [mate, worker] = deckLinesOf(decks[0])
+  expect(mate.startsWith('● ')).toBe(true)
+  expect(worker.startsWith(' ● ')).toBe(true)
 })
 
 test('10 workers in one deck, an empty crew, a deck with no workers and a remote deck all fit', () => {
   const big = drawn(crewOf([10]))
-  expect(lines(big.decks[0])).toHaveLength(11)
-  expect(big.spine.props.rows).toBe(1 + 11 + 2)
+  expect(big.decks[0]).toHaveLength(11)
+  expect(big.lanes.props.rows).toBe(1 + 11)
   const empty = drawn(crewOf([]))
   expect(empty.decks).toEqual([])
-  expect(empty.spine.props.rows).toBe(1)
+  expect(empty.lanes).toBeUndefined() // no second mate: no lanes
   const none = drawn(crewOf([0]))
-  expect(lines(none.decks[0])).toHaveLength(1)
+  expect(none.decks[0]).toHaveLength(1)
   const remote = crewOf([0])
   remote.decks[0].mate = station('far-mate', { kind: 'secondmate', last: 'remote, not shown' }) as never
-  expect(lines(drawn(remote).decks[0])[0]).toContain('remote, not shown')
+  expect(deckLinesOf(drawn(remote).decks[0])[0]).toContain('remote, not shown')
 })
 
 test('every drawn line fits its budget', () => {
   const log = Array.from({ length: 6 }, (_, i) => ({ ...msg(i), text: NASTY.repeat(2) }))
-  const { tree, decks } = drawn(crewOf([1, 2, 2, 10]), log)
-  for (const d of decks) for (const l of lines(d)) expect(cols(l)).toBeLessThanOrEqual(43)
+  const counts = [1, 2, 2, 10]
+  const { tree, decks } = drawn(crewOf(counts), log)
+  const gutter = counts.length + 3
+  for (const d of decks) for (const l of deckLinesOf(d)) expect(cols(l)).toBeLessThanOrEqual(50 - gutter)
   const all = lines(tree)
   expect(cols(all[0])).toBeLessThanOrEqual(50) // header
   expect(all.every((l) => cols(l) <= 50)).toBe(true)
   const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
-  expect(cols(text(firstmate))).toBeLessThanOrEqual(47)
+  expect(cols(text(firstmate))).toBeLessThanOrEqual(50)
 })
 
 test('the log shows 5 rows newest first, and a line when it is empty', () => {
@@ -207,7 +244,7 @@ test('/quarterdeck and /quarterdeck-demo register as immediate commands', async 
   expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }, { name: 'quarterdeck-demo', immediate: true }])
 })
 
-test('the pane draws the live crew, the spine, a branch and the message log', async ($, on) => {
+test('the pane draws the live crew, the lanes and the message log', async ($, on) => {
   const { clock: c } = realWorld(on)
   await $.session.start(START)
   await $.command.run(COMMAND)
@@ -234,7 +271,7 @@ test('known wide characters count 2 columns and a base with U+FE0F counts 2', ()
 
 test('emoji status text keeps a station within 43 columns', () => {
   for (const last of ['✅'.repeat(20), EMOJI, '❤\uFE0F'.repeat(20), 'ok ✅ done ❌ x']) {
-    const line = stationString({ state: 'working', name: 'alpha-mate', age: '1m', last })
+    const line = stationString({ state: 'working', name: 'alpha-mate', age: '1m', last }, false, 43)
     expect(cols(line)).toBeLessThanOrEqual(43)
     expect(width(line)).toBe(cols(line))
   }
@@ -270,11 +307,11 @@ test('collapsed lines, +N more lines and long names fit in collapse and cap mode
   const quiet = drawn(longMate, [], { now: 99 * 60000 }) // lastAt 0 is quiet by then
   const collapsedLine = lines(quiet.tree).find((l) => l.startsWith('mmmm'))!
   expect(collapsedLine.endsWith('…')).toBe(true) // the long name is cut, not wrapped
-  expect(cols(collapsedLine)).toBeLessThanOrEqual(47)
+  expect(cols(collapsedLine)).toBeLessThanOrEqual(46) // 50 - the 4 columns of a one-lane gutter
   const cap = drawn(crewOf([9]), [], { mode: 'cap' })
-  const more = lines(cap.decks[0]).find((l) => l.includes('more'))!
+  const more = deckLinesOf(cap.decks[0]).find((l) => l.includes('more'))!
   expect(more).toContain('+7 more')
-  for (const l of lines(cap.decks[0])) expect(cols(l)).toBeLessThanOrEqual(43)
+  for (const l of deckLinesOf(cap.decks[0])) expect(cols(l)).toBeLessThanOrEqual(46)
 })
 
 test('the drawing follows the body width the host gives, down to the minimum', () => {
@@ -282,7 +319,7 @@ test('the drawing follows the body width the host gives, down to the minimum', (
     const log = Array.from({ length: 5 }, (_, i) => ({ ...msg(i), text: NASTY.repeat(2) }))
     const { tree, decks } = drawn(crewOf([1, 2, 10]), log, { cols: c })
     for (const l of lines(tree)) expect(cols(l)).toBeLessThanOrEqual(c)
-    for (const d of decks) for (const l of lines(d)) expect(cols(l)).toBeLessThanOrEqual(c - 7)
+    for (const d of decks) for (const l of deckLinesOf(d)) expect(cols(l)).toBeLessThanOrEqual(c - 6) // 3 lanes: gutter 6
     const quiet = drawn(crewOf([1]), [], { cols: c, now: 99 * 60000 })
     for (const l of lines(quiet.tree)) expect(cols(l)).toBeLessThanOrEqual(c)
   }
