@@ -6,7 +6,7 @@ import { startDemo } from './demo.js'
 import { CONFIGURE_PANE, PICKER_ROWS, PRESET_KEY, configurePane } from './configure.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { FRAME_MS, flightColor, flightPath, isGone, makeFlight, remap, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
+import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
 const POLL_MS = 2000
@@ -60,10 +60,10 @@ async function frame($) {
     }
     const touched = new Set()
     for (const f of flights) {
-      f.pos += 1
+      f.step()
       touched.add(f.key)
     }
-    flights = flights.filter((f) => !isGone(f))
+    flights = flights.filter((f) => !f.gone)
     if (!flights.length) {
       frameTimer?.cancel()
       frameTimer = undefined
@@ -97,7 +97,7 @@ function ingest(next, now, viewMode) {
   shown = { crew: next, log: d.log, now, mode: viewMode }
   lastPlan = plan(next, { mode: viewMode, now })
   // The layout may have changed: a flight moves to its hop's new cells, and one whose hop is not drawn any more is dropped.
-  flights = flights.map((f) => remap(f, lastPlan)).filter(Boolean)
+  flights = flights.map((f) => f.follow(lastPlan)).filter(Boolean)
   // One flight per hop and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
   const seen = new Set()
   const fresh = []
@@ -106,7 +106,7 @@ function ingest(next, now, viewMode) {
     const id = path && path.id + '|' + m.dir
     if (path && !seen.has(id)) {
       seen.add(id)
-      fresh.push(makeFlight(path, m, theme))
+      fresh.push(new Flight(path, m, theme))
     }
   }
   flights = [...fresh, ...flights].slice(0, MAX_FLIGHTS)
@@ -194,7 +194,7 @@ function applyMode($, next) {
 function applyColours($, name) {
   colours = name
   theme = themeOf(name)
-  flights = flights.map((f) => ({ ...f, color: flightColor(theme, f.dir) }))
+  flights = flights.map((f) => f.recolour(theme))
   $.ui.invalidate('ui.render')
 }
 

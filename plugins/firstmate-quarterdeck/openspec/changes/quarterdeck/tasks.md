@@ -99,3 +99,7 @@ Group 1: lane graph and the junction glyph.
 - [x] 11.2 Draw the mate junction as `┬` (left, right, down) with the lane going on `─` into the station, and `─` for a deck with no worker line. Update the spec scenarios and the pinned rows.
 - [x] 11.3 Walk without a pause: a hop ends on its receiver's cell and starts after its sender's, and a relay starts on the frame after the hop before it arrives (`startPos`). Add `tests/lanes.test.ts` (glyphs, joined hops, `startPos`, a relay frame by frame through the mod).
 - [x] 11.4 Fix the group 1 review: the demo relays share the second of their source (F1), `scheduleRelays` orders equal times by hop depth (F2) and sets a waiting relay again at each refresh (F3). Add tests for a down relay in the same second, the source path changing length, and every demo relay frame by frame.
+
+Group 2: component classes (pure refactor, own commit).
+
+- [x] 11.5 Build the drawing as classes that draw themselves: `Pane`, `Deck`, `Station`, `LogRow` (draw.js) and `Flight` (anim.js), next to `Lane`, `Junction` and `LaneGraph`. Keep the pure functions that tests use as thin wrappers. No behaviour change, no existing test edited. Add `tests/classes.test.ts`.

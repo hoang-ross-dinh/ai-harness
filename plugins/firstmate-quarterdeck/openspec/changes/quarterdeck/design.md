@@ -138,6 +138,14 @@
 - A message still flies one hop. The relay is two messages. Only their start is joined.
 - Fix of the group 1 review. (F1) A relay joins its source only when both reach one refresh, so the demo script now gives each relay the second of the message it passes on (13.0, 10.8, 15.2, 17.5, 36.0, 37.6, 42.0). Before, the relay came 0.7 to 1.2 s later, after the first dot had gone, and the junction stayed dark. The live pane joins relays inside one 2 s poll. A mate that relays later is a separate flight, as it must be. (F2) `scheduleRelays` orders the flights oldest first and, at equal times, the hop nearer the sender first, so a down relay in the same second is joined like an up one. (F3) A waiting relay is set again at every refresh, so a layout change in the air keeps it on the frame after its source arrives. A test replays the demo relays through the mod and asserts one head on every frame, one cell per step.
 
+## Component classes (round 2, group 2)
+
+- A pure refactor: no behaviour changed, and no existing test was edited (the 156 tests of the group 1 fix pass unchanged).
+- `draw.js`: `Pane` (holds the view and its plan, draws the head, the firstmate station, the lanes beside the decks and the log), `Deck` (the text lines of one second mate, or its collapsed line), `Station` (one station line) and `LogRow` (one message row). Each takes the element table `ui` and draws itself with `draw(ui, ...)`. `quarterdeck(ui, view)` stays as `new Pane(view).draw(ui)`.
+- `lanes.js`: `Lane`, `Junction` and `LaneGraph` (draw the rows, route a hop).
+- `anim.js`: `Flight` (the dot, its trail and its cells): `step`, `gone`, `recolour`, `follow` (a layout change) and `paint`. `makeFlight`, `remap`, `isGone` and `paintTriplets` stay as thin functions over it, because they take plain flight data too.
+- `register.js` keeps the module state and the hooks, because the mods validator needs every function that takes `$` at the top level of a file. `layout.js` (plan, text fitting), `feed.js`, `reader.js`, `theme.js` and `demo.js` stay pure modules.
+
 ## Layouts
 
 The plugin name is `firstmate-quarterdeck` in both layouts. The build used the marketplace `firstmate-mods`. After the move, the plugin is listed in the `hoang-ai-skills` marketplace of the ai-skills repository. Firstmate home paths come from `FM_QUARTERDECK_HOME` only (no default), never from a path relative to the mod folder.

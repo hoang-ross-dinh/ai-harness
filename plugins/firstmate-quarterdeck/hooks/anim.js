@@ -22,19 +22,55 @@ const mix = (a, b, t) => {
   return (m(16) << 16) | (m(8) << 8) | m(0)
 }
 
-// A flight: { key, cells, color, pos }. The dot is on cells[pos]. It has arrived when pos reaches the last cell,
-// and it is gone once its trail has left the path.
+// A flight: a dot with a trail. { key, rows, cells, msg, dir, color, pos }. The dot is on cells[pos]. It has arrived when
+// pos reaches the last cell, and it is gone once its trail has left the path. A flight walks the cells of its hop, which
+// the lane graph gives it, one cell per step.
 export const flightColor = (theme, dir) => (theme[dir] ?? theme.up).rgb
-export const makeFlight = (path, msg, theme = DEFAULT_THEME) => ({
-  key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: flightColor(theme, msg.dir), pos: 0,
-})
 
-// A flight follows its hop when the layout changes: the same message on the new cells, the dot kept at the same
-// step (or at the end of the new path). Returns null when the hop is not drawn any more.
-export function remap(f, p) {
-  const path = flightPath(p, f.msg)
-  return path && { ...f, key: path.key, rows: path.rows, cells: path.cells, pos: Math.min(f.pos, path.cells.length - 1 + TRAIL) }
+export class Flight {
+  constructor(path, msg, theme = DEFAULT_THEME) {
+    Object.assign(this, { key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: flightColor(theme, msg.dir), pos: 0 })
+  }
+
+  // A Flight from its fields: a copy of a flight, or a plain object of the same shape.
+  static from(fields) {
+    return Object.assign(Object.create(Flight.prototype), fields)
+  }
+
+  get gone() {
+    return this.pos > this.cells.length - 1 + TRAIL
+  }
+
+  step() {
+    this.pos += 1
+  }
+
+  recolour(theme) {
+    this.color = flightColor(theme, this.dir)
+    return this
+  }
+
+  // The flight follows its hop when the layout changes: the same message on the new cells, the dot kept at the same
+  // step (or at the end of the new path). Returns null when the hop is not drawn any more.
+  follow(p) {
+    const path = flightPath(p, this.msg)
+    return path && Flight.from({ ...this, key: path.key, rows: path.rows, cells: path.cells, pos: Math.min(this.pos, path.cells.length - 1 + TRAIL) })
+  }
+
+  // Paints the dot and its fading trail over a grid of [codePoint, colour] cells.
+  paint(grid, lane) {
+    for (let t = 0; t <= TRAIL; t++) {
+      const at = this.cells[this.pos - t]
+      const cell = at && grid[at[0]]?.[at[1]]
+      if (!cell) continue
+      cell[0] = DOT[t].codePointAt(0)
+      cell[1] = mix(this.color, lane, 1 - t / (TRAIL + 1))
+    }
+  }
 }
+export const makeFlight = (path, msg, theme) => new Flight(path, msg, theme)
+export const remap = (f, p) => Flight.from(f).follow(p)
+
 // Where a new flight starts: 0, or the negative step that makes it begin on the frame after the flight into its sender
 // arrives (same direction, sent earlier or at the same time, not yet arrived). A relay then walks on with no pause.
 export function startPos(flights, msg) {
@@ -54,22 +90,13 @@ export function scheduleRelays(flights, fresh) {
     pool.push(f)
   }
 }
-export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL
+export const isGone = (f) => Flight.from(f).gone
 
 // Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its
 // fading trail have colour. Returns packed cells data: an array of [codePoint, colour, background] triplets, row-major.
 export function paintTriplets(rows, key, flights, lane = LINE_COLOR) {
   const grid = rows.map((r) => [...r].map((ch) => [ch.codePointAt(0), lane]))
-  for (const f of flights) {
-    if (f.key !== key) continue
-    for (let t = 0; t <= TRAIL; t++) {
-      const at = f.cells[f.pos - t]
-      const cell = at && grid[at[0]]?.[at[1]]
-      if (!cell) continue
-      cell[0] = DOT[t].codePointAt(0)
-      cell[1] = mix(f.color, lane, 1 - t / (TRAIL + 1))
-    }
-  }
+  for (const f of flights) if (f.key === key) Flight.from(f).paint(grid, lane)
   return grid.flat().flatMap(([cp, fg]) => [cp, fg, 0x01000000])
 }
 
