@@ -415,3 +415,15 @@ test('no preset draws instructions in a dark colour, and every preset keeps them
     expect(down.rgb).not.toBe(up.rgb)
   }
 })
+
+test('the ring on the blink choice off redraws the pane at once: the sample line names it', async ($, on) => {
+  const { journal } = world(on, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const before = journal.invalidations
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:off' })
+  expect(journal.invalidations).toBeGreaterThan(before) // a draw is asked for, although no name blinks
+  const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /sample: default · blink off/ })).toBeDefined()
+  await ui.unmount()
+})

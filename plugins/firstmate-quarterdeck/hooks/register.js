@@ -89,9 +89,8 @@ class Blinker {
 async function arrive($, b, id) {
   b.now = await $.clock.now()
   b.blinks.start(id, b.now)
-  if (b.blinks.untilNext(b.now) === null) return // blink off
-  $.ui.invalidate('ui.render')
-  schedule($, b)
+  $.ui.invalidate('ui.render') // also with blink off: the settings pane names the highlighted time in its sample line
+  schedule($, b) // sets no timer when no name blinks (blink off)
 }
 
 function schedule($, b) {
@@ -344,7 +343,7 @@ export function register(on) {
     refresh = refreshName(await $.store.get('refresh')) ?? DEFAULT_REFRESH
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
-    await $.command.register({ name: 'quarterdeck-settings', description: 'Pick the quarterdeck colours: /quarterdeck-settings [name]', immediate: true })
+    await $.command.register({ name: 'quarterdeck-settings', description: 'Open the quarterdeck settings: /quarterdeck-settings [preset]', immediate: true })
     return next(e)
   })
 

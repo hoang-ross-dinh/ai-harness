@@ -203,3 +203,7 @@ Group 14 (round 3): demo and spec wrap-up.
 - [x] 19.1 Check that the demo blinks each receiver (no demo code is needed) and add a test over the first 10 s of the script.
 - [x] 19.2 Run the demo tests in a plain directory and state the demo blink in the spec.
 
+Fix found in the live run.
+
+- [x] 20.1 Redraw the settings pane when the ring moves onto the Blink choice `off`, and correct the command description of `/quarterdeck-settings`.
+
