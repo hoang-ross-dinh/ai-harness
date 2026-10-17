@@ -92,6 +92,24 @@ function readStatus(text) {
   return { lines, state, last }
 }
 
+// The time of the newest message that touches a deck, or null. `messages` is newest first.
+export function deckLastAt(deck, messages) {
+  const ids = new Set([deck.mate.id, ...deck.workers.map((w) => w.id)])
+  return messages.find((m) => ids.has(m.from) || ids.has(m.to))?.at ?? null
+}
+
+// The firstmate station: working while its newest message (messages is newest first) is under 2 minutes old.
+export function firstmateOf(messages, now) {
+  const newest = messages[0]
+  return {
+    id: KEY,
+    name: KEY,
+    state: newest && now - newest.at < 120000 ? 'working' : 'idle',
+    age: newest ? ageText(now - newest.at) : '',
+    last: newest?.text ?? '',
+  }
+}
+
 // files: { secondmates: text, windows: string[] | null,
 //          homes: { [homeId]: { meta: {id: text}, status: {id: text}, inbox: {id: {file: text}} } } }
 // homeId is 'firstmate' for the main home and the second mate's id for its home.
@@ -149,20 +167,8 @@ export function buildCrew(files = {}, now = Date.now()) {
   }
 
   messages.sort((a, b) => b.at - a.at)
-  const lastAt = (deck) => {
-    const ids = new Set([deck.mate.id, ...deck.workers.map((w) => w.id)])
-    return messages.find((m) => ids.has(m.from) || ids.has(m.to))?.at ?? null
-  }
-  for (const d of decks) d.lastAt = lastAt(d)
-
-  const newest = messages[0]
-  const firstmate = {
-    id: KEY,
-    name: KEY,
-    state: newest && now - newest.at < 120000 ? 'working' : 'idle',
-    age: newest ? ageText(now - newest.at) : '',
-    last: newest?.text ?? '',
-  }
+  for (const d of decks) d.lastAt = deckLastAt(d, messages)
+  const firstmate = firstmateOf(messages, now)
   return { firstmate, decks, messages }
 }
 
