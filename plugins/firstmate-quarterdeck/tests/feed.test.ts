@@ -139,6 +139,14 @@ test('buildCrew lists every message once, newest first, one hop each', () => {
   expect(m.find((x: { text: string }) => x.text === 'draft is up')).toMatchObject({ from: 'alpha-mate', to: 'firstmate', dir: 'up' })
 })
 
+test('every message carries the role of its sender and its receiver: fm, sm or w', () => {
+  const m = buildCrew(files(), NOW).messages
+  const roles = (text: string) => { const x = m.find((y: { text: string }) => y.text === text); return [x.fromRole, x.toRole] }
+  expect(roles('backoff option A')).toEqual(['fm', 'sm']) // instruction down to a second mate
+  expect(roles('draft is up')).toEqual(['sm', 'fm']) // report up from a second mate
+  expect(roles('writing tests')).toEqual(['w', 'sm']) // report up from a worker
+})
+
 test('diffMessages returns no flights on the first poll, then only new messages', () => {
   const first = buildCrew(files(), NOW)
   expect(diffMessages(null, first).flights).toEqual([])

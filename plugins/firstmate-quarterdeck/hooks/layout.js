@@ -200,12 +200,14 @@ export const clock = (ms) => {
   return two(d.getHours()) + ':' + two(d.getMinutes())
 }
 
-// Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width.
+// Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width. Each name has its role tag in
+// front when the message knows it: `[fm] firstmate ▼ [sm] alpha-mate  text` (`[fm]` firstmate, `[sm]` second mate, `[w]` worker).
+const tag = (role) => (role ? `[${role}] ` : '')
 export function logParts(m, cols = COLUMNS, theme = DEFAULT_THEME) {
   const dir = DIR[m.dir] ? m.dir : 'up'
   const d = { mark: DIR[dir].mark, color: theme[dir].text }
   const [time = '', from = '', mark = '', to = '', text = ''] = fitSegments(
-    [clock(m.at) + ' ', shortName(clean(m.from)) + ' ', d.mark, ' ' + shortName(clean(m.to)) + '  ', clean(m.text).trim()],
+    [clock(m.at) + ' ', tag(m.fromRole) + shortName(clean(m.from)) + ' ', d.mark, ' ' + tag(m.toRole) + shortName(clean(m.to)) + '  ', clean(m.text).trim()],
     cols,
   )
   return { time, from, dir: d, mark, to, text }

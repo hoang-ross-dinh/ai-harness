@@ -2,6 +2,7 @@
 // Pure functions: file text in, plain objects out. No I/O, no mods API.
 
 const KEY = 'firstmate'
+const roleOfKind = (kind) => (kind === 'secondmate' ? 'sm' : 'w')
 
 // `- <id> - <summary> (home: <path>; scope: ...; projects: ...; added YYYY-MM-DD)`
 // A remote route has `host: ...; root: ...;` before `home:`.
@@ -177,8 +178,10 @@ export function buildCrew(files = {}, now = Date.now()) {
     const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
     const state = gone ? 'stopped' : st.open ? 'waiting' : activity
     const parent = homeId
+    const role = roleOfKind(kind)
+    const parentRole = homeId === KEY ? 'fm' : 'sm'
     st.lines.forEach((l, i) => {
-      if (l.at !== null) messages.push({ id: `${homeId}/${id}/status/${i}/${l.at}/${l.state}/${l.key ?? ''}`, at: l.at, from: id, to: parent, dir: 'up', text: l.text })
+      if (l.at !== null) messages.push({ id: `${homeId}/${id}/status/${i}/${l.at}/${l.state}/${l.key ?? ''}`, at: l.at, from: id, to: parent, fromRole: role, toRole: parentRole, dir: 'up', text: l.text })
     })
     const ids = new Set()
     for (const [file, text] of Object.entries(home.inbox?.[id] ?? {})) {
@@ -186,7 +189,7 @@ export function buildCrew(files = {}, now = Date.now()) {
       if (ids.has(base)) continue
       ids.add(base)
       const m = parseInboxMessage(text)
-      if (m && m.at !== null) messages.push({ id: `${homeId}/${id}/inbox/${base}`, at: m.at, from: parent, to: id, dir: 'down', text: m.firstLine })
+      if (m && m.at !== null) messages.push({ id: `${homeId}/${id}/inbox/${base}`, at: m.at, from: parent, to: id, fromRole: parentRole, toRole: role, dir: 'down', text: m.firstLine })
     }
     return {
       id,

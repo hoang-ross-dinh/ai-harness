@@ -124,11 +124,11 @@ Each second mate SHALL have an identity colour, taken in the order of the decks 
 - **THEN** no second mate has a colour of its own
 
 ### Requirement: Message log
-The pane SHALL show the 5 newest messages under the quarterdeck, newest first, each as: time, sender, `▼` or `▲`, receiver, and the first line of the text.
+The pane SHALL show the 5 newest messages under the quarterdeck, newest first, each as: time, sender, `▼` or `▲`, receiver, and the first line of the text. The sender and the receiver SHALL each have their role tag in front of the name: `[fm]` for the firstmate, `[sm]` for a second mate and `[w]` for a worker. The tags SHALL be in the messages log only: a crew line SHALL have no tag. The name cut (16 characters) SHALL NOT count the tag.
 
 #### Scenario: Log row
 - **WHEN** firstmate sent "backoff option A" to gamma-mate at 23:20
-- **THEN** the log shows `23:20 firstmate ▼ gamma-mate  backoff option A`
+- **THEN** the log shows `23:20 [fm] firstmate ▼ [sm] gamma-mate  backoff option A`
 
 ### Requirement: Deck collapse by default
 WHILE a deck has no message in the last 10 minutes and none of its agents is waiting or stopped, the mod SHALL draw that deck as one line with its name and worker count. WHEN a message flies into the deck or one of its agents becomes waiting or stopped, the mod SHALL expand the deck.
