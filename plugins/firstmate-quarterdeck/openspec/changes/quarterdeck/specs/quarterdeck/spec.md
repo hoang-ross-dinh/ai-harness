@@ -172,7 +172,7 @@ The demo SHALL draw in the colour preset the captain stored. The demo SHALL use 
 ### Requirement: Demo script
 The demo SHALL loop a script of 60 seconds on the same drawing path as the live pane. The script SHALL contain, in this order:
 1. One instruction from firstmate to each second mate, each as a blue flight down the lane of that second mate.
-2. Each second mate relays an instruction to its workers, and workers report up as green flights. After each arrival the lane is thin and gray again.
+2. Each second mate relays an instruction to its workers, and workers report up as green flights. A relay has the second of the message it passes on, so its dot walks on from the junction without a pause. After each arrival the lane is thin and gray again.
 3. Stations that cycle through working, idle, waiting and stopped.
 4. One deck that goes quiet. The script ages the deck by 12 minutes within 4 seconds, and the deck collapses to one line.
 5. Cap mode with 2 workers in a deck of 4 and a `+2 more` line, and then collapse mode again.

@@ -121,3 +121,10 @@ Group 5: legend in `/quarterdeck-configure` (captain addition).
 
 - [x] 11.13 Add the `Legend` class: 12 rows (the 7 marks, the instruction and report dots with their trails, the junction, the lane, an identity name) in the colours of the highlighted preset, cut to the pane width, after the sample. Raise the picker to 37 rows.
 - [x] 11.14 Add `tests/legend.test.ts`: the rows and their order, the colours of every preset, the fit at 50, 45, 30 and 24 columns, the order in the pane, and the legend following the focus ring through the mod. Add the spec requirement and scenarios.
+
+Group 6: demo and live run.
+
+- [x] 11.15 The demo relays share the second of their source (see 11.4). Add the demo-script line to the spec.
+- [x] 11.16 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-configure` in a real Claude Code session, with frames about every 47 ms, and record the result in design.md ("Round 2 live result"): a green report crossing a mate junction with no pause, the `┬` glyph, the blue and green dots, the legend, the identity colours and the picker legend.
+- [x] 11.17 Rebase onto `origin/master` after `git fetch origin` (4b3287f, no change), run `claude plugin validate` and `claude plugin test`, and leave the branch clean.
+

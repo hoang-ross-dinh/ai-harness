@@ -299,3 +299,20 @@ Not seen:
 - A crew wider than the lane cap: the tests cover it.
 - A light terminal theme: the presets assume a dark background.
 
+## Round 2 live result
+
+Checked in a real interactive Claude Code 2.1.302 session in a private `tmux -L` server (130 columns, 60 rows), started as `FM_QUARTERDECK=1 claude --plugin-dir <absolute plugin path>` from an empty directory, on the branch after group 5. The terminal gave the docked pane (host body 45 columns, as before). The demo ran with no `FM_QUARTERDECK_HOME`. The live pane read a synthetic firstmate home (2 second mates, 3 workers) in the task data folder. No record of the captain's fleet was read. Frames were captured with `tmux capture-pane -e` about every 47 ms (857 frames in 40 s for the demo, 345 in 16 s for the live pane) and analysed by script: the cell of every dot head, its colour and the time it first and last showed. Frames and scripts are in the task data folder, not in the repository. The picker was closed with Escape each time, so the stored preset was not written.
+
+Seen:
+- Junction: the lanes drew `││╰─┬─ ○ alpha-mate`, `││  ├─  ○ alpha-worker-1`, `│╰──┬─ ○ beta-mate` and `╰───┬─ ○ gamma-mate`, with the workers under each `┬` and the lane going on into the station, in the demo and in the live pane.
+- A green report crossing a junction without a pause (demo, second 13.0, `alpha-worker-3 > alpha-mate > firstmate`): the head showed on 8 cells in order, each cell on the next frames, 5 to 90 ms apart (the dwell of 83 ms seen through a 47 ms capture): worker stub (7,5) 13.05, `├` (7,4) 13.15, (6,4) 13.23, (5,4) 13.28, **the `┬` at (4,4) 13.38 to 13.42**, (4,3) 13.46, the corner (4,2) 13.56, the lane (3,2) 13.64 to 13.69. No cell twice, no jump, no empty frame between the first and the last. The dwell on the `┬` equals that on the cells before and after it. The same held for the other up relays: second 11.07 (`gamma-worker-2`, 17 cells across the whole lane, every step adjacent), second 15.55 (13 cells) and second 37.69 (7 cells).
+- The down relays walked the same way in blue: second 17.59 (`firstmate > alpha-mate > alpha-worker-3`, 8 cells over the `┬` at (4,4) 17.82 to 17.87) and second 36.17 (7 cells).
+- Live pane: a worker report and its mate's report written in one second showed as one green dot (6 cells, 3.45 to 3.89 s after the write: `├`, `┬`, `─`, `╰`, `│`) with no gap, and an instruction and its relay as one blue dot (9.42 to 9.88 s). Every step was on the cell next to the one before.
+- Colours (256-colour approximations): instruction dots and the `▼` in blue (`38;5;69` and `38;5;111`), report dots in green (`38;5;41`). The header legend drew `▼ instruction` in blue and `▲ report` in green. Identity: alpha-mate, beta-mate and gamma-mate with their `┬`, stubs and `├─`/`└─` in magenta (`38;5;170`), orange (`38;5;208`) and violet (`38;5;141`) while the lane and the state marks kept gray and green.
+- Picker and legend: `/quarterdeck-configure` showed the 4 presets, the sample, a `── legend` rule and 12 rows, from `⎈  firstmate` to `alpha-mate  name colour = its deck`. Down moved the ring and the legend recoloured at each step: `default` (instruction mark `38;5;111`, report `38;5;42`, name magenta), `high-contrast` (report `38;5;201`, name amber), `colour-blind safe` (instruction `38;5;221`, report `38;5;36`, name vermillion) and `monochrome` (gray marks, `alpha-mate  no colour of its own here`).
+
+Not seen:
+- A 50-column body (the host gave 45) and the docked fullscreen case.
+- A light terminal theme (the presets assume a dark background).
+- The picker's Enter, which writes the store, was not pressed in this run (the tests cover it).
+
