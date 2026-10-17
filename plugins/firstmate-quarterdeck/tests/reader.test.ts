@@ -177,7 +177,9 @@ test('a hung read does not keep a closed pane polling', async ($, on) => {
 })
 
 test('an unreadable home keeps the refresh running and draws an error line', async ($, on) => {
-  const { clock, calls } = world(on, { fs: new Map() })
+  // a home (the marker and the data directory) whose record list is not readable
+  const fs = new Map([[`${ROOT}/bin/fm-session-start.sh`, ''], [`${ROOT}/data/CLAUDE.md`, '']])
+  const { clock, calls } = world(on, { fs })
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
@@ -190,14 +192,14 @@ test('an unreadable home keeps the refresh running and draws an error line', asy
   await ui.unmount()
 })
 
-test('a relative FM_QUARTERDECK_HOME shows the absolute-path hint and reads nothing', async ($, on) => {
-  const { clock, calls } = world(on, { env: { FM_QUARTERDECK_HOME: 'fm/home' } })
+test('a relative working directory is not a home: the hint shows and nothing is read', async ($, on) => {
+  const { clock, calls } = world(on, { cwd: 'fm/home' })
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(10_000)
   expect(calls.reads.length + calls.lists.length + calls.runs.length).toBe(0)
   const ui = await $.ui.mount({ ...RENDER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'FM_QUARTERDECK_HOME must be an absolute path' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'open Claude Code in a firstmate home' })).toBeDefined()
   await ui.unmount()
 })
 

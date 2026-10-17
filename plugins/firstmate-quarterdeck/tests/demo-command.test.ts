@@ -40,7 +40,7 @@ test('a full pass reads nothing, runs nothing, writes nothing and draws the demo
   expect(calls.exists).toEqual([])
   expect(calls.runs).toEqual([])
   expect(journal.writes).toBe(0)
-  expect(await find($, 'set FM_QUARTERDECK_HOME to the firstmate home')).toBeUndefined()
+  expect(await find($, 'open Claude Code in a firstmate home')).toBeUndefined()
   expect(await find($, /all hands check/)).toBeDefined() // the log holds the newest demo message
 })
 

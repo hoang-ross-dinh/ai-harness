@@ -11,8 +11,7 @@ export const COLUMNS = 50
 // whatever `columns` was asked (checked live). The mod asks for 50, draws to the body width the host reports
 // (`bodyColumns`, at most 50) and never draws a line wider than that.
 export const MIN_COLS = 24
-export const NO_HOME = 'set FM_QUARTERDECK_HOME to the firstmate home'
-export const BAD_HOME = 'FM_QUARTERDECK_HOME must be an absolute path'
+export const NO_HOME = 'open Claude Code in a firstmate home'
 export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'

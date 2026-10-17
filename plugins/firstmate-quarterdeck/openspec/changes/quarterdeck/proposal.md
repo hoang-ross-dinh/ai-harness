@@ -12,9 +12,9 @@ The captain runs one firstmate, three second mates and their workers, and today 
 - Animate each message as a dot with a fading trail that flies one hop along the chain of command: down for an instruction, up for a report.
 - Collapse quiet decks to one line by default, with a setting that caps the workers shown per deck instead.
 - Read the firstmate records of the main home and every registered second-mate home every 2 seconds through one feed module. The mod is view only: it writes no record, sends no message and changes no window.
-- Read the firstmate home from the environment variable `FM_QUARTERDECK_HOME` only. Without it, the mod does not poll and the pane shows one line that asks for it.
+- Take the firstmate home from the session working directory (`$.session.cwd()`) when it holds `bin/fm-session-start.sh` and `data/`. Otherwise the mod does not poll and the pane shows one line: `open Claude Code in a firstmate home`. (Round 3: this replaced the environment variable `FM_QUARTERDECK_HOME`.)
 - Gate the whole mod on the environment variable `FM_QUARTERDECK=1`. Without it, the mod registers no command, starts no timer and draws nothing.
-- Set `FM_QUARTERDECK=1` and `FM_QUARTERDECK_HOME` in the `env` block of the local settings file, and enable the plugin in the shared settings file, so a Claude Code session in a trusted folder turns the mod on.
+- Set `FM_QUARTERDECK=1` in the `env` block of the local settings file, and enable the plugin in the shared settings file, so a Claude Code session in a trusted folder turns the mod on.
 - Replace the static mock data in the current `mods/quarterdeck` with the live feed.
 
 ## Capabilities

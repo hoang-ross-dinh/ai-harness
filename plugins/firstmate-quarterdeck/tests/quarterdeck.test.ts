@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { RENDER, ROOT, world as realWorld } from './support.ts'
+import { RENDER, ROOT, tree, world as realWorld } from './support.ts'
 
 const PANE = {
   plugin: 'firstmate-quarterdeck',
@@ -60,19 +60,32 @@ for (const [label, env] of [['unset', {}], ['0', { FM_QUARTERDECK: '0' }], ['tru
   })
 }
 
-test('with FM_QUARTERDECK_HOME unset the pane shows one line and nothing is read, even with FM_HOME set', async ($, on) => {
-  const { clock, calls, journal } = realWorld(on, { env: { FM_QUARTERDECK_HOME: '', FM_HOME: ROOT } })
+test('in a directory that is not a firstmate home the pane shows one line and nothing is read, even with FM_HOME set', async ($, on) => {
+  const { clock, calls, journal } = realWorld(on, { cwd: '/work', env: { FM_HOME: ROOT } })
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(10_000)
   const ui = await $.ui.mount({ ...RENDER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'set FM_QUARTERDECK_HOME to the firstmate home' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'open Claude Code in a firstmate home' })).toBeDefined()
   await ui.unmount()
   expect(journal.opened).toBe(1)
   expect(calls.reads).toEqual([])
   expect(calls.lists).toEqual([])
   expect(calls.runs).toEqual([])
+  expect(calls.exists).toEqual(['/work/bin/fm-session-start.sh']) // the one look at the working directory
 })
+
+for (const [drop, reads] of [['/bin/fm-session-start.sh', false], ['/data/secondmates.md', false], ['', true]] as const) {
+  test(`the session working directory is the home when the marker file and the data directory exist (without ${drop || 'nothing'}: ${reads ? 'read' : 'no read'})`, async ($, on) => {
+    const fs = tree()
+    if (drop) fs.delete(ROOT + drop)
+    const { clock, calls } = realWorld(on, { fs })
+    await $.session.start(START)
+    await $.command.run(COMMAND)
+    await clock.advance(2000)
+    expect(calls.reads.length > 0).toBe(reads)
+  })
+}
 
 test('the old name /quarterdeck-configure is inert: no pane, no store write', async ($, on) => {
   const { journal, stored } = realWorld(on)

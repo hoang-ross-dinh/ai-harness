@@ -12,7 +12,7 @@ The mod SHALL be active only while the environment variable `FM_QUARTERDECK` equ
 - **THEN** the `/quarterdeck` command is not registered and no pane opens
 
 ### Requirement: Repository setting turns the mod on
-The captain's Claude Code settings SHALL set `FM_QUARTERDECK` to `1` and `FM_QUARTERDECK_HOME` in `env`, and SHALL enable the plugin `firstmate-quarterdeck` from the marketplace `hoang-ai-skills`.
+The captain's Claude Code settings SHALL set `FM_QUARTERDECK` to `1` in `env`, and SHALL enable the plugin `firstmate-quarterdeck` from the marketplace `hoang-ai-skills`.
 
 #### Scenario: Session started in this repository
 - **WHEN** the captain starts Claude Code in a trusted folder that holds the settings (pending task 1.3)
@@ -137,15 +137,15 @@ WHERE the captain selects the cap mode, the mod SHALL show at most 2 worker stat
 - **THEN** the deck shows 2 worker stations and `+2 more`
 
 ### Requirement: Read-only live feed
-The mod SHALL read the records of the main home and of every second-mate home listed in `data/secondmates.md` every 2 seconds while the pane is open, and SHALL NOT read them while the pane is closed. The mod SHALL NOT write any record, send any message or change any tmux window. One feed module SHALL own all parsing of record formats.
+The firstmate home SHALL be the session working directory (`$.session.cwd()`, read each time the live pane opens), and only when `bin/fm-session-start.sh` and `data/` exist in it. The mod SHALL read the records of the main home and of every second-mate home listed in `data/secondmates.md` every 2 seconds while the pane is open, and SHALL NOT read them while the pane is closed. The mod SHALL NOT write any record, send any message or change any tmux window. One feed module SHALL own all parsing of record formats.
 
 #### Scenario: Pane closed
 - **WHEN** the pane is closed
 - **THEN** no record is read and no timer runs
 
-#### Scenario: Home not set
-- **WHEN** `FM_QUARTERDECK_HOME` is empty and the live pane opens
-- **THEN** the mod SHALL NOT poll and the pane shows one line that asks for `FM_QUARTERDECK_HOME`
+#### Scenario: Not a firstmate home
+- **WHEN** the live pane opens and the session working directory has no `bin/fm-session-start.sh` or no `data/`
+- **THEN** the mod SHALL NOT poll and the pane shows one line: `open Claude Code in a firstmate home`
 
 #### Scenario: Unreadable record
 - **IF** a record file is missing or does not parse
@@ -163,7 +163,7 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **THEN** `/quarterdeck-demo` is not registered
 
 #### Scenario: Demo home not set
-- **WHEN** `FM_QUARTERDECK_HOME` is empty and the captain runs `/quarterdeck-demo`
+- **WHEN** the session working directory is not a firstmate home and the captain runs `/quarterdeck-demo`
 - **THEN** the demo runs and the pane does not show the home line, because the demo needs no firstmate home
 
 ### Requirement: Demo data is synthetic and read-only

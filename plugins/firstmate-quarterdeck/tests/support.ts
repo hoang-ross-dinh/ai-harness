@@ -8,6 +8,7 @@ export const MSG = (at: string, body: string) => `schema=fm-task-inbox.v1\nat=${
 
 export function tree() {
   return new Map<string, string>([
+    [`${ROOT}/bin/fm-session-start.sh`, '#!/usr/bin/env bash\n'],
     [`${ROOT}/data/secondmates.md`, SECONDMATES],
     [`${ROOT}/state/alpha-mate.meta`, 'window=sess:fm-alpha-mate\nkind=secondmate\n'],
     [`${ROOT}/state/alpha-mate.status`, 'working [at=1767344400]: hello\n'],
@@ -35,7 +36,7 @@ export function fake(fs: Fs, over: { failRead?: Set<string>; hangRead?: Set<stri
     fs: {
       exists: async (p: string) => {
         calls.exists.push(p)
-        return fs.has(p)
+        return fs.has(p) || [...fs.keys()].some((k) => k.startsWith(p + '/')) // a directory exists when a file is under it
       },
       read: async (p: string) => {
         calls.reads.push(p)
@@ -65,9 +66,10 @@ export const COMMAND = { command: 'quarterdeck', args: '', origin: { kind: 'comp
 
 export function world(
   on: Parameters<typeof mock.env>[0],
-  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown> } = {},
+  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown>; cwd?: string } = {},
 ) {
-  mock.env(on, { FM_QUARTERDECK: '1', FM_QUARTERDECK_HOME: ROOT, ...(over.env ?? {}) })
+  mock.env(on, { FM_QUARTERDECK: '1', ...(over.env ?? {}) })
+  on('session.cwd', async () => ({ value: over.cwd ?? ROOT })) // the session working directory is the firstmate home
   const clock = mock.clock(on, { now: over.now ?? 0 })
   // The store is kept here (not mock.store) so the tests can read back what the mod set.
   const stored: Record<string, unknown> = { ...(over.store ?? {}) }

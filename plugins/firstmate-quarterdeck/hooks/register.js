@@ -6,7 +6,7 @@ import { startDemo } from './demo.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
 import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
-import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
+import { COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
 import { BLINK_NAMES, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
@@ -14,7 +14,7 @@ const PANE = 'quarterdeck'
 
 const BUSY_MS = 10000 // a poll running longer than this is treated as hung
 
-let root = '' // the firstmate home: FM_QUARTERDECK_HOME is the only source; empty means no polling
+let root = '' // the firstmate home: the session working directory when it is one; empty means no polling
 let timer // the 2 s refresh; runs only while the pane is open
 let busy = false // one poll at a time
 let busyAt = 0
@@ -211,6 +211,18 @@ async function poll($) {
   }
 }
 
+// The session working directory is a firstmate home when `bin/fm-session-start.sh` and `data/` exist in it. Read at each
+// open of the live pane, because `/cd` may move the session. Returns '' when it is not one.
+async function findHome($) {
+  try {
+    const cwd = await $.session.cwd()
+    if (safeHome(cwd) && (await $.fs.exists(cwd + '/bin/fm-session-start.sh')) && (await $.fs.exists(cwd + '/data'))) return cwd
+  } catch {
+    // no working directory or an unreadable one: no home
+  }
+  return ''
+}
+
 async function startPolling($) {
   if (timer || !safeHome(root)) return
   crew = null // the first poll after opening fills the log and flies nothing
@@ -317,7 +329,6 @@ export function register(on) {
     stopPolling()
     active = (await $.env.get('FM_QUARTERDECK')) === '1'
     if (!active) return next(e)
-    root = ((await $.env.get('FM_QUARTERDECK_HOME')) ?? '').trim()
     mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
     colours = presetName(await $.store.get('colours')) ?? DEFAULT_PRESET
     sample.stop()
@@ -347,6 +358,7 @@ export function register(on) {
       if (!wasDemo) return {}
     }
     stopPolling() // a demo left by an Escape close must not draw into the live pane
+    root = await findHome($)
     await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, columns: COLUMNS })
     await startPolling($)
     return {}
@@ -434,7 +446,6 @@ export function register(on) {
     const ui = $.ui.resolve(e)
     const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
     if (!demo && !root) return line(NO_HOME)
-    if (!demo && !safeHome(root)) return line(BAD_HOME)
     if (!shown) return line(READING, true)
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.

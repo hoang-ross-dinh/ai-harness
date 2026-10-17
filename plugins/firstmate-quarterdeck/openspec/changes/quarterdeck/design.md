@@ -77,7 +77,7 @@
 
 ## Reader notes (group 3)
 
-- The firstmate home comes from `FM_QUARTERDECK_HOME` only. There is no `FM_HOME` or working-directory fallback and no default path in the mod, because the mod moves to its own repository. WHEN the value is empty, the mod does not poll and the pane shows one line: `set FM_QUARTERDECK_HOME to the firstmate home`. A route home that is not absolute or has a `..` segment is not read.
+- (Round 3 replaced this rule: the home is the session working directory, see "Round 3 notes". Before, it came from `FM_QUARTERDECK_HOME` only, with no `FM_HOME` or working-directory fallback, and the pane showed `set FM_QUARTERDECK_HOME to the firstmate home`.) A route home that is not absolute or has a `..` segment is not read.
 - `hooks/reader.js` reads `data/secondmates.md`, then `state/` of the main home (second mates only) and of each local second-mate home, and runs one `tmux list-windows` through `$.process.run`. It uses no other command and writes nothing.
 - Each path keeps its last good text, so an unreadable file shows its last known state. An inbox message is read once. A failed `tmux` gives `windows: null`.
 - If `data/secondmates.md` is missing or was never readable, the read returns null and the refresh keeps the last known crew.
@@ -178,7 +178,7 @@ The plugin name is `firstmate-quarterdeck` in both layouts. The build used the m
 
 The real path appears only in the settings edit of the firstmate repository.
 
-Settings entries today (inside this repository). Put `env` in the local settings file, because `FM_QUARTERDECK_HOME` is a per-person absolute path. Put the marketplace and plugin entries in the shared settings file.
+Settings entries today (inside this repository). Put `env` in the local settings file. Put the marketplace and plugin entries in the shared settings file.
 
 Shared file (`.claude/settings.json`):
 
@@ -195,7 +195,7 @@ Local file (`.claude/settings.local.json`):
 
 ```json
 {
-  "env": { "FM_QUARTERDECK": "1", "FM_QUARTERDECK_HOME": "<absolute path of the firstmate home>" }
+  "env": { "FM_QUARTERDECK": "1" }
 }
 ```
 
@@ -218,7 +218,7 @@ Local file:
 
 ```json
 {
-  "env": { "FM_QUARTERDECK": "1", "FM_QUARTERDECK_HOME": "<absolute path of the firstmate home>" }
+  "env": { "FM_QUARTERDECK": "1" }
 }
 ```
 
@@ -333,4 +333,5 @@ Not seen:
 - `Blinker` holds the state of one drawing (the `Blinks`, the time of the last arrival or wake, the timer). `arrive` and `schedule` are plain functions of `register.js` because the plugin check rejects `$` passed to a method.
 - Group 4b, Refresh row (captain addition): `hooks/refresh.js` holds the choices (`1s`, `2s`, `5s`, `10s`), the default `2s` and `longestWait`. `register.js` keeps the active period in `pollMs`. Each poll first compares it with the saved choice and, when they differ, cancels the poll timer and sets `$.clock.every` again at the new period, so a change applies at the next refresh with no reopen: the next read still comes at the old rhythm, and the reads after it are at the new one. Nothing else reads `refresh`: the 83 ms flight frames, the 250 ms blink timer and the 500 ms demo tick have their own timers. The pane row has the same shape as the Blink row, and a dim line under it names the wait of the highlighted choice. A busy-poll guard of 10 s (`BUSY_MS`) stays the same.
 - Group 11, lighter instruction blue (captain: the old blue is a bit dark): the default `down` is `#87afff` (xterm 111), where it was `#5f87ff`. Relative luminance (WCAG): `#87afff` 0.43, the old blue 0.27, the report green `#00d75f` 0.49. `#87d7ff` was not used: it reads as cyan, which the captain dropped. The other presets were checked for the same fault: `high-contrast` instruction `#87d7ff` 0.61, `colour-blind` `#f0e442` 0.74 and `monochrome` `#ffffff` 1.00, so none changes. The distance (CIELAB) of instruction and report is 118.5 in the default preset. The identity palette was not changed, as the captain's values stay until the captain picks: violet `#af87ff` is 35.0 from the new blue (it was 20.7 from the old one, so it is further apart now), magenta `#d75fd7` is 56.6, pink `#ff5f87` 79.1, tan `#d7af87` 69.9 and orange `#ff8700` 122.9. Violet is the closest pair and is the one to change if the captain wants more room. A test holds the new value, its lightness and the lightness floor of every preset.
+- Group 12, no `FM_QUARTERDECK_HOME` (captain: do we really need this env var?). The mods API gives the session working directory: `SessionStartInput.cwd` and `$.session.cwd()` (an absolute path, read in `claude-code/index.d.ts`). `findHome` in `register.js` reads it each time the live pane opens, because `/cd` may move a session, and takes it as the firstmate home when `bin/fm-session-start.sh` and `data/` exist in it (two `$.fs.exists` calls, no other read). Otherwise the mod does not poll and the pane shows `open Claude Code in a firstmate home` (36 columns). `BAD_HOME` is gone: a working directory is always absolute. The local settings file needs only `"env": { "FM_QUARTERDECK": "1" }` now. The main firstmate removes `FM_QUARTERDECK_HOME` from its own `.claude/settings.local.json` after the report. The demo needs no home and works in any directory.
 

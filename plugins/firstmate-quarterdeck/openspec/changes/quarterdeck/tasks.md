@@ -183,3 +183,9 @@ Group 11 (round 3): lighter instruction blue.
 - [x] 16.2 Check the other presets' instruction colour for darkness and the identity palette distance to the new blue (report only: violet is 35.0 from it).
 - [x] 16.3 Test the new value, its lightness (at least 0.4, within 0.1 of the green) and the lightness floor of every preset.
 
+Group 12 (round 3): no `FM_QUARTERDECK_HOME`.
+
+- [x] 17.1 Check the mods API for the session working directory (`$.session.cwd()` and `SessionStartInput.cwd`: both exist).
+- [x] 17.2 Take the home from the working directory when `bin/fm-session-start.sh` and `data/` exist; otherwise show `open Claude Code in a firstmate home`. Drop `FM_QUARTERDECK_HOME` and `BAD_HOME`.
+- [x] 17.3 Update the tests (the world takes the working directory, the marker and data checks, a relative directory), the spec, proposal and design setup steps.
+
