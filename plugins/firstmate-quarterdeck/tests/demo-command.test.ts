@@ -171,7 +171,7 @@ test('the demo leaves the stored mode and the live pane after it draws the store
 })
 
 test('the demo blinks the receiver name as each demo message arrives: reverse, normal after 250 ms, normal after 2 s', async ($, on) => {
-  const { clock } = await started($, on)
+  const { clock } = await started($, on, { store: { blinkSpeed: '250', blinkStyle: 'reverse' } })
   const names = async () => {
     const out: string[] = []
     const walk = (n: any) => {

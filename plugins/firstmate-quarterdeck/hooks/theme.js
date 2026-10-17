@@ -43,6 +43,7 @@ export const PRESETS = {
     working: c(0xffffff), idle: c(0x808080), waiting: c(0xd0d0d0), stopped: c(0xa8a8a8),
     down: c(0xffffff), up: c(0xa0a0a0), lane: c(LINE_COLOR),
     identity: [], // shades of gray carry no identity: a second mate keeps the plain colours
+    noPulse: true, // the arrow colours are grays, so the blink style colour pulse falls back to bold and underline
   },
 }
 export const PRESET_NAMES = Object.keys(PRESETS)

@@ -209,7 +209,7 @@ The demo SHALL draw in the colour preset the captain stored and SHALL blink the 
 
 #### Scenario: Demo blink
 - **WHEN** a demo message reaches its receiver
-- **THEN** the name of the receiver is in reverse video for 250 ms steps for the stored blink time, and normal after it
+- **THEN** the name of the receiver blinks in the stored style and speed for the stored blink time, and is normal after it
 
 ### Requirement: Demo script
 The demo SHALL play a scenario of 64 seconds once, as data (a roster and events by second), and the records SHALL stay as they are after it. The records SHALL carry whole-second `at=` values like real records, and events that must keep their order SHALL be at least 1 second apart. The scenario SHALL contain, in this order:
@@ -322,11 +322,11 @@ The Motion section SHALL have a Refresh row, after the Blink row, with the choic
 - **THEN** the records are read every 2 s
 
 ### Requirement: Receiver blink
-WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself, with reverse video, and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between reverse video and normal every 250 ms, starting with reverse video at the arrival. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
+WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between its blink look and normal every step, starting with the blink look at the arrival. The step SHALL be the blink speed and the blink look SHALL be the blink style (see the requirements Blink speed setting and Blink style setting). The blink time SHALL NOT change with the speed or the style. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
 
 #### Scenario: A worker report reaches its second mate
 - **WHEN** the dot of a report from a worker reaches the line of its second mate, with the blink time at 2 s
-- **THEN** the name of the second mate is in reverse video, normal 250 ms later, in reverse video again 250 ms after that, and normal from 2 s on
+- **THEN** with the default speed and style, the name of the second mate is in the report colour, in its own colour 500 ms later, in the report colour again 500 ms after that, and in its own colour from 2 s on
 
 #### Scenario: Blink off
 - **WHEN** the blink time is `off` and a message arrives
@@ -355,7 +355,7 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **THEN** the first line is `⎈ QUARTERDECK SETTINGS`, followed by the hint, the section `Colours` with 4 presets, the section `Motion` with the Blink row, the sample and the legend
 
 ### Requirement: Blink setting
-The Motion section SHALL have a Blink row with the choices `off`, `1s`, `2s`, `3s` and `5s`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `blink`, and the default SHALL be `2s`. WHILE the stored value names no choice, the mod SHALL use `2s`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the live blink at once and close the pane. WHEN the pane opens, and WHEN the highlight moves onto a choice, the sample SHALL blink its receiver `alpha-mate` for that choice, in steps of 250 ms. The sample line SHALL name the highlighted choice (`sample: <preset> · blink <choice>`). The sample blink SHALL stop when the pane closes.
+The Motion section SHALL have a Blink row with the choices `off`, `1s`, `2s`, `3s` and `5s`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `blink`, and the default SHALL be `2s`. WHILE the stored value names no choice, the mod SHALL use `2s`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the live blink at once and close the pane. WHEN the pane opens, and WHEN the highlight moves onto a choice, the sample SHALL blink its receiver `alpha-mate` for that choice, at the highlighted speed and in the highlighted style. The sample line SHALL name the highlighted choices (`sample: <preset> · blink <choice> <speed>ms <style>`). The sample blink SHALL stop when the pane closes.
 
 #### Scenario: Pick 5s
 - **WHEN** the captain moves the highlight to `5s` and presses Enter
@@ -363,7 +363,29 @@ The Motion section SHALL have a Blink row with the choices `off`, `1s`, `2s`, `3
 
 #### Scenario: Live sample
 - **WHEN** the pane opens with the saved blink `1s`
-- **THEN** the sample name is in reverse video for 250 ms, normal for 250 ms, in reverse video for 250 ms, and normal from 500 ms on
+- **THEN** with the speed 250 and the style reverse, the sample name is in reverse video for 250 ms, normal for 250 ms, in reverse video for 250 ms, and normal from 500 ms on
+
+### Requirement: Blink speed setting
+The Motion section SHALL have a Speed row, after the Blink row, with the choices `250`, `500` and `1000` (milliseconds per step, drawn `250 ms`, `500 ms` and `1000 ms`), with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `blinkSpeed`, and the default SHALL be `500`. IF the stored value names no choice, or the store has no such key (a store saved by an earlier round), THEN the mod SHALL use `500`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the live blink at once and close the pane. The speed SHALL set the length of one step (on, then off) and SHALL NOT change the blink time.
+
+#### Scenario: Pick 1000 ms
+- **WHEN** the captain presses Enter on `1000 ms`
+- **THEN** the store holds `1000` under `blinkSpeed` and the next blink keeps each look for 1000 ms and ends normal at the blink time
+
+### Requirement: Blink style setting
+The Motion section SHALL have a Style row, after the Speed row, with the choices `reverse`, `colour pulse`, `bold+underline` and `dim`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `blinkStyle` (`reverse`, `pulse`, `bold` or `dim`), and the default SHALL be `pulse`. IF the stored value names no choice, or the store has no such key, THEN the mod SHALL use `pulse`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the live blink at once and close the pane. The style SHALL change the name only, in the same colour unless it says otherwise: `reverse` switches the name between reverse video and normal. `colour pulse` switches the name between its normal colour and the colour of the arrow of the arriving message (the instruction colour of the preset for an instruction, the report colour for a report), with no reverse video. `bold+underline` switches the name between bold with underline and normal. `dim` switches the name between dim and normal brightness. WHERE the preset is `monochrome`, `colour pulse` SHALL draw as `bold+underline`, because the arrow colours of that preset are shades of gray. In every style and every preset the blink SHALL end on the normal state.
+
+#### Scenario: Colour pulse of a report
+- **WHEN** a report reaches the line of its second mate, with the style `colour pulse`
+- **THEN** the name of the second mate takes the report colour for one step, its own colour for the next step, and has no reverse video
+
+#### Scenario: Colour pulse in monochrome
+- **WHEN** the preset is `monochrome` and the style is `colour pulse`
+- **THEN** the name switches between bold with underline and normal
+
+#### Scenario: Round 3 settings
+- **WHEN** the store holds `colours`, `blink` and `refresh` but no `blinkSpeed` and no `blinkStyle`
+- **THEN** the mod keeps the saved values and uses 500 ms and `colour pulse`
 
 ### Requirement: Legend of the symbols in the settings pane
 The settings pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane. The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.

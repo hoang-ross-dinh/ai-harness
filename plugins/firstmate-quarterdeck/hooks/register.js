@@ -6,10 +6,10 @@ import { quarterdeck } from './draw.js'
 import { MockDataSource } from './mock.js'
 import { TOUR } from './scenario.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
-import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
+import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, SPEED_KEY, STYLE_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
-import { Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
+import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
@@ -43,6 +43,10 @@ let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
 let blink = DEFAULT_BLINK // the saved blink time name; stored with $.store under `blink`
 let pickedBlink = DEFAULT_BLINK // the blink time the settings pane has highlighted
+let speed = DEFAULT_SPEED // the saved blink speed (ms per step); stored with $.store under `blinkSpeed`
+let pickedSpeed = DEFAULT_SPEED
+let style = DEFAULT_STYLE // the saved blink style; stored with $.store under `blinkStyle`
+let pickedStyle = DEFAULT_STYLE
 let refresh = DEFAULT_REFRESH // the saved record read interval name; stored with $.store under `refresh`
 let pickedRefresh = DEFAULT_REFRESH // the interval the settings pane has highlighted
 let pollMs = 0 // the interval the poll timer runs at now
@@ -72,19 +76,20 @@ async function paintKeys($, keys) {
 // so each step falls 250 ms after its own arrival. `now` is the time of the last arrival or wake, and the drawing reads
 // the phase at that time. The live pane and the sample of the settings pane each have one.
 class Blinker {
-  constructor(ms, pane) {
+  constructor(ms, step, pane) {
     this.pane = pane // the pane that shows this blink, when it has its own: its timer ends with the pane
     this.now = 0
-    this.setMs(ms)
+    this.setMs(ms, step)
   }
 
-  setMs(ms) {
+  setMs(ms, step) {
     this.stop()
-    this.blinks = new Blinks(ms)
+    this.blinks = new Blinks(ms, step)
   }
 
-  reversed(id) {
-    return this.blinks.reversed(id, this.now)
+  // false while the name is normal, else { style, dir } for the drawing
+  look(id, style, theme) {
+    return blinkLook(this.blinks, id, this.now, style, theme)
   }
 
   stop() {
@@ -96,9 +101,9 @@ class Blinker {
 
 // A message arrived at `id`: its name starts to blink, or starts again. (`$` is never passed to a method, so these are
 // functions of the mod, not methods of Blinker.)
-async function arrive($, b, id) {
+async function arrive($, b, id, dir) {
   b.now = await $.clock.now()
-  b.blinks.start(id, b.now)
+  b.blinks.start(id, b.now, dir)
   $.ui.invalidate('ui.render') // also with blink off: the settings pane names the highlighted time in its sample line
   schedule($, b) // sets no timer when no name blinks (blink off)
 }
@@ -118,8 +123,8 @@ function schedule($, b) {
   })
 }
 
-const live = new Blinker(blinkMs(DEFAULT_BLINK)) // the names that blink in the pane
-const sample = new Blinker(blinkMs(DEFAULT_BLINK), SETTINGS_PANE) // the name that blinks in the sample of the settings pane
+const live = new Blinker(blinkMs(DEFAULT_BLINK), speedMs(DEFAULT_SPEED)) // the names that blink in the pane
+const sample = new Blinker(blinkMs(DEFAULT_BLINK), speedMs(DEFAULT_SPEED), SETTINGS_PANE) // the name that blinks in the sample of the settings pane
 
 async function frame($) {
   try {
@@ -130,7 +135,7 @@ async function frame($) {
     const touched = new Set()
     const arrived = []
     for (const f of flights) {
-      if (f.step()) arrived.push(f.msg.to)
+      if (f.step()) arrived.push(f.msg)
       touched.add(f.key)
     }
     flights = flights.filter((f) => !f.gone)
@@ -141,7 +146,7 @@ async function frame($) {
     await paintKeys($, touched)
     // the pane closed during the paint (Escape skips the ui.close hook): no blink starts after the close
     if (!source || (arrived.length && !(await paneIsUp($)))) return stopPolling()
-    for (const id of arrived) await arrive($, live, id)
+    for (const m of arrived) await arrive($, live, m.to, m.dir)
   } catch {
     // a failed frame is skipped
   }
@@ -301,8 +306,8 @@ function applyColours($, name) {
 // The sample of the settings pane blinks its receiver for the highlighted blink time, at the opening and at each move
 // of the ring onto a blink choice.
 async function restartSample($) {
-  sample.setMs(blinkMs(pickedBlink))
-  await arrive($, sample, SAMPLE_RECEIVER)
+  sample.setMs(blinkMs(pickedBlink), speedMs(pickedSpeed))
+  await arrive($, sample, SAMPLE_RECEIVER, 'down') // the sample name gets an instruction
 }
 
 // Enter on a blink time: save it, apply it and close the pane, like a preset.
@@ -310,7 +315,31 @@ async function chooseBlink($, name) {
   try {
     await $.store.set('blink', name)
     blink = name
-    live.setMs(blinkMs(name))
+    live.setMs(blinkMs(name), speedMs(speed))
+    sample.stop()
+    await $.ui.close({ id: SETTINGS_PANE })
+  } catch {
+    // a second Enter or a refused write: nothing more to do
+  }
+}
+
+// Enter on a blink speed or style: save it, apply it and close the pane, like the blink time.
+async function chooseSpeed($, name) {
+  try {
+    await $.store.set('blinkSpeed', name)
+    speed = name
+    live.setMs(blinkMs(blink), speedMs(name))
+    sample.stop()
+    await $.ui.close({ id: SETTINGS_PANE })
+  } catch {
+    // a second Enter or a refused write: nothing more to do
+  }
+}
+
+async function chooseStyle($, name) {
+  try {
+    await $.store.set('blinkStyle', name)
+    style = name
     sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {
@@ -355,7 +384,9 @@ export function register(on) {
     sample.stop()
     theme = themeOf(colours)
     blink = blinkName(await $.store.get('blink')) ?? DEFAULT_BLINK
-    live.setMs(blinkMs(blink))
+    speed = speedName(await $.store.get('blinkSpeed')) ?? DEFAULT_SPEED // a store of an older round has neither key
+    style = styleName(await $.store.get('blinkStyle')) ?? DEFAULT_STYLE
+    live.setMs(blinkMs(blink), speedMs(speed))
     // One warning per session when the on switch is set in a directory that is no firstmate home (not on stdout: it would
     // break the screen). The live pane then shows the same text as its one line.
     root = await findHome($)
@@ -419,6 +450,8 @@ export function register(on) {
     }
     picked = colours
     pickedBlink = blink
+    pickedSpeed = speed
+    pickedStyle = style
     pickedRefresh = refresh
     await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
     await restartSample($)
@@ -440,6 +473,20 @@ export function register(on) {
       const name = blinkName(el.slice(BLINK_KEY.length))
       if (name) {
         pickedBlink = name
+        await restartSample($)
+      }
+    }
+    if (active && el?.startsWith(SPEED_KEY)) {
+      const name = speedName(el.slice(SPEED_KEY.length))
+      if (name) {
+        pickedSpeed = name
+        await restartSample($)
+      }
+    }
+    if (active && el?.startsWith(STYLE_KEY)) {
+      const name = styleName(el.slice(STYLE_KEY.length))
+      if (name) {
+        pickedStyle = name
         await restartSample($)
       }
     }
@@ -466,7 +513,7 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, refresh, pickedRefresh, reversed: (id) => sample.reversed(id), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressRefresh: (name) => void chooseRefresh($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, pickedRefresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
@@ -476,6 +523,6 @@ export function register(on) {
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports, so no line depends on the host's cut.
     const cols = bodyCols(e)
-    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => live.reversed(id) })
+    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => live.look(id, style, theme) })
   })
 }

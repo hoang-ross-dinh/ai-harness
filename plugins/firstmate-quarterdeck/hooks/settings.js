@@ -4,7 +4,7 @@
 import { quarterdeck } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
-import { BLINK_NAMES, DEFAULT_BLINK } from './blink.js'
+import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES, longestWait } from './refresh.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 
@@ -12,8 +12,10 @@ export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
 export const BLINK_KEY = 'blink:'
 export const REFRESH_KEY = 'refresh:'
+export const SPEED_KEY = 'speed:'
+export const STYLE_KEY = 'style:'
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
-export const PICKER_ROWS = 36 // the rows the pane draws: title and hint (2), Colours (header and 4 presets: 5), Motion (header, Blink, Refresh and its note: 4), the sample (divider and 11 lines: 12), the legend (rule and 12 rows: 13). A test counts the drawn rows.
+export const PICKER_ROWS = 39 // the rows the pane draws at 50 columns: title and hint (2), Colours (header and 4 presets: 5), Motion (header, Blink, Speed, Style (2 rows), Refresh and its note: 7), the sample (divider and 11 lines: 12), the legend (rule and 12 rows: 13). A test counts the drawn rows.
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {
@@ -86,27 +88,31 @@ const rule = (title, cols) => '── ' + title + ' ' + '─'.repeat(Math.max(0,
 
 // The rows of choices: a label, then one Button per choice, the saved one marked. Enter on a choice calls `press(name)`.
 // A row that is wider than the pane goes on in a second row under the first choice, so no row is wider than `cols`.
+// `shown(name)` is the text of a choice when it is not its name. WHERE the pane is narrower than NARROW, the label has a
+// line of its own and the choices have the whole width.
 const LABEL = 9
-function choiceRows(ui, { label, prefix, names, saved, press, cols }) {
+const NARROW = 40
+function choiceRows(ui, { label, prefix, names, saved, press, cols, shown = (n) => n }) {
   const { Box, Text, Button } = ui
-  const text = (name) => name + (name === saved ? ' (saved)' : '')
+  const text = (name) => shown(name) + (name === saved ? ' (saved)' : '')
+  const gutter = cols >= NARROW ? LABEL : 0
   const lines = [[]]
-  let used = LABEL
+  let used = gutter
   for (const name of names) {
     const w = width(text(name)) + (lines.at(-1).length ? 2 : 0)
     if (lines.at(-1).length && used + w > cols) {
       lines.push([])
-      used = LABEL
+      used = gutter
     }
     used += width(text(name)) + (lines.at(-1).length ? 2 : 0)
     lines.at(-1).push(name)
   }
-  return lines.map((line, n) =>
+  const rows = lines.map((line, n) =>
     Box({
       key: prefix + (n ? 'row-' + n : 'row'),
       flexDirection: 'row',
       children: [
-        Text({ dimColor: true, children: [(n ? '' : label).padEnd(LABEL)] }),
+        ...(gutter ? [Text({ dimColor: true, children: [(n ? '' : label).padEnd(gutter)] })] : []),
         ...line.flatMap((name, i) => [
           ...(i ? [Text({ key: prefix + 'gap-' + name, children: ['  '] })] : []),
           Button({ key: prefix + name, label: text(name), plain: true, onPress: () => press(name) }),
@@ -114,16 +120,17 @@ function choiceRows(ui, { label, prefix, names, saved, press, cols }) {
       ],
     }),
   )
+  return gutter ? rows : [Text({ key: prefix + 'label', dimColor: true, children: [label] }), ...rows]
 }
 
-// The settings pane, in sections: Colours (the presets) and Motion (the blink time and the refresh interval), then the sample and the legend.
+// The settings pane, in sections: Colours (the presets) and Motion (the blink time, speed and style, and the refresh interval), then the sample and the legend.
 // state: { saved, picked } are preset names, { blink, pickedBlink } blink names and { refresh, pickedRefresh } refresh names. `press(name)` is what Enter on a
 // preset does and `pressBlink(name)` what Enter on a blink time does. `reversed(id)` tells the sample which name is in
 // reverse video (the sample blinks its receiver for the highlighted blink time).
-export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, refresh = DEFAULT_REFRESH, pickedRefresh = refresh, reversed, cols = COLUMNS, press, pressBlink = () => {}, pressRefresh = () => {} }) {
+export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, pickedRefresh = refresh, reversed, cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {} }) {
   const { Box, Text, Button } = ui
   const head = (title) => Text({ dimColor: true, wrap: WRAP, children: [rule(title, cols)] })
-  const sampleTitle = '── sample: ' + PRESETS[picked].label + ' · blink ' + pickedBlink + ' '
+  const sampleTitle = '── sample: ' + PRESETS[picked].label + ' · blink ' + pickedBlink + ' ' + pickedSpeed + 'ms ' + pickedStyle + ' '
   return Box({
     flexDirection: 'column',
     children: [
@@ -141,6 +148,8 @@ export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedB
       ),
       head('Motion'),
       ...choiceRows(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink, cols }),
+      ...choiceRows(ui, { label: 'Speed', prefix: SPEED_KEY, names: SPEED_NAMES, saved: speed, press: pressSpeed, cols, shown: (n) => n + ' ms' }),
+      ...choiceRows(ui, { label: 'Style', prefix: STYLE_KEY, names: STYLE_NAMES, saved: style, press: pressStyle, cols, shown: (n) => STYLE_LABELS[n] }),
       ...choiceRows(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh, cols }),
       Text({ dimColor: true, wrap: WRAP, children: [fit('longest wait before a change shows: ' + longestWait(pickedRefresh) + 's', cols)] }),
       Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle + '─'.repeat(Math.max(0, cols - sampleTitle.length)), cols)] }),

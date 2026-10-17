@@ -8,6 +8,17 @@ import { COLUMNS, DIR, clean, NO_MESSAGES, fit, fitSegments, logParts, packCells
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
 const WRAP = 'truncate-end'
 
+// The props of a name that blinks, over its normal ones: `true` is the reverse style of rounds 1 to 3. A colour pulse takes the
+// colour of the arrow that arrived (down is the instruction colour, up the report colour).
+export function blinkProps(look, theme) {
+  if (!look) return {}
+  const { style, dir } = look === true ? { style: 'reverse' } : look
+  if (style === 'pulse') return { color: (theme ?? DEFAULT_THEME)[dir === 'up' ? 'up' : 'down'].text }
+  if (style === 'bold') return { bold: true, underline: true }
+  if (style === 'dim') return { dimColor: true }
+  return { inverse: true }
+}
+
 // One station line: mark, short name, age, start of the last report. `indent` is the blank column in front of a
 // worker line; it comes out of the budget.
 export class Station {
@@ -16,7 +27,7 @@ export class Station {
     this.firstmate = firstmate
     this.theme = theme
     this.identity = identity // the name colour of a second mate: its identity colour
-    this.reversed = reversed // the name is in reverse video: a message has just arrived here (blink.js)
+    this.reversed = reversed // the name blinks: a message has just arrived here (blink.js). false, true (reverse) or { style, dir }
   }
 
   draw(ui, key, cols = COLUMNS, indent = '') {
@@ -25,7 +36,7 @@ export class Station {
     return Text({
       key,
       wrap: WRAP,
-      children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, color: this.identity?.text, inverse: this.reversed || undefined, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
+      children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, color: this.identity?.text, ...blinkProps(this.reversed, this.theme), children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
     })
   }
 }

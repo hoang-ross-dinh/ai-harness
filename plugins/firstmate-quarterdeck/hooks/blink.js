@@ -1,7 +1,8 @@
 // quarterdeck blink: pure, the state of the receiver blinks. No `$`, no timers, no I/O.
-// When a message arrives, the NAME of its receiver switches between reverse video and normal every 250 ms for the blink
-// time, then stays normal. The mod draws the blink itself (the `inverse` Text prop): no terminal blink attribute.
-export const BLINK_STEP_MS = 250
+// When a message arrives, the NAME of its receiver switches between its look on and its normal look every step for the blink
+// time, then stays normal. The step is the blink speed (250, 500 or 1000 ms) and the look is the blink style: reverse video,
+// a colour pulse (the name takes the colour of the arriving arrow), bold and underline, or dim. The mod draws the blink
+// itself: no terminal blink attribute.
 export const BLINK_CHOICES = { off: 0, '1s': 1000, '2s': 2000, '3s': 3000, '5s': 5000 } // name -> blink time in ms
 export const BLINK_NAMES = Object.keys(BLINK_CHOICES)
 export const DEFAULT_BLINK = '2s'
@@ -13,39 +14,67 @@ export function blinkName(text) {
 }
 export const blinkMs = (text) => BLINK_CHOICES[blinkName(text) ?? DEFAULT_BLINK]
 
-// The blinking receivers by id, each with the time of its last arrival. The phase follows the elapsed time, so a late or
-// skipped timer call cannot shift it: a receiver is in reverse video while the elapsed time is below the blink time and
-// its 250 ms step is even, and normal otherwise. The blink time is a multiple of 250 ms, so every blink ends on normal.
-// A new arrival at the same receiver sets its start time again.
+// The speed: the milliseconds of one step (on, then off). The blink time does not change with it.
+export const SPEED_CHOICES = { 250: 250, 500: 500, 1000: 1000 } // name -> step in ms
+export const SPEED_NAMES = Object.keys(SPEED_CHOICES)
+export const DEFAULT_SPEED = '500'
+export function speedName(text) {
+  const t = String(text ?? '').trim()
+  return Object.hasOwn(SPEED_CHOICES, t) ? t : null
+}
+export const speedMs = (text) => SPEED_CHOICES[speedName(text) ?? DEFAULT_SPEED]
+
+// The style: how the name looks while the blink is on.
+export const STYLE_LABELS = { reverse: 'reverse', pulse: 'colour pulse', bold: 'bold+underline', dim: 'dim' }
+export const STYLE_NAMES = Object.keys(STYLE_LABELS)
+export const DEFAULT_STYLE = 'pulse'
+export function styleName(text) {
+  const t = String(text ?? '').trim().toLowerCase()
+  return Object.hasOwn(STYLE_LABELS, t) ? t : null
+}
+// A preset whose arrow colours are no colours (monochrome: shades of gray, and no identity colour on the name) has `noPulse`:
+// a colour pulse there would hardly show, so it draws as bold and underline.
+export const effectiveStyle = (style, theme) => (style === 'pulse' && theme?.noPulse ? 'bold' : style)
+
+// The blinking receivers by id, each with the time and the direction of its last arrival. The phase follows the elapsed
+// time, so a late or skipped timer call cannot shift it: a receiver is on while the elapsed time is below the blink time
+// and its step is even, and normal otherwise. The blink time is a multiple of every step, so every blink ends at a step edge
+// and then stays normal. A new arrival at the same receiver sets its start time again.
 export class Blinks {
-  constructor(ms) {
+  constructor(ms, step = SPEED_CHOICES[DEFAULT_SPEED]) {
     this.ms = ms
+    this.step = step
     this.starts = new Map()
   }
 
-  start(id, now) {
-    if (this.ms > 0) this.starts.set(id, now)
+  start(id, now, dir = 'down') {
+    if (this.ms > 0) this.starts.set(id, { t: now, dir })
+  }
+
+  // The direction of the arrival while the receiver is on, else null.
+  phase(id, now) {
+    const s = this.starts.get(id)
+    if (!s) return null
+    const elapsed = now - s.t
+    return elapsed >= 0 && elapsed < this.ms && Math.floor(elapsed / this.step) % 2 === 0 ? s.dir : null
   }
 
   reversed(id, now) {
-    const t = this.starts.get(id)
-    if (t === undefined) return false
-    const elapsed = now - t
-    return elapsed >= 0 && elapsed < this.ms && Math.floor(elapsed / BLINK_STEP_MS) % 2 === 0
+    return this.phase(id, now) !== null
   }
 
   // Forgets the blinks that have run their time. Returns true while one is left.
   prune(now) {
-    for (const [id, t] of this.starts) if (now - t >= this.ms) this.starts.delete(id)
+    for (const [id, s] of this.starts) if (now - s.t >= this.ms) this.starts.delete(id)
     return this.starts.size > 0
   }
 
   // Milliseconds from `now` to the next change of any receiver (its next step or its end), or null when none blinks.
   untilNext(now) {
     let next = null
-    for (const t of this.starts.values()) {
+    for (const { t } of this.starts.values()) {
       const e = Math.max(0, now - t)
-      const d = BLINK_STEP_MS - (e % BLINK_STEP_MS)
+      const d = this.step - (e % this.step)
       next = next === null ? d : Math.min(next, d)
     }
     return next
@@ -54,4 +83,10 @@ export class Blinks {
   clear() {
     this.starts.clear()
   }
+}
+
+// What the drawing gets for one name: false while it is normal, else { style, dir } (the style already resolved for the preset).
+export function blinkLook(blinks, id, now, style, theme) {
+  const dir = blinks.phase(id, now)
+  return dir === null ? false : { style: effectiveStyle(style, theme), dir }
 }

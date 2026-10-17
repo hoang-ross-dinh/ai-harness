@@ -2,12 +2,14 @@
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS, flightPath, makeFlight } from '../hooks/anim.js'
 import { plan } from '../hooks/layout.js'
-import { BLINK_CHOICES, BLINK_NAMES, BLINK_STEP_MS, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from '../hooks/blink.js'
+import { BLINK_CHOICES, BLINK_NAMES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_NAMES, blinkLook, blinkMs, blinkName, effectiveStyle, speedMs, speedName, styleName } from '../hooks/blink.js'
 import { Station } from '../hooks/draw.js'
 import { PRESET_NAMES } from '../hooks/theme.js'
 import { COMMAND, MATE_HOME, ROOT, MSG, RENDER, START, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
+const BLINK_STEP_MS = 250 // the speed the older tests keep
+const OLD = { blinkSpeed: '250', blinkStyle: 'reverse' } // the look of rounds 1 to 3: 250 ms steps, reverse video
 const table = { Text: (p: any) => ({ type: 'Text', props: p, children: p.children }) }
 const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
 const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
@@ -25,9 +27,8 @@ test('the choices are off, 1s, 2s, 3s and 5s, and 2s is the default', () => {
 })
 
 test('the phase follows the elapsed time: reverse on even steps, normal on odd steps, and normal from the blink time on', () => {
-  expect(BLINK_STEP_MS).toBe(250)
-  for (const ms of Object.values(BLINK_CHOICES).filter(Boolean)) {
-    const b = new Blinks(ms)
+    for (const ms of Object.values(BLINK_CHOICES).filter(Boolean)) {
+    const b = new Blinks(ms, 250)
     b.start('x', 1000)
     for (let e = 0; e < ms; e += 125) expect(b.reversed('x', 1000 + e)).toBe(Math.floor(e / 250) % 2 === 0) // 0, 249 on; 250, 499 off ...
     expect(b.reversed('x', 1000 + 249)).toBe(true)
@@ -41,7 +42,7 @@ test('the phase follows the elapsed time: reverse on even steps, normal on odd s
 })
 
 test('a late timer cannot shift the phase: the phase is read from the time, and a jump past the end gives normal', () => {
-  const b = new Blinks(2000)
+  const b = new Blinks(2000, 250)
   b.start('x', 0)
   expect(b.reversed('x', 500)).toBe(true) // a timer that skipped the steps at 250: still step 2, reverse
   expect(b.reversed('x', 750)).toBe(false)
@@ -52,7 +53,7 @@ test('a late timer cannot shift the phase: the phase is read from the time, and 
 })
 
 test('untilNext gives the time to the next step of any receiver, and null when none blinks', () => {
-  const b = new Blinks(2000)
+  const b = new Blinks(2000, 250)
   expect(b.untilNext(0)).toBeNull()
   b.start('x', 0)
   expect(b.untilNext(0)).toBe(250)
@@ -65,11 +66,11 @@ test('untilNext gives the time to the next step of any receiver, and null when n
 })
 
 test('blink off never reverses, and a new arrival at the same receiver starts the blink again', () => {
-  const off = new Blinks(0)
+  const off = new Blinks(0, 250)
   off.start('x', 0)
   expect(off.reversed('x', 0)).toBe(false)
   expect(off.untilNext(0)).toBeNull()
-  const b = new Blinks(2000)
+  const b = new Blinks(2000, 250)
   b.start('x', 0)
   b.start('y', 0)
   expect(b.reversed('x', 750)).toBe(false) // step 3: normal
@@ -130,7 +131,7 @@ const report = (fs: Map<string, string>, id: string) => fs.set(statusOf(id), fs.
 
 for (const [ms, blinkOver] of [[2000, {}], [1000, { blink: '1s' }], [5000, { blink: '5s' }]] as const) {
   test(`the receiver name blinks every 250 ms for ${ms} ms after the flight arrives, then stays normal`, async ($, on) => {
-    const { clock, fs } = await started($, on, { store: blinkOver })
+    const { clock, fs } = await started($, on, { store: { ...OLD, ...blinkOver } })
     report(fs, 'alpha-sample') // a worker report: the receiver is the second mate
     await clock.advance(2000 + ARRIVE - 1)
     expect(await reversedNames($)).toEqual([]) // the dot has not arrived
@@ -150,7 +151,7 @@ for (const [ms, blinkOver] of [[2000, {}], [1000, { blink: '1s' }], [5000, { bli
 }
 
 test('with blink off no name reverses',async ($, on) => {
-  const { clock, fs } = await started($, on, { store: { blink: 'off' } })
+  const { clock, fs } = await started($, on, { store: { ...OLD, blink: 'off' } })
   report(fs, 'alpha-mate')
   await clock.advance(2000 + 10 * FRAME_MS)
   expect(await reversedNames($)).toEqual([])
@@ -171,7 +172,7 @@ async function sample($: any, clock: any, ms: number) {
 const edges = (times: number[]) => times.filter((t, i) => i === 0 || t - times[i - 1] > 50).map((t) => t)
 
 test('the firstmate and a worker blink every 250 ms for the blink time too, from their own arrival', async ($, on) => {
-  const { clock, fs } = await started($, on)
+  const { clock, fs } = await started($, on, { store: OLD })
   report(fs, 'alpha-mate') // a mate report: the receiver is the firstmate
   const a = await sample($, clock, 4500)
   expect(Object.keys(a)).toEqual(['firstmate'])
@@ -188,7 +189,7 @@ test('the firstmate and a worker blink every 250 ms for the blink time too, from
 })
 
 test('two receivers blink independently, each 250 ms from its own arrival', async ($, on) => {
-  const { clock, fs } = await started($, on)
+  const { clock, fs } = await started($, on, { store: OLD })
   report(fs, 'alpha-mate') // receiver: the firstmate
   await clock.advance(1000) // the second report arrives some time into the first blink, whatever the poll offset
   report(fs, 'alpha-sample') // receiver: the second mate
@@ -203,7 +204,7 @@ test('two receivers blink independently, each 250 ms from its own arrival', asyn
 })
 
 test('a new arrival at the same receiver restarts the blink', async ($, on) => {
-  const { clock, fs } = await started($, on, { store: { blink: '5s' } })
+  const { clock, fs } = await started($, on, { store: { ...OLD, blink: '5s' } })
   report(fs, 'alpha-sample')
   let t = 0
   const first = async () => {
