@@ -5,13 +5,15 @@ import { quarterdeck } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fitSegments, plan } from './layout.js'
 import { BLINK_NAMES, DEFAULT_BLINK } from './blink.js'
+import { DEFAULT_REFRESH, REFRESH_NAMES, longestWait } from './refresh.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
 export const BLINK_KEY = 'blink:'
+export const REFRESH_KEY = 'refresh:'
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
-export const PICKER_ROWS = 40 // title, hint, Colours (header and 4 presets), Motion (header and the Blink row), the sample (divider and 11 lines), then the legend (13 lines)
+export const PICKER_ROWS = 42 // title, hint, Colours (header and 4 presets), Motion (header, the Blink row, the Refresh row and its note), the sample (divider and 11 lines), then the legend (13 lines)
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {
@@ -98,11 +100,11 @@ function choiceRow(ui, { label, prefix, names, saved, press }) {
   })
 }
 
-// The settings pane, in sections: Colours (the presets) and Motion (the blink time), then the sample and the legend.
-// state: { saved, picked } are preset names and { blink, pickedBlink } blink names. `press(name)` is what Enter on a
+// The settings pane, in sections: Colours (the presets) and Motion (the blink time and the refresh interval), then the sample and the legend.
+// state: { saved, picked } are preset names, { blink, pickedBlink } blink names and { refresh, pickedRefresh } refresh names. `press(name)` is what Enter on a
 // preset does and `pressBlink(name)` what Enter on a blink time does. `reversed(id)` tells the sample which name is in
 // reverse video (the sample blinks its receiver for the highlighted blink time).
-export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, reversed, cols = COLUMNS, press, pressBlink = () => {} }) {
+export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, refresh = DEFAULT_REFRESH, pickedRefresh = refresh, reversed, cols = COLUMNS, press, pressBlink = () => {}, pressRefresh = () => {} }) {
   const { Box, Text, Button } = ui
   const head = (title) => Text({ dimColor: true, wrap: WRAP, children: [rule(title, cols)] })
   const sampleTitle = '── sample: ' + PRESETS[picked].label + ' · blink ' + pickedBlink + ' '
@@ -123,6 +125,8 @@ export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedB
       ),
       head('Motion'),
       choiceRow(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink }),
+      choiceRow(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh }),
+      Text({ dimColor: true, wrap: WRAP, children: ['longest wait before a change shows: ' + longestWait(pickedRefresh) + 's'] }),
       Text({ dimColor: true, wrap: WRAP, children: [sampleTitle + '─'.repeat(Math.max(0, cols - sampleTitle.length))] }),
       quarterdeck(ui, sampleView(themeOf(picked), cols, reversed)),
       ...new Legend(themeOf(picked)).draw(ui, cols),

@@ -260,6 +260,17 @@ The mod SHALL draw the workers of a deck in one order that does not change betwe
 - **WHEN** the reader finishes the reads of the same workers in a different order on the next poll
 - **THEN** the worker lines are in the same order as before
 
+### Requirement: Refresh setting
+The Motion section SHALL have a Refresh row, after the Blink row, with the choices `1s`, `2s`, `5s` and `10s`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `refresh`, and the default SHALL be `2s`. WHILE the stored value names no choice, the mod SHALL use `2s`. The choice SHALL set the interval at which the live pane reads the firstmate records. WHEN the captain presses Enter on a choice, the mod SHALL store it and close the pane, and the live pane, if open, SHALL take the new interval at its next refresh, with no reopen. The choice SHALL NOT change the 83 ms flight frames, the 250 ms blink steps or the interval of the demo. One dim line under the row SHALL read `longest wait before a change shows: <n>s` for the highlighted choice, and every line of the row SHALL fit the pane (50 columns).
+
+#### Scenario: Slower refresh
+- **WHEN** the captain presses Enter on `10s` while the live pane is open and has read the records every 2 s
+- **THEN** the store holds `10s` under `refresh`, the next read still comes at the old rhythm, and the reads after it are 10 s apart
+
+#### Scenario: Unknown stored value
+- **WHEN** the store holds `3s` under `refresh`
+- **THEN** the records are read every 2 s
+
 ### Requirement: Receiver blink
 WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself, with reverse video, and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between reverse video and normal every 250 ms, starting with reverse video at the arrival. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
 
@@ -279,7 +290,7 @@ The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind`
 - **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in blue and reports in green
 
 ### Requirement: Settings pane
-WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the pane is closed, the mod SHALL open a small focused pane titled `⎈ QUARTERDECK SETTINGS`. The pane SHALL have labelled sections, in this order: `Colours`, which lists the 4 presets, and `Motion`, which has the Blink row. Below the sections the pane SHALL draw the sample (the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction, in the highlighted preset) and then the legend. A later setting SHALL be added as a row in a section, or as a new section, with no change to the title. WHEN the arrow keys move the highlight onto a preset, the sample SHALL follow it. WHEN the captain presses Enter on a preset or a setting value, the mod SHALL store it, apply it and close the pane. WHEN the pane is open and the captain runs the command with no argument, or presses Escape, the pane SHALL close and change nothing.
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the pane is closed, the mod SHALL open a small focused pane titled `⎈ QUARTERDECK SETTINGS`. The pane SHALL have labelled sections, in this order: `Colours`, which lists the 4 presets, and `Motion`, which has the Blink row and the Refresh row. Below the sections the pane SHALL draw the sample (the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction, in the highlighted preset) and then the legend. A later setting SHALL be added as a row in a section, or as a new section, with no change to the title. WHEN the arrow keys move the highlight onto a preset, the sample SHALL follow it. WHEN the captain presses Enter on a preset or a setting value, the mod SHALL store it, apply it and close the pane. WHEN the pane is open and the captain runs the command with no argument, or presses Escape, the pane SHALL close and change nothing.
 
 #### Scenario: Pick a preset
 - **WHEN** the captain runs `/quarterdeck-settings`, moves to `monochrome` and presses Enter
@@ -323,7 +334,7 @@ WHEN the captain runs `/quarterdeck-settings <name>` with the name of a preset (
 - **THEN** the answer is `usage: /quarterdeck-settings [default|high-contrast|colour-blind|monochrome]` and the stored choice is the same as before
 
 ### Requirement: The choice is kept per user
-The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entries `colours` and `blink` SHALL be the only things the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
+The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entries `colours`, `blink` and `refresh` SHALL be the only things the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
 
 #### Scenario: Restart
 - **WHEN** the captain chose `high-contrast` and starts a new session

@@ -6,6 +6,7 @@ import { FRAME_MS } from '../hooks/anim.js'
 import { DIR, STATE } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/theme.js'
 import { BLINK_NAMES } from '../hooks/blink.js'
+import { REFRESH_NAMES } from '../hooks/refresh.js'
 import { COMMAND, RENDER, START, dE, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
@@ -146,7 +147,7 @@ test('the picker pane draws the preset and blink buttons and the sample follows 
   await $.session.start(START)
   await $.command.run(SETTINGS)
   let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect((await ui.findAll({ type: 'Button' })).length).toBe(4 + 5) // 4 presets and 5 blink times
+  expect((await ui.findAll({ type: 'Button' })).length).toBe(4 + 5 + 4) // 4 presets, 5 blink times and 4 refresh intervals
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeDefined()
   await ui.unmount()
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
@@ -316,7 +317,7 @@ test('the pane is titled QUARTERDECK SETTINGS and has the sections Colours and M
   for (const x of l) expect([...x].length).toBeLessThanOrEqual(50)
   // the presets sit under Colours and the Blink row under Motion
   const keys = walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)
-  expect(keys).toEqual([...PRESET_NAMES.map((n) => 'preset:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n)])
+  expect(keys).toEqual([...PRESET_NAMES.map((n) => 'preset:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n)])
 })
 
 test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Enter on one calls pressBlink', () => {

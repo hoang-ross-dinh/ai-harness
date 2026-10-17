@@ -3,14 +3,14 @@ import { buildCrew, diffMessages } from './feed.js'
 import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
-import { BLINK_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
+import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
+import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
 import { BLINK_NAMES, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
-const POLL_MS = 2000
 
 const BUSY_MS = 10000 // a poll running longer than this is treated as hung
 
@@ -33,6 +33,9 @@ let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
 let blink = DEFAULT_BLINK // the saved blink time name; stored with $.store under `blink`
 let pickedBlink = DEFAULT_BLINK // the blink time the settings pane has highlighted
+let refresh = DEFAULT_REFRESH // the saved record read interval name; stored with $.store under `refresh`
+let pickedRefresh = DEFAULT_REFRESH // the interval the settings pane has highlighted
+let pollMs = 0 // the interval the poll timer runs at now
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is still open about once a second
 
@@ -179,6 +182,12 @@ async function poll($) {
       stopPolling()
       return
     }
+    // A new interval takes effect here, at the next refresh: the timer is set again at the new period.
+    if (timer && pollMs !== refreshMs(refresh)) {
+      timer.cancel()
+      pollMs = refreshMs(refresh)
+      timer = $.clock.every(pollMs, () => void poll($))
+    }
     const now = await $.clock.now()
     if (busy && now - busyAt < BUSY_MS) return
     busy = true
@@ -205,7 +214,8 @@ async function poll($) {
 async function startPolling($) {
   if (timer || !safeHome(root)) return
   crew = null // the first poll after opening fills the log and flies nothing
-  timer = $.clock.every(POLL_MS, () => void poll($))
+  pollMs = refreshMs(refresh)
+  timer = $.clock.every(pollMs, () => void poll($))
   void poll($)
 }
 
@@ -276,6 +286,18 @@ async function chooseBlink($, name) {
   }
 }
 
+// Enter on a refresh interval: save it and close the pane. The poll timer takes it at its next refresh.
+async function chooseRefresh($, name) {
+  try {
+    await $.store.set('refresh', name)
+    refresh = name
+    sample.stop()
+    await $.ui.close({ id: SETTINGS_PANE })
+  } catch {
+    // a second Enter or a refused write: nothing more to do
+  }
+}
+
 // Enter on a preset: save it, apply it and close the picker. This is the mod's only write, and it writes the choice only.
 async function choose($, name) {
   try {
@@ -302,6 +324,7 @@ export function register(on) {
     theme = themeOf(colours)
     blink = blinkName(await $.store.get('blink')) ?? DEFAULT_BLINK
     live.setMs(blinkMs(blink))
+    refresh = refreshName(await $.store.get('refresh')) ?? DEFAULT_REFRESH
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
     await $.command.register({ name: 'quarterdeck-settings', description: 'Pick the quarterdeck colours: /quarterdeck-settings [name]', immediate: true })
@@ -359,6 +382,7 @@ export function register(on) {
     }
     picked = colours
     pickedBlink = blink
+    pickedRefresh = refresh
     await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
     await restartSample($)
     return {}
@@ -382,6 +406,13 @@ export function register(on) {
         await restartSample($)
       }
     }
+    if (active && el?.startsWith(REFRESH_KEY)) {
+      const name = refreshName(el.slice(REFRESH_KEY.length))
+      if (name && name !== pickedRefresh) {
+        pickedRefresh = name
+        $.ui.invalidate('ui.render')
+      }
+    }
     return next(e)
   })
 
@@ -397,7 +428,7 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, reversed: (id) => sample.reversed(id), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, refresh, pickedRefresh, reversed: (id) => sample.reversed(id), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)

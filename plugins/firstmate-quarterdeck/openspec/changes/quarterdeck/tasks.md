@@ -170,3 +170,10 @@ Group 10 (round 3): settings pane.
 - [x] 15.3 Make the sample blink for the highlighted time through its own `Blinker`, and name the time in the sample line.
 - [x] 15.4 Update the settings tests and add tests for the title, sections, the row, the save, the live sample frames at 250 ms and the close.
 
+Group 10b (round 3): Refresh row.
+
+- [x] 15.5 Add `hooks/refresh.js` (choices, default, fallback) and read `refresh` from the store at session start.
+- [x] 15.6 Run the poll timer at the chosen period and set it again at the next poll when the choice changed. Leave the frame, blink and demo timers alone.
+- [x] 15.7 Add the Refresh row and the `longest wait before a change shows: <n>s` line to the Motion section; Enter saves under `refresh` and closes.
+- [x] 15.8 Add `tests/refresh.test.ts`: the choices and the fallback, the row and the line, the poll gaps for every choice and for an invalid value, the change 2s, 10s, 1s with no reopen, and the frame and blink steps with a 10 s refresh.
+
