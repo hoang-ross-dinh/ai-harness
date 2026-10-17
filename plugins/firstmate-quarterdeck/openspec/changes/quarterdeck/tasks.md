@@ -191,3 +191,10 @@ Group 12 (round 3): no `FM_QUARTERDECK_HOME`.
 - [x] 17.4 Keep `FM_QUARTERDECK=1` as the on switch. In a directory that is no firstmate home, keep the live pane off: one toast per session, the pane line `quarterdeck is off: <dir> is not a firstmate home`, demo and settings working anywhere.
 - [x] 17.5 Show a second mate home's own records (`readSelf`). Test the three directories (firstmate home, second mate home, plain directory), the missing marker files, the once-per-session toast and the cut line. Add `README.md` with the setup steps.
 
+Group 13 (round 3): fix of the bug review.
+
+- [x] 18.1 F1: draw the chosen workers of cap mode in feed order, and test that a state change moves none.
+- [x] 18.2 F2: a deleted busy-state file reads as missing (no stale value), a failed read keeps the last text.
+- [x] 18.3 F3: ignore the records that firstmate's reader calls unknown, including a `gen` that is not the agent's `busy_gen`.
+- [x] 18.4 F4: take the firstmate row's state from `state/firstmate.busy-state` when it exists.
+

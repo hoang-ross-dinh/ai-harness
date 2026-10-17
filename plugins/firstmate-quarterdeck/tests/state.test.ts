@@ -1,7 +1,7 @@
 // The state of each agent: activity from the busy-state record, a question only from an open needs-decision.
 // Synthetic names and records only: the four cases of the captain's bug report are the fixtures.
 import { expect, test } from 'claude-code/testing'
-import { buildCrew, parseBusyState } from '../hooks/feed.js'
+import { buildCrew, firstmateOf, parseBusyState } from '../hooks/feed.js'
 import { readFiles, createCache } from '../hooks/reader.js'
 import { COMMAND, MATE_HOME, RENDER, ROOT, START, fake, tree, world } from './support.ts'
 
@@ -196,4 +196,96 @@ test('the reader may finish its reads in any order: the pane draws the workers i
   const a = await lines(false)
   expect(a).toEqual(['cod-alpha-other', 'cod-alpha-sample'])
   expect(await lines(true)).toEqual(a)
+})
+
+// --- a record that firstmate would not trust, a deleted record, and the firstmate row ---
+
+test('F3: a busy-state that firstmate would call unknown is ignored, and the status log decides', () => {
+  const ok = busyLine('busy')
+  expect(parseBusyState(ok, 'g1')).toBe('busy') // the armed gen matches
+  expect(parseBusyState(ok, 'g2')).toBeNull() // a record of another incarnation
+  expect(parseBusyState(ok)).toBe('busy') // no armed gen known: not checked
+  expect(parseBusyState(busyLine('idle', 'session-end'), 'g2')).toBeNull() // a stale session-end must not show ✖
+  for (const odd of [
+    ok + ok, // two lines
+    ok + '\n', // an empty second line
+    'v1 gen=g1 seq=3 state=busy source=claude-hook event=stop ts=1767344400 extra=1\n', // a field firstmate does not know
+    'v1 gen=g1 seq=x state=busy source=claude-hook event=stop ts=1767344400\n', // seq is no number
+    'v1 gen=g1 seq=3 state=busy source=claude-hook event=stop ts=\n', // ts is empty
+    'v1 gen=g1 seq=3 state=busy source=claude hook event=stop ts=1\n', // not a token
+    'v1 gen=g/1 seq=3 state=busy source=claude-hook event=stop ts=1\n', // a character outside the token set
+    'v1 gen=g1 seq=3 state=busy source=claude-hook event=stop\n', // no ts
+    'v1 seq=3 state=busy source=claude-hook event=stop ts=1\n', // no gen
+    'v1 gen=g1 seq=3 state=BUSY source=claude-hook event=stop ts=1\n',
+  ]) expect(parseBusyState(odd, 'g1')).toBeNull()
+  // through the crew: a worker of another incarnation falls back to its log
+  const meta = (gen: string) => `window=sess:fm-cod-alpha-sample\nkind=ship\nbusy_gen=${gen}\n`
+  const crew = (gen: string) =>
+    buildCrew(
+      {
+        secondmates: '- alpha-mate - A. (home: /homes/alpha; scope: a; projects: none; added 2026-01-01)\n',
+        windows: null,
+        homes: {
+          firstmate: { meta: { 'alpha-mate': 'kind=secondmate\n' }, status: {}, busy: {}, inbox: {} },
+          'alpha-mate': { meta: { 'cod-alpha-sample': meta(gen) }, status: { 'cod-alpha-sample': `done ${T2}: finished\n` }, busy: { 'cod-alpha-sample': busyLine('busy') }, inbox: {} },
+        },
+      },
+      NOW,
+    ).decks[0].workers[0].state
+  expect(crew('g1')).toBe('working') // the record of the armed gen counts
+  expect(crew('g9')).toBe('idle') // another gen: the log says done
+})
+
+test('F2: a busy-state file that is deleted stops counting at once, and a failed read keeps the last text', async () => {
+  const fs = tree()
+  const path = `${MATE_HOME}/state/cod-alpha-sample.busy-state`
+  fs.set(path, busyLine('busy'))
+  const cache = createCache()
+  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].busy['cod-alpha-sample']).toContain('state=busy')
+  fs.delete(path) // firstmate retires the agent: the record is deleted
+  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].busy['cod-alpha-sample']).toBe('') // missing: the fallback applies
+  fs.set(path, busyLine('busy'))
+  await readFiles(fake(fs).$ as never, cache, ROOT)
+  const failing = fake(fs, { failRead: new Set([path]) }) // a read that fails is not a deletion
+  expect((await readFiles(failing.$ as never, cache, ROOT))!.homes['alpha-mate'].busy['cod-alpha-sample']).toContain('state=busy')
+  // an ordinary file keeps its last text when it disappears, as before
+  fs.set(`${MATE_HOME}/state/cod-alpha-sample.status`, `working ${T2}: x\n`)
+  await readFiles(fake(fs).$ as never, cache, ROOT)
+  fs.delete(`${MATE_HOME}/state/cod-alpha-sample.status`)
+  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate'].status['cod-alpha-sample']).toContain('working')
+})
+
+test('F2 through the pane: a retired worker stops showing as working', async ($, on) => {
+  const fs = tree()
+  const path = `${MATE_HOME}/state/cod-alpha-sample.busy-state`
+  fs.set(path, busyLine('busy'))
+  fs.set(`${MATE_HOME}/state/cod-alpha-sample.status`, `done [at=1767344460]: finished\n`)
+  const { clock } = world(on, { now: NOW, fs })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(0)
+  expect(lineOf(await $.ui.render({ ...RENDER } as never), 'alpha-sample')).toMatch(/^ ● alpha-sample/)
+  fs.delete(path)
+  await clock.advance(2000)
+  expect(lineOf(await $.ui.render({ ...RENDER } as never), 'alpha-sample')).toMatch(/^ ○ alpha-sample/)
+})
+
+test('F4: the firstmate row takes its state from its busy-state when there is one, else from the message recency', () => {
+  const messages = [{ at: NOW - 10 * 60000, from: 'alpha-mate', to: 'firstmate', dir: 'up', text: 'old' }]
+  expect(firstmateOf(messages, NOW).state).toBe('idle') // no record: the newest message is 10 minutes old
+  expect(firstmateOf(messages, NOW, busyLine('busy')).state).toBe('working') // busy, whatever the messages say
+  const fresh = [{ at: NOW - 1000, from: 'alpha-mate', to: 'firstmate', dir: 'up', text: 'new' }]
+  expect(firstmateOf(fresh, NOW).state).toBe('working')
+  expect(firstmateOf(fresh, NOW, busyLine('idle')).state).toBe('idle') // idle, although a message is new
+  expect(firstmateOf(fresh, NOW, 'garbage').state).toBe('working') // no usable record: recency
+  expect(firstmateOf([], NOW, busyLine('idle', 'session-end')).state).toBe('idle') // an ended record is not a state: recency
+})
+
+test('F4 through the crew: the reader hands the firstmate record to the row', async () => {
+  const fs = tree()
+  fs.set(`${ROOT}/state/firstmate.busy-state`, busyLine('busy'))
+  const files = await readFiles(fake(fs).$ as never, createCache(), ROOT)
+  expect(files!.homes.firstmate.busy.firstmate).toContain('state=busy')
+  expect(buildCrew(files as never, NOW).firstmate.state).toBe('working') // no message at all, and still working
+  expect(buildCrew((await readFiles(fake(tree()).$ as never, createCache(), ROOT)) as never, NOW).firstmate.state).toBe('idle')
 })

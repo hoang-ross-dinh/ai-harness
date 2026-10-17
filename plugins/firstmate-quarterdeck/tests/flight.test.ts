@@ -40,17 +40,28 @@ test('collapse changes the lanes: a quiet deck takes one row', () => {
 
 // --- cap mode ---
 
-test('cap mode shows 2 workers per deck, urgent ones first, and +N more', () => {
+test('cap mode shows the 2 most urgent workers per deck, in feed order, and +N more', () => {
   const workers = [st('idle-1'), st('idle-2'), st('work-1', 'working'), st('wait-1', 'waiting')]
   const p = plan(crew(deckOf('a', NOW - 99 * MIN, workers)), { mode: 'cap', now: NOW })
   const d = p.decks[0]
   expect(d.collapsed).toBe(false) // cap mode never collapses
-  expect(d.workers.map((w: any) => w.id)).toEqual(['wait-1', 'work-1'])
+  expect(d.workers.map((w: any) => w.id)).toEqual(['work-1', 'wait-1']) // the urgent pair, in the order of the feed
   expect(d.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker', 'more'])
   expect(d.lines[3].text).toBe('+2 more')
   expect(p.lanes).toEqual(['│    ', '╰─┬─ ', '  ├─ ', '  ├─ ', '  └─ ']) // the `+N more` line closes the branch
   const few = plan(crew(deckOf('a', null, [st('x'), st('y')])), { mode: 'cap', now: NOW }).decks[0]
   expect(few.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker'])
+})
+
+test('cap mode keeps the drawn order when a state changes: the urgency only picks which workers show', () => {
+  const ids = (states: string[]) =>
+    plan(crew(deckOf('a', NOW - 99 * MIN, ['w1', 'w2', 'w3', 'w4'].map((id, i) => st(id, states[i])))), { mode: 'cap', now: NOW }).decks[0].workers.map((w: any) => w.id)
+  expect(ids(['idle', 'idle', 'idle', 'idle'])).toEqual(['w1', 'w2'])
+  expect(ids(['working', 'idle', 'idle', 'idle'])).toEqual(['w1', 'w2']) // w1 starts working: it stays on top
+  expect(ids(['idle', 'idle', 'working', 'idle'])).toEqual(['w1', 'w3']) // w3 joins the set (w1 is the first idle one left), drawn in feed order
+  expect(ids(['idle', 'working', 'idle', 'waiting'])).toEqual(['w2', 'w4'])
+  expect(ids(['idle', 'waiting', 'idle', 'working'])).toEqual(['w2', 'w4']) // the two states swap: the order does not
+  expect(ids(['idle', 'idle', 'idle', 'idle'])).toEqual(['w1', 'w2']) // all idle again: back as at the start
 })
 
 // --- paths and painting ---

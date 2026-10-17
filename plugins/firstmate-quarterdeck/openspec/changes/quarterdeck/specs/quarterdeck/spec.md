@@ -130,7 +130,7 @@ WHILE a deck has no message in the last 10 minutes and none of its agents is wai
 - **THEN** the deck shows as `alpha-mate ▸ 1 worker · quiet 12m`
 
 ### Requirement: Cap workers per deck option
-WHERE the captain selects the cap mode, the mod SHALL show at most 2 worker stations per deck, waiting, stopped and working workers first, and one `+N more` line for the rest, and SHALL NOT collapse decks.
+WHERE the captain selects the cap mode, the mod SHALL show at most 2 worker stations per deck, choosing the waiting, stopped and working workers first, and one `+N more` line for the rest, and SHALL NOT collapse decks. The chosen workers SHALL be drawn in the stable order of the feed, so a change of state SHALL NOT move a worker.
 
 #### Scenario: Deck with 4 workers in cap mode
 - **WHEN** a deck has 4 idle workers and cap mode is on
@@ -250,7 +250,7 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - **THEN** the live pane draws the stored mode, not the last mode of the script
 
 ### Requirement: State of each agent
-The mod SHALL derive the mark of each agent (firstmate excepted) from its own records and never from the sparse status log alone. The activity SHALL come from `state/<id>.busy-state`, one line `v1 gen=<token> seq=<n> state=busy|idle|unknown source=<token> event=<token> ts=<epoch>`, read in every home like the other state files, with no process and no write: `state=busy` is working, `state=idle` is idle, and `event=session-end` or a missing tmux window is stopped. IF the file is missing, empty, unreadable or its state is `unknown`, THEN the mod SHALL take the activity from the last status line (`working`, `paused` and `resolved` are working, every other line is idle). The mark `◆` SHALL mean an open `needs-decision` and nothing else: a `blocked` line is work for the firstmate and SHALL NOT open a decision, a keyless `needs-decision` has the key `default`, a `resolved` line closes its key, and a `done`, `failed` or `cancelled` line closes every open key of that agent. The one mark SHALL follow the order stopped, waiting, working, idle. A busy agent with an open decision SHALL show `◆` only. A second mate SHALL show its own state and SHALL NOT take the `◆` of a worker.
+The mod SHALL derive the mark of each agent (firstmate excepted) from its own records and never from the sparse status log alone. The activity SHALL come from `state/<id>.busy-state`, one line `v1 gen=<token> seq=<n> state=busy|idle|unknown source=<token> event=<token> ts=<epoch>`, read in every home like the other state files, with no process and no write: `state=busy` is working, `state=idle` is idle, and `event=session-end` or a missing tmux window is stopped. IF the file is missing, empty, unreadable, deleted, or its state is `unknown`, or the record is one that firstmate's own reader calls unknown (not exactly one line, an unknown field, a token with a character outside `A-Za-z0-9._-`, a `seq` or `ts` that is no number, a `state` other than busy, idle or unknown, or a `gen` that differs from the `busy_gen` of the agent's meta), THEN the mod SHALL take the activity from the last status line (`working`, `paused` and `resolved` are working, every other line is idle). The mark `◆` SHALL mean an open `needs-decision` and nothing else: a `blocked` line is work for the firstmate and SHALL NOT open a decision, a keyless `needs-decision` has the key `default`, a `resolved` line closes its key, and a `done`, `failed` or `cancelled` line closes every open key of that agent. The one mark SHALL follow the order stopped, waiting, working, idle. A busy agent with an open decision SHALL show `◆` only. A second mate SHALL show its own state and SHALL NOT take the `◆` of a worker. WHERE `state/firstmate.busy-state` exists and is valid, the firstmate row SHALL take its state from it (busy is working, idle is idle) and otherwise from the recency of the newest message.
 
 #### Scenario: Done closes the decisions
 - **WHEN** a worker's log holds an old `blocked` line and an open `needs-decision`, and its last line is `done`
@@ -259,6 +259,10 @@ The mod SHALL derive the mark of each agent (firstmate excepted) from its own re
 #### Scenario: A mate does not copy its worker's question
 - **WHEN** a worker has an open `needs-decision` and its second mate is idle, then busy on a steer
 - **THEN** the worker shows `◆` and the second mate shows `○`, then `●`
+
+#### Scenario: Deleted record
+- **WHEN** firstmate deletes the busy-state of a retired worker whose last status line is `done`
+- **THEN** the worker shows `○` at the next refresh, not the last value of the record
 
 #### Scenario: Busy with a question
 - **WHEN** a worker has an open `needs-decision` and its busy-state says `busy`

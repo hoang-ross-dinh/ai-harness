@@ -126,10 +126,10 @@ test('gamma-mate goes quiet over 4 s and its deck collapses, then collapse mode 
   expect(decksOf(58).v.mode).toBe('collapse')
 })
 
-test('cap mode shows 2 workers of alpha-mate and +2 more, waiting first', () => {
+test('cap mode shows 2 workers of alpha-mate and +2 more: the waiting and the working ones, drawn in roster order', () => {
   const { v, p } = decksOf(42)
   expect(v.mode).toBe('cap')
-  expect(p.decks[0].workers.map((w: any) => w.id)).toEqual(['alpha-worker-4', 'alpha-worker-2'])
+  expect(p.decks[0].workers.map((w: any) => w.id)).toEqual(['alpha-worker-2', 'alpha-worker-4'])
   expect(p.decks[0].lines.at(-1)).toEqual({ kind: 'more', text: '+2 more' })
   expect(decksOf(39).v.mode).toBe('collapse')
 })

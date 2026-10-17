@@ -173,7 +173,10 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
     let workers = deck.workers
     let more = 0
     if (mode === 'cap' && workers.length > CAP_WORKERS) {
-      workers = [...workers].sort((a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3)).slice(0, CAP_WORKERS)
+      // The urgency picks WHICH workers are drawn (waiting, stopped and working first); they are drawn in feed order, so a
+      // change of state never moves a worker.
+      const keep = new Set([...workers].sort((a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3)).slice(0, CAP_WORKERS))
+      workers = workers.filter((w) => keep.has(w))
       more = deck.workers.length - CAP_WORKERS
     }
     const lines = [{ kind: 'mate', a: deck.mate }, ...workers.map((a) => ({ kind: 'worker', a }))]

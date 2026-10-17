@@ -13,9 +13,14 @@ export function createCache() {
   return { last: new Map(), once: new Map(), routes: null }
 }
 
-async function text($, cache, path) {
+// `fresh` is for a record that firstmate deletes on purpose (a retired agent's busy-state): a file that is not there reads
+// as missing, and the last text is dropped. Only a read that fails keeps the last text, as for every other file.
+async function text($, cache, path, fresh = false) {
   try {
-    if (!(await $.fs.exists(path))) return cache.last.get(path)
+    if (!(await $.fs.exists(path))) {
+      if (fresh) cache.last.delete(path)
+      return fresh ? undefined : cache.last.get(path)
+    }
     const t = await $.fs.read(path)
     cache.last.set(path, t)
     return t
@@ -66,7 +71,7 @@ async function readHome($, cache, root, only) {
     ids.map(async (id) => {
       out.meta[id] = (await text($, cache, `${state}/${id}.meta`)) ?? ''
       out.status[id] = (await text($, cache, `${state}/${id}.status`)) ?? ''
-      out.busy[id] = (await text($, cache, `${state}/${id}.busy-state`)) ?? ''
+      out.busy[id] = (await text($, cache, `${state}/${id}.busy-state`, true)) ?? ''
       out.inbox[id] = await readInbox($, cache, state, id)
     }),
   )
@@ -117,6 +122,7 @@ export async function readFiles($, cache, root) {
   if (!main) return null
   const homes = Object.create(null)
   homes.firstmate = main
+  main.busy.firstmate = (await text($, cache, root + '/state/firstmate.busy-state', true)) ?? '' // the firstmate's own record, if it has one
   await Promise.all(
     routes.filter((r) => !r.remote && safeHome(r.home)).map(async (r) => {
       homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, busy: {}, inbox: {} }

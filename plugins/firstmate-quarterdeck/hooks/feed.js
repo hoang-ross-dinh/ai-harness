@@ -78,13 +78,28 @@ export function ageText(ageMs) {
 
 // The activity of one agent from its `state/<id>.busy-state` record (one line, written by firstmate):
 //   v1 gen=<token> seq=<n> state=busy|idle|unknown source=<token> event=<token> ts=<epoch>
-// Returns 'busy', 'idle' or 'ended' (event=session-end), or null for a missing, torn or unknown record.
-// The mod reads the state and the event only: it does not check gen or seq, and it writes nothing.
-export function parseBusyState(text) {
-  const [line = ''] = String(text ?? '').trim().split('\n')
-  const [ver, ...fields] = line.trim().split(/\s+/)
+// Returns 'busy', 'idle' or 'ended' (event=session-end), or null: the status-log fallback applies. The null cases mirror
+// firstmate's own reader (`fm_busy_record_read` in bin/fm-busy-lib.sh), which calls them unknown: a record that is not
+// exactly one line, does not start with `v1`, has a field it does not know, a token with a character outside
+// [A-Za-z0-9._-], a `seq` or `ts` that is not a number, a `state` that is not busy, idle or unknown, or a `gen` that is not
+// the armed one (`armed`, the `busy_gen` of the agent's meta; with none given the gen is not checked). A state of
+// `unknown` is null too. The mod does not check the source against the harness table, and it writes nothing.
+export function parseBusyState(text, armed) {
+  const lines = String(text ?? '').split('\n')
+  if (lines.at(-1) === '') lines.pop() // the one newline that ends the line
+  if (lines.length !== 1) return null
+  const [ver, ...fields] = lines[0].trim().split(/\s+/)
   if (ver !== 'v1') return null
-  const f = Object.fromEntries(fields.map((p) => [p.slice(0, p.indexOf('=')), p.slice(p.indexOf('=') + 1)]))
+  const f = {}
+  for (const p of fields) {
+    const k = p.indexOf('=')
+    if (k < 1 || !['gen', 'seq', 'state', 'source', 'event', 'ts'].includes(p.slice(0, k))) return null
+    f[p.slice(0, k)] = p.slice(k + 1)
+  }
+  const token = (v) => /^[A-Za-z0-9._-]+$/.test(v ?? '')
+  if (!token(f.gen) || !token(f.source) || !token(f.event) || !/^\d+$/.test(f.seq ?? '') || !/^\d+$/.test(f.ts ?? '')) return null
+  if (!['busy', 'idle', 'unknown'].includes(f.state)) return null
+  if (armed && f.gen !== armed) return null // a record of another incarnation
   if (f.event === 'session-end') return 'ended'
   return f.state === 'busy' || f.state === 'idle' ? f.state : null
 }
@@ -114,12 +129,15 @@ export function deckLastAt(deck, messages) {
 }
 
 // The firstmate station: working while its newest message (messages is newest first) is under 2 minutes old.
-export function firstmateOf(messages, now) {
+// WHERE a `state/firstmate.busy-state` record exists, it gives the state like the other agents (busy is working, idle is
+// idle). Without a usable record the message recency decides.
+export function firstmateOf(messages, now, busyText) {
   const newest = messages[0]
+  const busy = parseBusyState(busyText)
   return {
     id: KEY,
     name: KEY,
-    state: newest && now - newest.at < 120000 ? 'working' : 'idle',
+    state: busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : newest && now - newest.at < 120000 ? 'working' : 'idle',
     age: newest ? ageText(now - newest.at) : '',
     last: newest?.text ?? '',
   }
@@ -155,7 +173,7 @@ export function buildCrew(files = {}, now = Date.now()) {
     const meta = parseMeta(home.meta?.[id])
     // One mark, in this order: stopped, then waiting (an open decision), then working, then idle.
     // Activity comes from the busy-state record, and from the status log only when there is none.
-    const busy = parseBusyState(home.busy?.[id])
+    const busy = parseBusyState(home.busy?.[id], meta.busy_gen)
     const gone = busy === 'ended' || (windows && meta.window && !windows.has(meta.window))
     const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
     const state = gone ? 'stopped' : st.open ? 'waiting' : activity
@@ -199,7 +217,7 @@ export function buildCrew(files = {}, now = Date.now()) {
 
   messages.sort((a, b) => b.at - a.at)
   for (const d of decks) d.lastAt = deckLastAt(d, messages)
-  const firstmate = firstmateOf(messages, now)
+  const firstmate = firstmateOf(messages, now, files.homes?.[KEY]?.busy?.[KEY])
   return { firstmate, decks, messages }
 }
 
