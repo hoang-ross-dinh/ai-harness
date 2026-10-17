@@ -44,7 +44,7 @@ test('a full pass reads nothing, runs nothing, writes nothing and draws the demo
   expect(await find($, /all hands check/)).toBeDefined() // the log holds the newest demo message
 })
 
-test('the instruction flies down a lane in cyan, and the reports fly up from a worker line in green and stay bold', async ($, on) => {
+test('the instruction flies down a lane in cyan, and the reports fly up from a worker line in green, and no path is left bold', async ($, on) => {
   const { clock, journal } = await started($, on)
   await clock.advance(1 * SEC) // the first instruction is sent at 0.5 s
   await clock.advance(FRAME_MS * 3)
@@ -55,8 +55,7 @@ test('the instruction flies down a lane in cyan, and the reports fly up from a w
   expect(lanes.some((b) => fgs(b).includes(CYAN))).toBe(true)
   await clock.advance(8 * SEC) // reports from 8 s
   expect(journal.blits.filter((b) => b.key === 'lanes').some((b) => fgs(b).includes(GREEN))).toBe(true)
-  // a kept path uses heavy glyphs
-  expect(journal.blits.some((b) => chs(b).match(/[┃┣┗━]/))).toBe(true)
+  expect(journal.blits.some((b) => chs(b).match(/[┃┣┗┏━]/))).toBe(false) // no heavy glyph at any time
 })
 
 test('the phases reach the pane: quiet collapse, cap mode with +2 more, collapse mode again', async ($, on) => {
@@ -84,17 +83,17 @@ test('a repeat /quarterdeck-demo closes the pane and no timer remains', async ($
   const panes = journal.panesCalls
   await clock.advance(30 * SEC)
   expect(journal.blits.length).toBe(blits)
-  expect(journal.panesCalls).toBe(panes) // no refresh, frame or bold timer asks any more
+  expect(journal.panesCalls).toBe(panes) // no refresh or frame timer asks any more
 })
 
-test('an Escape close mid-flight clears the flights, the bold timers and the demo state within one tick', async ($, on) => {
+test('an Escape close mid-flight clears the flights and the demo state within one tick', async ($, on) => {
   const { clock, journal, escape } = await started($, on)
   await clock.advance(10 * SEC + 200) // a flight is alive: the report at 10 s
   escape()
   await clock.advance(500) // the next demo refresh finds the pane gone
   const blits = journal.blits.length
   const panes = journal.panesCalls
-  await clock.advance(30 * SEC) // not even the 3 s bold clearing
+  await clock.advance(30 * SEC)
   expect(journal.blits.length).toBe(blits)
   expect(journal.panesCalls).toBe(panes)
   expect(await find($, /alpha-mate/)).toBeUndefined() // the demo state is gone: the pane has nothing to draw

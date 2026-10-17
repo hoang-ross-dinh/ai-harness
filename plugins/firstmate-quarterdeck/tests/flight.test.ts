@@ -1,4 +1,4 @@
-// Flights, bold paths, deck collapse and cap mode: pure plans, then timers through the mod with mock.clock.
+// Flights, deck collapse and cap mode: pure plans, then timers through the mod with mock.clock.
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS, TRAIL, flightPath, hasArrived, isGone, isMapped, makeFlight, paintTriplets } from '../hooks/anim.js'
 import { collapsedString, isQuiet, plan } from '../hooks/layout.js'
@@ -110,20 +110,22 @@ const cell = (cells: string, columns: number, r: number, c: number) => {
 }
 const pack = (words: number[]) => btoa(String.fromCharCode(...new Uint8Array(Uint32Array.from(words).buffer)))
 
-test('painting puts the dot at the head, a fading trail behind and bold glyphs on a kept path', () => {
+test('painting puts the dot at the head and a fading trail behind, and leaves the lane thin gray', () => {
   const rows = ['│ ', '├─', '└─']
   const path = { key: 'lanes', cells: [[0, 0], [1, 0], [1, 1], [2, 1]] }
   const f = { ...makeFlight(path, { dir: 'down' }), pos: 3 }
   const at = (words: number[], r: number, c: number) => cell(pack(words), 2, r, c)
-  const w = paintTriplets(rows, 'lanes', [f], [])
+  const w = paintTriplets(rows, 'lanes', [f])
   expect(at(w, 2, 1).ch).toBe('●')
   expect(at(w, 1, 1).ch).toBe('•')
   expect(at(w, 1, 0).ch).toBe('∙')
   expect(at(w, 0, 0).ch).toBe('·')
   expect(new Set([at(w, 2, 1).fg, at(w, 1, 1).fg, at(w, 1, 0).fg, at(w, 0, 0).fg]).size).toBe(4)
-  const bold = paintTriplets(rows, 'lanes', [], [{ key: 'lanes', cells: path.cells, color: 0x00d7ff }])
-  expect([at(bold, 0, 0).ch, at(bold, 1, 0).ch, at(bold, 1, 1).ch, at(bold, 2, 1).ch]).toEqual(['┃', '┣', '━', '━'])
-  expect(paintTriplets(rows, 'other', [f], [])).toEqual(paintTriplets(rows, 'other', [], [])) // another Raster is untouched
+  const rest = paintTriplets(rows, 'lanes', [])
+  expect(rest).toEqual(paintTriplets(rows, 'other', [f])) // the lane after the flight is the base rows
+  expect([0, 1, 2].every((r) => [0, 1].every((c) => at(rest, r, c).fg === 0x808080))).toBe(true)
+  expect(String.fromCodePoint(...rest.filter((_, i) => i % 3 === 0))).toBe('│ ├─└─') // no heavy glyph, no dot
+  expect(paintTriplets(rows, 'other', [f])).toEqual(paintTriplets(rows, 'other', [])) // another Raster is untouched
 })
 
 // --- timers through the mod ---
@@ -154,20 +156,20 @@ test('the first poll flies nothing, and a new worker report flies up from its wo
   expect(journal.blits).toHaveLength(6) // no frame timer while no flight is active
 })
 
-test('the bold path clears 3 s after arrival', async ($, on) => {
+test('after arrival the lane returns to thin gray: no heavy glyph, no colour, and no timer is left', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
   const path = statusOf('cod-alpha-sample')
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
-  await clock.advance(FRAME_MS * 2) // arrived: bold from now
-  const heavy = (b: { cells: string; rows?: number }) => Array.from({ length: b.rows! * 4 }, (_, i) => cell(b.cells, 4, Math.floor(i / 4), i % 4).ch).join('').match(/[┃┣┗━]/) !== null
-  await clock.advance(FRAME_MS * 4)
-  expect(heavy(journal.blits.at(-1)!)).toBe(true)
-  await clock.advance(2900 - FRAME_MS * 4)
-  const before = journal.blits.length
-  await clock.advance(200) // 3 s after arrival
-  expect(journal.blits.length).toBe(before + 1)
-  expect(heavy(journal.blits.at(-1)!)).toBe(false)
+  await clock.advance(FRAME_MS * 2) // arrived
+  await clock.advance(FRAME_MS * 4) // the trail has left
+  const last = journal.blits.at(-1)!
+  const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell(last.cells, 4, Math.floor(i / 4), i % 4))
+  expect(all.every((c) => c.fg === 0x808080)).toBe(true)
+  expect(all.map((c) => c.ch).join('')).not.toMatch(/[┃┣┗┏━●•∙·]/)
+  const n = journal.blits.length
+  await clock.advance(5000) // nothing repaints 3 s later: there is no bold path to clear
+  expect(journal.blits.length).toBe(n)
 })
 
 test('two messages in one refresh fly at the same time on their own paths', async ($, on) => {
@@ -249,7 +251,7 @@ test('closing the pane mid-flight stops every blit and timer', async ($, on) => 
   expect(journal.blits.length).toBe(n)
 })
 
-test('an Escape close mid-flight stops the animation and the bold timer within one poll tick', async ($, on) => {
+test('an Escape close mid-flight stops the animation within one poll tick', async ($, on) => {
   const { clock, fs, journal, escape } = await started($, on)
   append(fs, statusOf('cod-alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
@@ -258,7 +260,7 @@ test('an Escape close mid-flight stops the animation and the bold timer within o
   await clock.advance(2100) // the next poll sees the pane gone
   const n = journal.blits.length
   await clock.advance(10_000)
-  expect(journal.blits.length).toBe(n) // not even the 3 s bold clearing
+  expect(journal.blits.length).toBe(n)
 })
 
 test('a message into a quiet deck opens it and flies', async ($, on) => {
@@ -275,17 +277,17 @@ test('a message into a quiet deck opens it and flies', async ($, on) => {
   await ui.unmount()
 })
 
-test('a burst of 50 reports on one path makes one flight and one bold timer', async ($, on) => {
+test('a burst of 50 reports on one path makes one flight', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
   for (let i = 0; i < 50; i++) append(fs, statusOf('cod-alpha-sample'), `working [at=${NOW / 1000}]: step ${i}\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS * 8)
   expect(journal.blits.length).toBe(6) // one flight: 6 frames until its trail has left
   await clock.advance(3000)
-  expect(journal.blits.length).toBe(7) // one bold entry clears with one repaint
+  expect(journal.blits.length).toBe(6) // nothing repaints after the trail has left
 })
 
-test('a flight or bold path is dropped when its cells on the lanes are no longer the same', () => {
+test('a flight is dropped when its cells on the lanes are no longer the same', () => {
   const a = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - MIN, [st('w2')])), { now: NOW })
   const f = makeFlight(flightPath(a, { from: 'w2', to: 'beta-mate', dir: 'up' })!, { from: 'w2', to: 'beta-mate', dir: 'up' })
   expect(f.key).toBe('lanes')

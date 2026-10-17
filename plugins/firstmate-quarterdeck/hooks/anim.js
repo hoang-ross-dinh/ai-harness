@@ -4,9 +4,7 @@ import { DIR, LINE_COLOR } from './layout.js'
 
 export const FRAME_MS = 83 // about 12 frames per second
 export const TRAIL = 3
-export const BOLD_MS = 3000
 
-const HEAVY = { '│': '┃', '─': '━', '┌': '┏', '├': '┣', '└': '┗', '┬': '┳' }
 const COLORS = { cyan: 0x00d7ff, green: 0x00d75f }
 const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
 
@@ -48,7 +46,7 @@ export const makeFlight = (path, msg) => ({
   key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: COLORS[DIR[msg.dir]?.color] ?? COLORS.green, pos: 0,
 })
 
-// A flight or bold path still belongs to the drawing when the same hop still has the same cells on the lanes.
+// A flight still belongs to the drawing when the same hop still has the same cells on the lanes.
 export function isMapped(item, p) {
   const path = flightPath(p, item.msg)
   return !!path && path.rows === item.rows && JSON.stringify(path.cells) === JSON.stringify(item.cells)
@@ -56,20 +54,10 @@ export function isMapped(item, p) {
 export const hasArrived = (f) => f.pos >= f.cells.length - 1
 export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL
 
-// Rows of one Raster with its bold paths and flights painted over the base rows. Returns packed cells data:
-// an array of [codePoint, colour, background] triplets, row-major.
-export function paintTriplets(rows, key, flights, bolds) {
+// Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its
+// fading trail have colour. Returns packed cells data: an array of [codePoint, colour, background] triplets, row-major.
+export function paintTriplets(rows, key, flights) {
   const grid = rows.map((r) => [...r].map((ch) => [ch.codePointAt(0), LINE_COLOR]))
-  for (const b of bolds) {
-    if (b.key !== key) continue
-    for (const [r, c] of b.cells) {
-      const cell = grid[r]?.[c]
-      if (!cell) continue
-      const ch = String.fromCodePoint(cell[0])
-      cell[0] = (HEAVY[ch] ?? ch).codePointAt(0)
-      cell[1] = b.color
-    }
-  }
   for (const f of flights) {
     if (f.key !== key) continue
     for (let t = 0; t <= TRAIL; t++) {

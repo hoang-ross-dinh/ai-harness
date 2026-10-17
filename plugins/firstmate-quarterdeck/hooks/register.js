@@ -4,7 +4,7 @@ import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { BOLD_MS, FRAME_MS, flightPath, hasArrived, isGone, isMapped, makeFlight, paintTriplets, toBase64 } from './anim.js'
+import { FRAME_MS, flightPath, isGone, isMapped, makeFlight, paintTriplets, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
 const POLL_MS = 2000
@@ -23,7 +23,6 @@ let mode = 'collapse' // or 'cap'; stored with $.store
 let demo // the running demo's handle; the demo draws the script's own mode and never touches `mode` or the store
 let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
 let flights = [] // active flights: { key, cells, color, pos }
-let bolds = [] // paths kept bold for 3 s after a flight arrived: { key, cells, color, timer }, one per path
 let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only
@@ -32,7 +31,7 @@ const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is sti
 // --- flights ---
 
 function paint(key, rows) {
-  return toBase64(paintTriplets(rows, key, flights, bolds))
+  return toBase64(paintTriplets(rows, key, flights))
 }
 
 function rowsOf(key) {
@@ -58,10 +57,6 @@ async function frame($) {
     for (const f of flights) {
       f.pos += 1
       touched.add(f.key)
-      if (hasArrived(f) && !f.arrived) {
-        f.arrived = true
-        keepBold($, f)
-      }
     }
     flights = flights.filter((f) => !isGone(f))
     if (!flights.length) {
@@ -74,22 +69,6 @@ async function frame($) {
   }
 }
 
-// One bold entry per path: a second flight on the same path refreshes its 3 s timer.
-function keepBold($, f) {
-  const sig = f.key + ':' + f.cells.map((c) => c.join(',')).join(';')
-  const old = bolds.find((b) => b.sig === sig)
-  if (old) {
-    old.timer.cancel()
-    bolds = bolds.filter((b) => b !== old)
-  }
-  const bold = { sig, key: f.key, msg: f.msg, rows: f.rows, cells: f.cells, color: f.color }
-  bold.timer = $.clock.after(BOLD_MS, () => {
-    bolds = bolds.filter((b) => b !== bold)
-    void paintKeys($, [bold.key])
-  })
-  bolds.push(bold)
-}
-
 function startFrames($) {
   if (!frameTimer && flights.length) frameTimer = $.clock.every(FRAME_MS, () => void frame($))
 }
@@ -97,9 +76,7 @@ function startFrames($) {
 function stopFlights() {
   frameTimer?.cancel()
   frameTimer = undefined
-  bolds.forEach((b) => b.timer.cancel())
   flights = []
-  bolds = []
   frames = 0
 }
 
@@ -113,9 +90,8 @@ function ingest(next, now, viewMode) {
   crew = next
   shown = { crew: next, log: d.log, now, mode: viewMode }
   lastPlan = plan(next, { mode: viewMode, now })
-  // The layout may have changed: drop flights and bold paths whose Raster is not the same any more.
+  // The layout may have changed: drop flights whose cells are not the same any more.
   flights = flights.filter((f) => isMapped(f, lastPlan))
-  bolds = bolds.filter((b) => (isMapped(b, lastPlan) ? true : (b.timer.cancel(), false)))
   // One flight per hop and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
   const seen = new Set()
   const fresh = []
@@ -186,17 +162,17 @@ function playDemo($) {
   demo = startDemo(
     $,
     (v) => {
-      if (shown?.mode && shown.mode !== v.mode) stopFlights() // another layout: flights and bold paths belong to the old one
+      if (shown?.mode && shown.mode !== v.mode) stopFlights() // another layout: flights belong to the old one
       ingest(v.crew, v.now, v.mode)
       $.ui.invalidate('ui.render')
       startFrames($)
     },
-    // An Escape close skips ui.close, so a closed pane clears the whole demo state here: flights, bold timers and the drawing.
+    // An Escape close skips ui.close, so a closed pane clears the whole demo state here: flights and the drawing.
     async () => (await paneIsUp($)) || (stopPolling(), false),
   )
 }
 
-// A new mode redraws at once: flights and bold paths belong to the old layout.
+// A new mode redraws at once: flights belong to the old layout.
 function applyMode($, next) {
   mode = next
   stopFlights()

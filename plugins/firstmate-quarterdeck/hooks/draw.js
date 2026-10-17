@@ -16,7 +16,7 @@ function stationText(ui, a, key, isFirstmate, cols = COLUMNS, indent = '') {
   })
 }
 
-// view.paint(key, rows) paints a Raster's rows with the flights and bold paths; plain rows when absent.
+// view.paint(key, rows) paints a Raster's rows with the flights; plain rows when absent.
 function cellsOf(view, key, rows) {
   return view.paint ? view.paint(key, rows) : packCells(rows)
 }
