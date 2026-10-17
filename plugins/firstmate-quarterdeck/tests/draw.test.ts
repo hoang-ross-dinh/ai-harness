@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/draw.js'
 import { PRESETS } from '../hooks/theme.js'
-import { DIR, FIRSTMATE_MARK, NO_HOME, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, logString, plan, stationParts, stationString, width } from '../hooks/layout.js'
+import { DIR, FIRSTMATE_MARK, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, fit, logString, noHome, plan, stationParts, stationString, width } from '../hooks/layout.js'
 import { COMMAND, RENDER, START, world as realWorld } from './support.ts'
 
 const crew = (workerCounts: number[]) => ({
@@ -163,7 +163,7 @@ test('log lines fit 50 columns', () => {
 })
 
 test('the hint lines fit 50 columns', () => {
-  for (const h of [NO_HOME, NO_READ, READING, NO_MESSAGES]) expect(cols(h)).toBeLessThanOrEqual(50)
+  for (const h of [fit(noHome('/a/firstmate/home'), 50), NO_READ, READING, NO_MESSAGES]) expect(cols(h)).toBeLessThanOrEqual(50)
 })
 
 const station = (id: string, extra: Record<string, unknown> = {}) => ({ id, kind: 'ship', name: id, state: 'working', age: '1m', last: 'ok', ...extra })

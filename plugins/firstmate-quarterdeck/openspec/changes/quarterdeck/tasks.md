@@ -186,6 +186,8 @@ Group 11 (round 3): lighter instruction blue.
 Group 12 (round 3): no `FM_QUARTERDECK_HOME`.
 
 - [x] 17.1 Check the mods API for the session working directory (`$.session.cwd()` and `SessionStartInput.cwd`: both exist).
-- [x] 17.2 Take the home from the working directory when `bin/fm-session-start.sh` and `data/` exist; otherwise show `open Claude Code in a firstmate home`. Drop `FM_QUARTERDECK_HOME` and `BAD_HOME`.
+- [x] 17.2 Take the home from the working directory when `bin/fm-session-start.sh` and `AGENTS.md` exist. Drop `FM_QUARTERDECK_HOME` and `BAD_HOME`.
 - [x] 17.3 Update the tests (the world takes the working directory, the marker and data checks, a relative directory), the spec, proposal and design setup steps.
+- [x] 17.4 Keep `FM_QUARTERDECK=1` as the on switch. In a directory that is no firstmate home, keep the live pane off: one toast per session, the pane line `quarterdeck is off: <dir> is not a firstmate home`, demo and settings working anywhere.
+- [x] 17.5 Show a second mate home's own records (`readSelf`). Test the three directories (firstmate home, second mate home, plain directory), the missing marker files, the once-per-session toast and the cut line. Add `README.md` with the setup steps.
 

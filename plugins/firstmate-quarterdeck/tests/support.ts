@@ -9,6 +9,9 @@ export const MSG = (at: string, body: string) => `schema=fm-task-inbox.v1\nat=${
 export function tree() {
   return new Map<string, string>([
     [`${ROOT}/bin/fm-session-start.sh`, '#!/usr/bin/env bash\n'],
+    [`${ROOT}/AGENTS.md`, '# a firstmate home\n'],
+    [`${MATE_HOME}/bin/fm-session-start.sh`, '#!/usr/bin/env bash\n'],
+    [`${MATE_HOME}/AGENTS.md`, '# a second mate home\n'],
     [`${ROOT}/data/secondmates.md`, SECONDMATES],
     [`${ROOT}/state/alpha-mate.meta`, 'window=sess:fm-alpha-mate\nkind=secondmate\n'],
     [`${ROOT}/state/alpha-mate.status`, 'working [at=1767344400]: hello\n'],
@@ -86,7 +89,11 @@ export function world(
   const fs = over.fs ?? tree()
   const { $: fake$, calls } = fake(fs, over)
   const pane = { ups: new Set<string>() }
-  const journal = { blits: [] as { key: string; cells: string; columns?: number; rows?: number }[], panesCalls: 0, opened: 0, closed: 0, invalidations: 0, writes: 0, registered: [] as { name: string; immediate?: boolean }[], opens: [] as { id: string; title?: string; focus?: boolean; closeOnEscape?: boolean; rows?: number }[] }
+  const journal = { blits: [] as { key: string; cells: string; columns?: number; rows?: number }[], panesCalls: 0, opened: 0, closed: 0, invalidations: 0, writes: 0, registered: [] as { name: string; immediate?: boolean }[], toasts: [] as string[], opens: [] as { id: string; title?: string; focus?: boolean; closeOnEscape?: boolean; rows?: number }[] }
+  on('ui.toast', async (_$, e) => {
+    journal.toasts.push((e as any).text)
+    return { value: undefined }
+  })
   on('fs.write', async () => {
     journal.writes += 1
     return { deny: 'view only' }

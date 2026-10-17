@@ -11,7 +11,8 @@ export const COLUMNS = 50
 // whatever `columns` was asked (checked live). The mod asks for 50, draws to the body width the host reports
 // (`bodyColumns`, at most 50) and never draws a line wider than that.
 export const MIN_COLS = 24
-export const NO_HOME = 'open Claude Code in a firstmate home'
+// The one line of a directory that is not a firstmate home: the live pane is off there.
+export const noHome = (dir) => `quarterdeck is off: ${dir} is not a firstmate home`
 export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'

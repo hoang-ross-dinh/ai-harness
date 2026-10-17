@@ -26,13 +26,17 @@ test('an unreadable file shows its last known text, and a failed tmux gives null
   expect(files!.windows).toBeNull()
 })
 
-test('a file that never existed reads as empty, and an unread second-mate list gives null', async () => {
+test('a file that never existed reads as empty, and no second-mate list makes the directory a second mate home', async () => {
   const fs = tree()
   fs.delete(`${ROOT}/state/alpha-mate.status`)
   const files = await readFiles(fake(fs).$ as never, createCache(), ROOT)
   expect(files!.homes.firstmate.status['alpha-mate']).toBe('')
   fs.delete(`${ROOT}/data/secondmates.md`)
-  expect(await readFiles(fake(fs).$ as never, createCache(), ROOT)).toBeNull()
+  const self = await readFiles(fake(fs).$ as never, createCache(), ROOT) // a home with no list: one deck, its own state
+  expect(self!.secondmates).toContain('- fm - this home (home: /fm;')
+  expect(Object.keys(self!.homes.fm.meta).sort()).toEqual(['alpha-mate', 'other-ship'])
+  const empty = new Map([[`${ROOT}/bin/fm-session-start.sh`, '']]) // no list and no state: nothing to show
+  expect(await readFiles(fake(empty).$ as never, createCache(), ROOT)).toBeNull()
 })
 
 test('a file that disappears after a good read keeps its last known text', async () => {
@@ -178,7 +182,7 @@ test('a hung read does not keep a closed pane polling', async ($, on) => {
 
 test('an unreadable home keeps the refresh running and draws an error line', async ($, on) => {
   // a home (the marker and the data directory) whose record list is not readable
-  const fs = new Map([[`${ROOT}/bin/fm-session-start.sh`, ''], [`${ROOT}/data/CLAUDE.md`, '']])
+  const fs = new Map([[`${ROOT}/bin/fm-session-start.sh`, ''], [`${ROOT}/AGENTS.md`, ''], [`${ROOT}/data/CLAUDE.md`, '']])
   const { clock, calls } = world(on, { fs })
   await $.session.start(START)
   await $.command.run(COMMAND)
@@ -193,13 +197,13 @@ test('an unreadable home keeps the refresh running and draws an error line', asy
 })
 
 test('a relative working directory is not a home: the hint shows and nothing is read', async ($, on) => {
-  const { clock, calls } = world(on, { cwd: 'fm/home' })
+  const { clock, calls } = world(on, { cwd: 'fm/h' })
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(10_000)
   expect(calls.reads.length + calls.lists.length + calls.runs.length).toBe(0)
   const ui = await $.ui.mount({ ...RENDER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'open Claude Code in a firstmate home' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'quarterdeck is off: fm/h is not a firstmate home' })).toBeDefined()
   await ui.unmount()
 })
 

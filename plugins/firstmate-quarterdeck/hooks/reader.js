@@ -93,12 +93,25 @@ function routesOf(cache, text) {
   return parsed
 }
 
+// A home with no `data/secondmates.md` is a second mate home: it shows its own records, as one deck named after the
+// directory, with the agents of its own `state/` as the workers. The firstmate row has no records of its own there.
+async function readSelf($, cache, root) {
+  const home = await readHome($, cache, root)
+  if (!home) return null
+  const name = root.split('/').filter(Boolean).pop()?.replace(/[^A-Za-z0-9._-]/g, '-') || 'home'
+  const none = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), inbox: Object.create(null) }
+  const homes = Object.create(null)
+  homes.firstmate = none
+  homes[name] = home
+  return { secondmates: `- ${name} - this home (home: ${root}; scope: here; projects: none; added 1970-01-01)\n`, windows: await readWindows($), homes }
+}
+
 // Returns null when nothing can be shown yet: the root is unsafe, the list was never readable,
 // or the main home cannot be listed.
 export async function readFiles($, cache, root) {
   if (!safeHome(root)) return null
   const secondmates = await text($, cache, root + '/data/secondmates.md')
-  if (secondmates === undefined) return null
+  if (secondmates === undefined) return readSelf($, cache, root)
   const routes = routesOf(cache, secondmates)
   const main = await readHome($, cache, root, new Set(routes.map((r) => r.id)))
   if (!main) return null

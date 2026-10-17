@@ -6,7 +6,7 @@ import { startDemo } from './demo.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
 import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
-import { COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
+import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
 import { BLINK_NAMES, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
@@ -15,6 +15,7 @@ const PANE = 'quarterdeck'
 const BUSY_MS = 10000 // a poll running longer than this is treated as hung
 
 let root = '' // the firstmate home: the session working directory when it is one; empty means no polling
+let dir = '' // the session working directory last looked at, for the line of a directory that is no home
 let timer // the 2 s refresh; runs only while the pane is open
 let busy = false // one poll at a time
 let busyAt = 0
@@ -211,12 +212,13 @@ async function poll($) {
   }
 }
 
-// The session working directory is a firstmate home when `bin/fm-session-start.sh` and `data/` exist in it. Read at each
-// open of the live pane, because `/cd` may move the session. Returns '' when it is not one.
+// The session working directory is a firstmate home when `bin/fm-session-start.sh` and `AGENTS.md` exist in it. A second
+// mate home counts too and shows its own records. Read at each open of the live pane, because `/cd` may move the session.
+// Sets `dir` and returns the home, or '' when the directory is not one.
 async function findHome($) {
   try {
-    const cwd = await $.session.cwd()
-    if (safeHome(cwd) && (await $.fs.exists(cwd + '/bin/fm-session-start.sh')) && (await $.fs.exists(cwd + '/data'))) return cwd
+    dir = await $.session.cwd()
+    if (safeHome(dir) && (await $.fs.exists(dir + '/bin/fm-session-start.sh')) && (await $.fs.exists(dir + '/AGENTS.md'))) return dir
   } catch {
     // no working directory or an unreadable one: no home
   }
@@ -335,6 +337,10 @@ export function register(on) {
     theme = themeOf(colours)
     blink = blinkName(await $.store.get('blink')) ?? DEFAULT_BLINK
     live.setMs(blinkMs(blink))
+    // One warning per session when the on switch is set in a directory that is no firstmate home (not on stdout: it would
+    // break the screen). The live pane then shows the same text as its one line.
+    root = await findHome($)
+    if (!root) $.ui.toast(noHome(dir))
     refresh = refreshName(await $.store.get('refresh')) ?? DEFAULT_REFRESH
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
@@ -445,7 +451,7 @@ export function register(on) {
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
     const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
-    if (!demo && !root) return line(NO_HOME)
+    if (!demo && !root) return line(fit(noHome(dir), Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))))
     if (!shown) return line(READING, true)
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.

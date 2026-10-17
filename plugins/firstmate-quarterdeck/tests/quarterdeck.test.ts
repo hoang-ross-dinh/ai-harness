@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { RENDER, ROOT, tree, world as realWorld } from './support.ts'
+import { MATE_HOME, RENDER, ROOT, tree, world as realWorld } from './support.ts'
 
 const PANE = {
   plugin: 'firstmate-quarterdeck',
@@ -60,32 +60,96 @@ for (const [label, env] of [['unset', {}], ['0', { FM_QUARTERDECK: '0' }], ['tru
   })
 }
 
-test('in a directory that is not a firstmate home the pane shows one line and nothing is read, even with FM_HOME set', async ($, on) => {
-  const { clock, calls, journal } = realWorld(on, { cwd: '/work', env: { FM_HOME: ROOT } })
+// --- the directory: a firstmate home, a second mate home and a plain directory ---
+
+const PLAIN = '/work' // a plain directory: neither marker file
+const WARNING = `quarterdeck is off: ${PLAIN} is not a firstmate home`
+
+test('in a plain directory the live pane stays off with one line, nothing is read, and the toast shows once per session', async ($, on) => {
+  const { clock, calls, journal } = realWorld(on, { cwd: PLAIN, env: { FM_HOME: ROOT } })
   await $.session.start(START)
+  expect(journal.toasts).toEqual([WARNING]) // once, at the start of the session
   await $.command.run(COMMAND)
   await clock.advance(10_000)
   const ui = await $.ui.mount({ ...RENDER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'open Claude Code in a firstmate home' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: WARNING })).toBeDefined() // the same text is the pane's one line
   await ui.unmount()
-  expect(journal.opened).toBe(1)
+  await $.command.run(COMMAND) // close
+  await $.command.run(COMMAND) // open again
+  expect(journal.opened).toBe(2)
   expect(calls.reads).toEqual([])
   expect(calls.lists).toEqual([])
   expect(calls.runs).toEqual([])
-  expect(calls.exists).toEqual(['/work/bin/fm-session-start.sh']) // the one look at the working directory
+  expect(new Set(calls.exists)).toEqual(new Set([PLAIN + '/bin/fm-session-start.sh'])) // only the look at the directory
+  expect(journal.toasts).toEqual([WARNING]) // not again at the second open
+  expect(journal.writes).toBe(0)
 })
 
-for (const [drop, reads] of [['/bin/fm-session-start.sh', false], ['/data/secondmates.md', false], ['', true]] as const) {
-  test(`the session working directory is the home when the marker file and the data directory exist (without ${drop || 'nothing'}: ${reads ? 'read' : 'no read'})`, async ($, on) => {
+test('the warning is cut to the pane width', async ($, on) => {
+  const long = '/very/long/directory/name/' + 'x'.repeat(60)
+  const { clock, journal } = realWorld(on, { cwd: long })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(0)
+  expect(journal.toasts).toEqual([`quarterdeck is off: ${long} is not a firstmate home`])
+  const text = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(text).join(''))
+  const line = text(await $.ui.render({ ...RENDER } as never))
+  expect([...line].length).toBeLessThanOrEqual(50)
+  expect(line).toMatch(/^quarterdeck is off: .*…$/)
+})
+
+test('in a firstmate home the live pane works and there is no warning', async ($, on) => {
+  const { clock, calls, journal } = realWorld(on, { cwd: ROOT })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(2000)
+  expect(journal.toasts).toEqual([])
+  expect(calls.reads.length).toBeGreaterThan(0)
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  expect(tree).toContain('alpha-mate')
+  expect(tree).not.toContain('quarterdeck is off')
+})
+
+test('in a second mate home the live pane works and shows its own records', async ($, on) => {
+  const { clock, calls, journal } = realWorld(on, { cwd: MATE_HOME })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(2000)
+  expect(journal.toasts).toEqual([])
+  expect(calls.reads.some((p: string) => p.startsWith(MATE_HOME + '/state/'))).toBe(true) // its own state
+  expect(calls.reads.some((p: string) => p.startsWith(ROOT))).toBe(false) // not the main home
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  expect(tree).toContain('alpha-sample') // its own worker, from its own state
+  expect(tree).not.toContain('quarterdeck is off')
+  expect(journal.writes).toBe(0)
+})
+
+for (const [drop, label] of [['/bin/fm-session-start.sh', 'the session start script'], ['/AGENTS.md', 'AGENTS.md']] as const) {
+  test(`a directory without ${label} is not a firstmate home`, async ($, on) => {
     const fs = tree()
-    if (drop) fs.delete(ROOT + drop)
-    const { clock, calls } = realWorld(on, { fs })
+    fs.delete(ROOT + drop)
+    const { calls, journal } = realWorld(on, { fs })
     await $.session.start(START)
     await $.command.run(COMMAND)
-    await clock.advance(2000)
-    expect(calls.reads.length > 0).toBe(reads)
+    expect(journal.toasts).toEqual([`quarterdeck is off: ${ROOT} is not a firstmate home`])
+    expect(calls.reads).toEqual([])
   })
 }
+
+test('/quarterdeck-demo and /quarterdeck-settings work in a plain directory: no record is read', async ($, on) => {
+  const { clock, calls, journal } = realWorld(on, { cwd: PLAIN })
+  await $.session.start(START)
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
+  await clock.advance(5000)
+  const demo = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  expect(demo).not.toContain('quarterdeck is off')
+  expect(demo).toContain('alpha-mate') // the invented crew
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' }) // close
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
+  expect(journal.opens.map((o) => o.id)).toEqual(['quarterdeck', 'quarterdeck-settings'])
+  expect(calls.reads).toEqual([])
+  expect(calls.lists).toEqual([])
+})
 
 test('the old name /quarterdeck-configure is inert: no pane, no store write', async ($, on) => {
   const { journal, stored } = realWorld(on)

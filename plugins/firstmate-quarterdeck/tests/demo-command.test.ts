@@ -37,10 +37,10 @@ test('a full pass reads nothing, runs nothing, writes nothing and draws the demo
   await clock.advance(61 * SEC)
   expect(calls.reads).toEqual([])
   expect(calls.lists).toEqual([])
-  expect(calls.exists).toEqual([])
+  expect(calls.exists).toEqual(['/fm/bin/fm-session-start.sh', '/fm/AGENTS.md']) // only the two looks at the working directory, at the session start
   expect(calls.runs).toEqual([])
   expect(journal.writes).toBe(0)
-  expect(await find($, 'open Claude Code in a firstmate home')).toBeUndefined()
+  expect(await find($, /quarterdeck is off/)).toBeUndefined()
   expect(await find($, /all hands check/)).toBeDefined() // the log holds the newest demo message
 })
 
