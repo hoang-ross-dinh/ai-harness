@@ -45,11 +45,11 @@ Group A: data and timeline.
 
 - [x] 7.1 Add the Demo requirements to the spec: command, synthetic and read-only, script, start and stop.
 - [x] 7.2 Add `hooks/demo.js`: the invented crew (3 second mates, 8 workers), the 60 s script as data, `demoView(base, now)` returning the shape `buildCrew` returns plus the mode, and `startDemo($, apply)` on the plugin clock.
-- [x] 7.3 Add `tests/demo.test.ts`: synthetic names only, one hop per message, every message flies on a drawn path, the phases (states, quiet collapse, cap and `+2 more`, log order, loop) and the timer.
+- [x] 7.3 Add `tests/demo.test.ts`: synthetic names only, one hop per message, every message flies on a drawn path, the phases (open start, states, quiet collapse and reopen, cap and `+2 more`, log order, loop) and the `startDemo` lifecycle (handle at once, cancel, pane closed, failing apply).
 
 Group B: command and live run.
 
-- [ ] 7.4 Register `/quarterdeck-demo` behind the `FM_QUARTERDECK` gate. Feed `demoView` through the same refresh path as the live poll. Skip `FM_QUARTERDECK_HOME` and every read.
-- [ ] 7.5 Start, stop and toggle rules: a repeat command stops the demo, closing the pane stops it, `/quarterdeck` while the demo runs closes the demo first, `/quarterdeck-demo` while the live pane runs closes the live pane first, mode commands answer while the demo runs. The demo never writes the store.
+- [ ] 7.4 Register `/quarterdeck-demo` behind the `FM_QUARTERDECK` gate. Feed `demoView` through the same refresh path as the live poll. Skip `FM_QUARTERDECK_HOME` and every read. The render hook tests the demo state before the `FM_QUARTERDECK_HOME` checks. Pass `() => paneIsUp($)` to `startDemo` and keep its handle.
+- [ ] 7.5 Start, stop and toggle rules: a repeat command stops the demo, closing the pane stops it, `/quarterdeck` while the demo runs closes the demo first, `/quarterdeck-demo` while the live pane runs closes the live pane first, mode commands answer while the demo runs. The demo never writes the store, and the script mode stays out of the module `mode` variable, so the live pane after the demo draws the stored mode.
 - [ ] 7.6 Add command tests with `mock.clock`: nothing read or written, the phases reach the pane (cyan and green flights, bold path, collapse line, `+2 more`, log), the toggle rules.
 - [ ] 7.7 Run the demo live in a private `tmux` server and record the result in design.md ("Demo result").

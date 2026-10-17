@@ -1,7 +1,7 @@
 // quarterdeck demo: a scripted, invented crew for /quarterdeck-demo. Pure data and a small timeline player.
 // It returns the shape buildCrew returns, so the live drawing path (diffMessages, plan, flights, log) runs unchanged.
 // It reads no record and touches no store. Every name and text here is synthetic.
-import { ageText, shortName } from './feed.js'
+import { ageText, deckLastAt, firstmateOf, shortName } from './feed.js'
 
 export const LOOP_MS = 60000 // one pass of the script
 export const TICK_MS = 500 // the demo refresh: faster than the live 2 s poll, so flights on one path can follow each other
@@ -15,7 +15,8 @@ const ROSTER = {
 export const PARENT = { ...Object.fromEntries(Object.keys(ROSTER).map((m) => [m, 'firstmate'])) }
 for (const [mate, ws] of Object.entries(ROSTER)) for (const w of ws) PARENT[w] = mate
 
-// gamma-mate goes quiet: its report ages 12 min between second 30 and second 34 (10 min compressed to 4 s).
+// gamma-mate goes quiet: what it sent or received before second 30 ages 12 min between second 30 and second 34
+// (10 min of quiet compressed to 4 s). A message after second 30 is not aged, so it opens the deck as in the live pane.
 export const QUIET = { deck: 'gamma-mate', from: 30, to: 34, minutes: 12 }
 
 // Events by second, in time order. `from`/`to`/`text`: one message (a report also sets the sender's last text and `state`).
@@ -86,6 +87,7 @@ export const SCRIPT = [
   { t: 52, mode: 'collapse' },
   msg(54.0, 'alpha-mate', 'firstmate', 'wrapped up', 'idle'),
   msg(56.0, 'firstmate', 'alpha-mate', 'thanks, all done'),
+  msg(57.0, 'firstmate', 'gamma-mate', 'all hands check'), // a flight into the quiet deck opens it
 ]
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
@@ -114,29 +116,36 @@ export function demoView(base, now) {
     })
   }
   messages.sort((a, b) => b.at - a.at)
-  const aged = (deck) => (deck === QUIET.deck ? QUIET.minutes * MIN * clamp01((t - QUIET.from * 1000) / ((QUIET.to - QUIET.from) * 1000)) : 0)
-  const fin = (s, deck) => ({ ...s, open: s.state === 'waiting', age: s.at == null ? '' : ageText(now - s.at + aged(deck)) })
+  const pass = base + cycle * LOOP_MS
+  const shift = (deck, sentAt) => (deck === QUIET.deck && sentAt < pass + QUIET.from * 1000 ? QUIET.minutes * MIN * clamp01((t - QUIET.from * 1000) / ((QUIET.to - QUIET.from) * 1000)) : 0)
+  const fin = (s, deck) => ({ ...s, open: s.state === 'waiting', age: s.at == null ? '' : ageText(now - s.at + shift(deck, s.at)) })
   const decks = Object.entries(ROSTER).map(([mate, ws]) => {
-    const ids = new Set([mate, ...ws])
-    const newest = messages.find((m) => ids.has(m.from) || ids.has(m.to))
-    return { mate: fin(st[mate], mate), workers: ws.map((w) => fin(st[w], mate)), lastAt: newest ? newest.at - aged(mate) : null }
+    const d = { mate: fin(st[mate], mate), workers: ws.map((w) => fin(st[w], mate)) }
+    const newest = deckLastAt(d, messages)
+    // Before the first message a deck counts as recent, not quiet: all 3 decks are open at second 0.
+    return { ...d, lastAt: newest == null ? base : newest - shift(mate, newest) }
   })
-  const newest = messages[0]
-  const firstmate = {
-    id: 'firstmate',
-    name: 'firstmate',
-    state: newest && now - newest.at < 2 * MIN ? 'working' : 'idle',
-    age: newest ? ageText(now - newest.at) : '',
-    last: newest?.text ?? '',
-  }
+  const firstmate = firstmateOf(messages, now)
   return { crew: { firstmate, decks, messages }, mode }
 }
 
 // The timeline player: calls apply({ crew, mode }) at once and then every TICK_MS on the plugin clock.
-// Returns the timer, so the caller cancels it.
-export async function startDemo($, apply) {
-  const base = await $.clock.now()
-  const timer = $.clock.every(TICK_MS, () => void $.clock.now().then((now) => apply(demoView(base, now))))
-  apply(demoView(base, base))
-  return timer
+// Returns a handle at once, so the caller can cancel at any time, even before the first apply. `isUp` says whether
+// the pane is still open: a refresh that finds it closed cancels the demo (an Escape close skips ui.close).
+export function startDemo($, apply, isUp = async () => true) {
+  let timer
+  let stopped = false
+  const handle = { cancel: () => ((stopped = true), timer?.cancel()) }
+  $.clock.now().then((base) => {
+    if (stopped) return
+    const step = async () => {
+      const now = await $.clock.now()
+      if (stopped) return
+      if (!(await isUp())) return handle.cancel()
+      if (!stopped) apply(demoView(base, now))
+    }
+    timer = $.clock.every(TICK_MS, () => void step().catch(() => {}))
+    void step().catch(() => {}) // a failed apply never leaves the timer without its handle
+  }, () => {})
+  return handle
 }

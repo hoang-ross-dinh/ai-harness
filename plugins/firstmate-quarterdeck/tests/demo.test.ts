@@ -119,7 +119,8 @@ test('gamma-mate goes quiet over 4 s and its deck collapses, then collapse mode 
   const { p } = decksOf(QUIET.to + 0.5)
   expect(p.decks[0].collapsed || p.decks[1].collapsed).toBe(false) // the other decks stay open
   expect(p.decks[2].text).toBe(collapsedString(p.decks[2].deck, at(QUIET.to + 0.5)))
-  expect(p.decks[2].text).toMatch(/^gamma-mate ▸ 2 workers · quiet 1[12]m$/)
+  expect(p.decks[2].text).toMatch(/^gamma-mate ▸ 2 workers · quiet 1[012]m$/)
+  expect(decksOf(35).p.decks[2].text).toBe('gamma-mate ▸ 2 workers · quiet 12m') // the spec scenario
   expect(open(45)).toBe(true) // cap mode never collapses
   expect(open(53)).toBe(false)
   expect(decksOf(58).v.mode).toBe('collapse')
@@ -141,24 +142,86 @@ test('a station age grows while the deck ages, and every line fits 50 columns', 
   for (const m of log) expect(width(m.text)).toBeLessThan(40)
 })
 
-// --- the timeline player on the plugin clock ---
+test('all 3 decks are open from second 0, so the opening flights keep their rows', () => {
+  for (const s of [0, 0.4, 0.9, 2.4]) expect(decksOf(s).p.decks.map((d: any) => d.collapsed)).toEqual([false, false, false])
+  const rows = (s: number) => decksOf(s).p.spine.length
+  expect(new Set([0, 0.5, 1.5, 2.5, 3.5].map(rows)).size).toBe(1) // the spine does not change while the instructions fly
+})
 
-test('startDemo applies at once and then every TICK_MS until the timer is cancelled', async () => {
-  // A hand-stepped clock: a test hook cannot call $.clock, so the mod-level run with mock.clock is in the command tests.
+test('a message into the quiet deck opens it, and the deck stays open over the loop', () => {
+  const closed = (s: number) => decksOf(s).p.decks[2].collapsed
+  expect(closed(56.9)).toBe(true)
+  expect(closed(57)).toBe(false) // the flight and the open deck come in the same refresh
+  for (const s of [58, 59.9, 60, 60.5, 61]) expect(closed(s)).toBe(false) // no pop at the wrap
+  expect(decksOf(57.5).v.crew.decks[2].mate.age).toBe('12m') // what it sent before second 30 is still aged
+})
+
+// --- the timeline player ---
+
+// A hand-stepped clock: a test hook cannot call $.clock, so the run through mock.clock is in the command tests.
+function rig() {
   let now = BASE
   let tick: (() => void) | undefined
-  let cancelled = false
-  const $ = { clock: { now: async () => now, every: (_ms: number, fn: () => void) => ((tick = fn), { cancel: () => (cancelled = true) }) } }
-  const seen: number[] = []
-  const timer = await startDemo($, (v: any) => seen.push(v.crew.messages.length))
-  expect(seen).toEqual([0]) // the first view is the start of the script, no message yet
-  for (let i = 0; i < 3; i++) {
-    now += TICK_MS
-    tick!()
-    await Promise.resolve()
-    await Promise.resolve()
+  let ms = 0
+  let cancelled = 0
+  const $ = {
+    clock: {
+      now: async () => now,
+      every: (n: number, fn: () => void) => ((ms = n), (tick = fn), { cancel: () => cancelled++ }),
+    },
   }
-  expect(seen).toEqual([0, 1, 1, 2]) // instructions are out at 0.5 s and 1.5 s
-  timer.cancel()
-  expect(cancelled).toBe(true)
+  const seen: number[] = []
+  const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve() }
+  return { $, seen, flush, every: () => ms, cancelled: () => cancelled, advance: async (d: number) => { now += d; tick!(); await flush() }, hasTimer: () => tick !== undefined, apply: (v: any) => seen.push(v.crew.messages.length) }
+}
+
+test('startDemo returns a handle at once, applies the first view, then every TICK_MS', async () => {
+  const r = rig()
+  const h = startDemo(r.$, r.apply)
+  expect(typeof h.cancel).toBe('function') // not a promise: usable before the first await ends
+  await r.flush()
+  expect(r.seen).toEqual([0])
+  expect(r.every()).toBe(TICK_MS)
+  for (let i = 0; i < 3; i++) await r.advance(TICK_MS)
+  expect(r.seen).toEqual([0, 1, 1, 2]) // instructions are out at 0.5 s and 1.5 s
+})
+
+test('cancel stops the applies, also for a tick already in flight', async () => {
+  const r = rig()
+  const h = startDemo(r.$, r.apply)
+  await r.flush()
+  await r.advance(TICK_MS)
+  h.cancel()
+  expect(r.cancelled()).toBe(1)
+  await r.advance(TICK_MS)
+  expect(r.seen).toEqual([0, 1]) // a tick after cancel applies nothing
+})
+
+test('a cancel before the clock answers starts no timer', async () => {
+  const r = rig()
+  const h = startDemo(r.$, r.apply)
+  h.cancel()
+  await r.flush()
+  expect(r.hasTimer()).toBe(false)
+  expect(r.seen).toEqual([])
+})
+
+test('a refresh that finds the pane closed cancels the demo', async () => {
+  const r = rig()
+  let up = true
+  startDemo(r.$, r.apply, async () => up)
+  await r.flush()
+  up = false
+  await r.advance(TICK_MS)
+  expect(r.cancelled()).toBe(1)
+  expect(r.seen).toEqual([0])
+})
+
+test('an apply that throws does not leave the timer without a handle', async () => {
+  const r = rig()
+  const h = startDemo(r.$, () => { throw new Error('boom') })
+  await r.flush()
+  expect(r.hasTimer()).toBe(true)
+  h.cancel()
+  expect(r.cancelled()).toBe(1)
 })

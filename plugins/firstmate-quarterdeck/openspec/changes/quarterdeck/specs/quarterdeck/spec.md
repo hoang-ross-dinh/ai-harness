@@ -19,7 +19,7 @@ The captain's Claude Code settings SHALL set `FM_QUARTERDECK` to `1` and `FM_QUA
 - **THEN** the mod loads and `/quarterdeck` is available without a `--plugin-dir` flag
 
 ### Requirement: Open and close the pane
-WHEN the captain runs `/quarterdeck`, the mod SHALL open the quarterdeck pane if it is closed and close it if it is open. The command SHALL run while Claude is working.
+WHEN the captain runs `/quarterdeck`, the mod SHALL open the live quarterdeck pane if it is closed or if the demo runs (after the demo closes), and close it if the live pane is open. The command SHALL run while Claude is working.
 
 #### Scenario: Toggle
 - **WHEN** the captain runs `/quarterdeck` twice
@@ -105,7 +105,7 @@ The mod SHALL read the records of the main home and of every second-mate home li
 - **THEN** no record is read and no timer runs
 
 #### Scenario: Home not set
-- **WHEN** `FM_QUARTERDECK_HOME` is empty
+- **WHEN** `FM_QUARTERDECK_HOME` is empty and the live pane opens
 - **THEN** the mod SHALL NOT poll and the pane shows one line that asks for `FM_QUARTERDECK_HOME`
 
 #### Scenario: Unreadable record
@@ -115,17 +115,17 @@ The mod SHALL read the records of the main home and of every second-mate home li
 ### Requirement: Demo command
 WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-demo` next to `/quarterdeck`. WHEN the captain runs `/quarterdeck-demo` and no demo runs, the mod SHALL open the quarterdeck pane and draw an invented crew from a script. WHEN `FM_QUARTERDECK` is absent or has another value, the mod SHALL NOT register `/quarterdeck-demo`.
 
-#### Scenario: Variable set
+#### Scenario: Demo variable set
 - **WHEN** a session starts with `FM_QUARTERDECK=1`
 - **THEN** both `/quarterdeck` and `/quarterdeck-demo` are in the command list
 
-#### Scenario: Variable absent
+#### Scenario: Demo variable absent
 - **WHEN** a session starts without `FM_QUARTERDECK`
 - **THEN** `/quarterdeck-demo` is not registered
 
-#### Scenario: Home not set
+#### Scenario: Demo home not set
 - **WHEN** `FM_QUARTERDECK_HOME` is empty and the captain runs `/quarterdeck-demo`
-- **THEN** the demo runs, because it needs no firstmate home
+- **THEN** the demo runs and the pane does not show the home line, because the demo needs no firstmate home
 
 ### Requirement: Demo data is synthetic and read-only
 The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
@@ -143,19 +143,23 @@ The demo SHALL loop a script of 60 seconds on the same drawing path as the live 
 5. Cap mode with 2 workers in a deck of 4 and a `+2 more` line, and then collapse mode again.
 6. A message log that fills newest first.
 
-#### Scenario: Opening
+#### Scenario: Demo opening
 - **WHEN** the demo has run for 4 seconds
-- **THEN** firstmate has sent one instruction to each of the 3 second mates, and each flew as one cyan dot
+- **THEN** all 3 decks were open from second 0, and firstmate has sent one instruction to each of the 3 second mates, and each flew as one cyan dot
 
-#### Scenario: Quiet deck
+#### Scenario: Demo quiet deck
 - **WHEN** the demo has run for 35 seconds
 - **THEN** the deck of gamma-mate shows as one line `gamma-mate ▸ 2 workers · quiet 12m`
 
-#### Scenario: Cap mode
+#### Scenario: Demo quiet deck reopens
+- **WHEN** firstmate sends a message to gamma-mate at 57 seconds
+- **THEN** the deck of gamma-mate opens in the same refresh as the flight, and it stays open over the loop
+
+#### Scenario: Demo cap mode
 - **WHEN** the demo has run for 42 seconds
 - **THEN** the deck of alpha-mate shows 2 worker stations and `+2 more`
 
-#### Scenario: Loop
+#### Scenario: Demo loop
 - **WHEN** the script reaches 60 seconds
 - **THEN** the demo starts a new pass, keeps the log, and does not fly a message of the earlier pass again
 
@@ -167,9 +171,9 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - WHEN the captain runs `/quarterdeck` while the demo runs, the mod SHALL close the demo first and then open the live pane.
 - WHILE the demo runs, `/quarterdeck cap` and `/quarterdeck collapse` SHALL answer that the demo is running and SHALL change nothing, because the script sets the mode.
 
-#### Scenario: Repeat command
+#### Scenario: Demo repeat command
 - **WHEN** the captain runs `/quarterdeck-demo` twice
-- **THEN** the pane opens after the first run and closes after the second, and no timer runs
+- **THEN** the pane opens after the first run and closes after the second, and no demo, frame or bold timer remains
 
 #### Scenario: Live command during the demo
 - **WHEN** the demo runs and the captain runs `/quarterdeck`
@@ -179,6 +183,10 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - **WHEN** the live pane is open and the captain runs `/quarterdeck-demo`
 - **THEN** the live reads stop and the demo runs
 
-#### Scenario: Stored mode untouched
+#### Scenario: Demo leaves the stored mode
 - **WHEN** the demo runs through its cap phase
 - **THEN** the stored `mode` is the same value as before the demo
+
+#### Scenario: Live pane after the demo
+- **WHEN** the demo stops and the captain runs `/quarterdeck`
+- **THEN** the live pane draws the stored mode, not the last mode of the script
