@@ -73,3 +73,12 @@ test('with FM_QUARTERDECK_HOME unset the pane shows one line and nothing is read
   expect(calls.lists).toEqual([])
   expect(calls.runs).toEqual([])
 })
+
+test('the old name /quarterdeck-configure is inert: no pane, no store write', async ($, on) => {
+  const { journal, stored } = realWorld(on)
+  await $.session.start(START)
+  expect(journal.registered.map((c) => c.name)).not.toContain('quarterdeck-configure')
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-configure', args: 'monochrome' })
+  expect(journal.opens).toEqual([])
+  expect(stored.colours).toBeUndefined()
+})

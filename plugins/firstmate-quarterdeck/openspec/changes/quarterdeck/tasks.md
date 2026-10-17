@@ -75,19 +75,19 @@ Fix of the group 1 review.
 - [x] 8.8 Keep an unrelated flight alive when the layout changes (F6): the flight follows its hop onto the new cells at the same step, and ends only when the hop is no longer drawn.
 - [x] 8.9 Fix the group 2 review: the spec carries no bold-path requirement (done with 8.5), mark the dated demo notes as history, remove the dead `hasArrived`, and test the whole heavy box-drawing range.
 
-Group 3: `/quarterdeck-settings`.
+Group 3: `/quarterdeck-configure`.
 
 - [x] 9.1 Add `hooks/theme.js`: the 4 presets (`default`, `high-contrast`, `colour-blind` with the Okabe-Ito palette, `monochrome`) as data, with a Text colour and a Raster colour for each of the 7 roles (4 states, 2 directions, lane), `presetName` with aliases and `themeOf` with the default as fallback. Marks stay in `layout.js`.
 - [x] 9.2 Pass the preset through the drawing (`stationParts`, `logParts`, `quarterdeck`), the flights (`makeFlight`, `paintTriplets`) and the lane cells, so one preset colours everything.
-- [x] 9.3 Add `hooks/settings.js`: the picker drawing (4 `Button`s, the saved one with `autoFocus`, and a sample that is the real `quarterdeck` drawing of an invented crew with one frozen flight of each direction, painted in the highlighted preset).
-- [x] 9.4 Register `/quarterdeck-settings` behind the `FM_QUARTERDECK` gate. No argument opens or closes the picker pane (`focus`, `closeOnEscape`); a name stores and applies a preset; a wrong name answers the usage line. A `ui.focus` hook moves the sample with the ring, and Enter (`onPress`) stores the preset, applies it and closes the picker. Read `colours` from the store at session start.
-- [x] 9.5 Add `tests/settings.test.ts`: the presets (4, distinct, colour-blind and monochrome rules, aliases, bad values), the picker drawing (buttons, focus, sample colours, fit), the command (open, close, focus, Enter, name, wrong name), the store (saved, survives a restart, bad stored value), recoloured flights and demo, and view-only.
+- [x] 9.3 Add `hooks/configure.js`: the picker drawing (4 `Button`s, the saved one with `autoFocus`, and a sample that is the real `quarterdeck` drawing of an invented crew with one frozen flight of each direction, painted in the highlighted preset).
+- [x] 9.4 Register `/quarterdeck-configure` behind the `FM_QUARTERDECK` gate. No argument opens or closes the picker pane (`focus`, `closeOnEscape`); a name stores and applies a preset; a wrong name answers the usage line. A `ui.focus` hook moves the sample with the ring, and Enter (`onPress`) stores the preset, applies it and closes the picker. Read `colours` from the store at session start.
+- [x] 9.5 Add `tests/configure.test.ts`: the presets (4, distinct, colour-blind and monochrome rules, aliases, bad values), the picker drawing (buttons, focus, sample colours, fit), the command (open, close, focus, Enter, name, wrong name), the store (saved, survives a restart, bad stored value), recoloured flights and demo, and view-only.
 
 Fixes of the group 3 review and group 4: demo, wrap-up and live run.
 
 - [x] 9.6 Fix the group 3 review: 6 distinct colour-blind colours (up is bluish green), a wider monochrome direction step, a real test of recoloured flights (it fails without the recolouring), close-path tests (Escape, repeat command, Enter), a caught save or close, `columns` on the picker, and the extra argument cases.
 - [x] 10.1 The demo already draws through the same path as the live pane, so it shows the lanes. Add the spec scenario and a test that pins the 3-lane gutter of the demo at second 4.
-- [x] 10.2 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-settings` in a real Claude Code session and record the result in design.md ("Round 1 live result").
+- [x] 10.2 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-configure` in a real Claude Code session and record the result in design.md ("Round 1 live result").
 - [x] 10.3 Rebase onto `origin/master` after `git fetch origin`, run `claude plugin validate` and `claude plugin test`, and leave the branch clean.
 
 
@@ -117,7 +117,7 @@ Group 4: second mate identity colours (captain addition).
 - [x] 11.11 Colour the mate name, its junction and its workers' branch lines with the identity colour (`LaneGraph.colours`, the `Station` identity option), leave the lane, the state marks and the dots as they are, and fade a trail into the colour of its cell. Pass the colours through the drawing and every blit.
 - [x] 11.12 Add `tests/identity.test.ts`: the palettes, the name colours in order and repeated, the junction and branch cells, the lanes kept gray, monochrome, a dot over an identity cell, and the demo through the mod. Add the spec requirement and scenarios (the demo included).
 
-Group 5: legend in `/quarterdeck-settings` (captain addition).
+Group 5: legend in `/quarterdeck-configure` (captain addition).
 
 - [x] 11.13 Add the `Legend` class: 12 rows (the 7 marks, the instruction and report dots with their trails, the junction, the lane, an identity name) in the colours of the highlighted preset, cut to the pane width, after the sample. Raise the picker to 37 rows.
 - [x] 11.14 Add `tests/legend.test.ts`: the rows and their order, the colours of every preset, the fit at 50, 45, 30 and 24 columns, the order in the pane, and the legend following the focus ring through the mod. Add the spec requirement and scenarios.
@@ -125,7 +125,7 @@ Group 5: legend in `/quarterdeck-settings` (captain addition).
 Group 6: demo and live run.
 
 - [x] 11.15 The demo relays share the second of their source (see 11.4). Add the demo-script line to the spec.
-- [x] 11.16 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-settings` in a real Claude Code session, with frames about every 47 ms, and record the result in design.md ("Round 2 live result"): a green report crossing a mate junction with no pause, the `┬` glyph, the blue and green dots, the legend, the identity colours and the picker legend.
+- [x] 11.16 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-configure` in a real Claude Code session, with frames about every 47 ms, and record the result in design.md ("Round 2 live result"): a green report crossing a mate junction with no pause, the `┬` glyph, the blue and green dots, the legend, the identity colours and the picker legend.
 - [x] 11.17 Rebase onto `origin/master` after `git fetch origin` (4b3287f, no change), run `claude plugin validate` and `claude plugin test`, and leave the branch clean.
 
 Fix of the group 4 to 6 review.
