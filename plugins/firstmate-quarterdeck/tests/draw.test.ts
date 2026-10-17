@@ -31,7 +31,7 @@ test('every mark is one code point and one column wide', () => {
 test('marks and the default colours follow the spec', () => {
   expect(Object.values(STATE).map((s: { mark: string }) => s.mark)).toEqual(['●', '○', '◆', '✖'])
   const d = PRESETS.default
-  expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#5f87ff', 'green'])
+  expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#5f87ff', '#00d75f'])
 })
 
 test('a station line has the mark, short name, age and the first 20 characters of the last report', () => {

@@ -37,6 +37,30 @@ test('the colour-blind preset gives the 4 states and the 2 directions 6 distinct
   }
 })
 
+// CIELAB distance of two colours as a person sees them, with deuteranopia simulated (Machado 2009, severity 1).
+const lab = (rgb: number, deutan: boolean) => {
+  const lin = [16, 8, 0].map((s) => (((rgb >> s) & 255) / 255) ** 2.2)
+  const m = deutan ? [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]] : [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  const [r, g, b] = m.map((row) => row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2])
+  const xyz = [0.4124 * r + 0.3576 * g + 0.1805 * b, 0.2126 * r + 0.7152 * g + 0.0722 * b, 0.0193 * r + 0.1192 * g + 0.9505 * b]
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+  const [fx, fy, fz] = [xyz[0] / 0.95047, xyz[1], xyz[2] / 1.08883].map(f)
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]
+}
+const dE = (a: number, b: number, deutan: boolean) => Math.hypot(...lab(a, deutan).map((v, i) => v - lab(b, deutan)[i]))
+
+test('every preset draws instructions and reports in colours that stay apart, also for deuteranopia', () => {
+  for (const name of PRESET_NAMES) {
+    const { down, up } = (PRESETS as any)[name]
+    expect(down.rgb).not.toBe(up.rgb)
+    expect(dE(down.rgb, up.rgb, false)).toBeGreaterThanOrEqual(30)
+    expect(dE(down.rgb, up.rgb, true)).toBeGreaterThanOrEqual(25) // high-contrast #00afff against magenta was 1 here
+  }
+  const d = PRESETS.default.down.rgb // the default instruction colour is blue: a later edit cannot go back to cyan
+  expect([d & 255, (d >> 8) & 255, (d >> 16) & 255].map((x, _, a) => x === Math.max(...a))).toEqual([true, false, false])
+  expect(d & 255).toBeGreaterThanOrEqual(0xc0)
+})
+
 test('monochrome is gray only and keeps the two flight directions a clear shade apart', () => {
   for (const role of ROLES) {
     const v = (PRESETS.monochrome as any)[role].rgb

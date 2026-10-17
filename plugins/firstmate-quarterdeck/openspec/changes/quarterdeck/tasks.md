@@ -106,6 +106,7 @@ Group 2: component classes (pure refactor, own commit).
 
 Group 3: blue instructions and the legend.
 
-- [x] 11.6 Replace cyan by blue `#5f87ff` for instructions in the default preset. Reports stay green. `high-contrast` takes `#00afff` so it stays apart, and `colour-blind` and `monochrome` keep their pairs (the colour-blind check stays).
+- [x] 11.6 Replace cyan by blue `#5f87ff` for instructions in the default preset. Reports stay green. `high-contrast` takes `#87d7ff` so it stays apart, and `colour-blind` and `monochrome` keep their pairs (the colour-blind check stays).
 - [x] 11.7 Draw the header legend in the direction colours of the preset: `▼ instruction` in the instruction colour and `▲ report` in the report colour. Add a test per preset and a narrow-pane case.
 - [x] 11.8 Fix the group 2 review: stale comments (F2), and remove the dead `isGone` and `remap` and the per-frame flight copy (F1) with a minimal edit of `flight.test.ts`.
+- [x] 11.9 Fix the group 3 review: `high-contrast` instruction `#87d7ff` (clear gap for deuteranopia, F1), a test that every preset's instruction and report colours stay apart also for deuteranopia and that the default is blue (F2), stale design lines (F3), a legend test for every preset (F4), the exact `#00d75f` for the report colour (F5).

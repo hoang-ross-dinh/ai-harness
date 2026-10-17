@@ -70,7 +70,11 @@ test('the header legend is drawn in the colours of the flight dots, per preset',
     const head: any = new Pane({ ...view, theme, cols }).draw(ui).children[0]
     return { line: text(head), parts: head.children.filter((c: any) => c.props?.color).map((c: any) => [text(c), c.props.color]) }
   }
-  expect(legend(PRESETS.default)).toEqual({ line: '⎈ QUARTERDECK  ▼ instruction ▲ report', parts: [['▼ instruction', '#5f87ff'], ['▲ report', 'green']] })
+  expect(legend(PRESETS.default)).toEqual({ line: '⎈ QUARTERDECK  ▼ instruction ▲ report', parts: [['▼ instruction', '#5f87ff'], ['▲ report', '#00d75f']] })
+  for (const name of Object.keys(PRESETS)) {
+    const t = (PRESETS as any)[name]
+    expect(legend(t).parts).toEqual([['▼ instruction', t.down.text], ['▲ report', t.up.text]]) // every preset, in its own colours
+  }
   expect(legend(PRESETS['colour-blind']).parts).toEqual([['▼ instruction', '#f0e442'], ['▲ report', '#009e73']])
   expect(legend(PRESETS.monochrome).parts).toEqual([['▼ instruction', '#ffffff'], ['▲ report', '#a0a0a0']]) // gray shades only
   expect(legend(undefined).parts[0][1]).toBe('#5f87ff') // no theme: the default

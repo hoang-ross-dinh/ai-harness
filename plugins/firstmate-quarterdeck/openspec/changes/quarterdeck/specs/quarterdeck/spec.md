@@ -212,7 +212,7 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - **THEN** the live pane draws the stored mode, not the last mode of the script
 
 ### Requirement: Colour presets
-The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind` (shown as "colour-blind safe") and `monochrome`. A preset SHALL colour the 4 state marks, the instruction and report marks and flights, and the lane. A preset SHALL NOT change a mark's glyph or its one-column width. The `colour-blind` preset SHALL give the 4 states and the 2 directions 6 distinct colours. The `monochrome` preset SHALL use shades of gray only. WHILE no choice is stored, or the stored value names no preset, the mod SHALL use `default`.
+The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind` (shown as "colour-blind safe") and `monochrome`. A preset SHALL colour the 4 state marks, the instruction and report marks and flights, and the lane. A preset SHALL draw instructions and reports in different colours, apart also for a person with deuteranopia. A preset SHALL NOT change a mark's glyph or its one-column width. The `colour-blind` preset SHALL give the 4 states and the 2 directions 6 distinct colours. The `monochrome` preset SHALL use shades of gray only. WHILE no choice is stored, or the stored value names no preset, the mod SHALL use `default`.
 
 #### Scenario: Default preset
 - **WHEN** no preset was ever chosen
