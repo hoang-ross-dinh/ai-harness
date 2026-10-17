@@ -218,3 +218,8 @@ Group 16 (round 3): mock data source and demo.
 - [x] 22.3 Rewrite the demo tests: records parse, the reader and the mock give the same crew, order is stable, `◆` only for an open question, busy and idle, stop and restart, quiet deck, cap mode, flights on drawn paths, a new scenario is new data.
 - [x] 22.4 Update the spec (demo requirements), design notes and the tests of the flights and colours for the new timing.
 
+
+Group 17 (round 3): live run.
+
+- [x] 23.1 Run the blink, refresh, directory, order and demo checks in real Claude Code and record the counts in design.md ("Round 3 live result").
+- [ ] 23.2 Compare the pane marks with `bin/fm-crew-state.sh` for the real home. Blocked by the session's tool policy (a production read). The captain or firstmate can run it.

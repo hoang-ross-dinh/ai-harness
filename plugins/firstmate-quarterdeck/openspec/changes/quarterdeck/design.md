@@ -357,3 +357,17 @@ Not seen:
 - A deck with no message counts as quiet in the feed. The scenario therefore has every agent report `standing by` at second 0, so all decks are open from the start.
 - Cap mode keeps the waiting and working workers, so a message to a hidden worker draws no flight in the live pane. The scenario keeps its cap events (40 s to 52 s) on shown workers, and a test checks that every message has a drawn path.
 
+
+## Round 3 live result
+
+Run in real Claude Code 2.1.302 (`claude --plugin-dir`, `FM_QUARTERDECK=1`, a private tmux server, the pane captured every 50-100 ms and read for SGR 7 on the name cells). The home was a synthetic firstmate home with invented names. Plugin code: the head of this branch.
+
+- Blink, live pane, default `2s`: each receiver name (a report to the second mate, a message to the firstmate row, an instruction to the second mate, an instruction to a worker) showed 4 reverse periods of about 250 ms, one every 500 ms, and was normal after 2 s.
+- Blink, settings sample: with the ring on `1s` the sample showed 2 reverse periods, on `3s` 6 and on `5s` 10, each restarted by the move of the ring. On `off` it showed none.
+- Blink saved: Enter on `5s` stored `blink`, and the live pane then showed 10 reverse periods over 5 s for the next message. Enter on `off` stored `off`, and the next message gave none. The store was set back to `2s` after the run.
+- Refresh: with `1s` saved the changes of a status text that a writer updated every 100 ms came 0.97 to 1.02 s apart (8 gaps). After Enter on `10s` the gaps were 9.42 s (the retune at the next poll) and then 10.04 s and 10.01 s. After Enter on `2s` they were 1.95 to 2.03 s. The store was set back to `2s`.
+- Directory: in a plain directory the toast `quarterdeck is off: <dir> is not a firstmate home` showed once at the session start, `/quarterdeck` showed the same text as the pane line cut at 50 columns with `…`, and `/quarterdeck-demo` still drew the invented crew. A second mate home showed its own records (one deck, its workers). The firstmate home showed the live pane.
+- Order: over 31 s of live polls (299 frames, about 15 polls) with a worker status changing every 100 ms the workers of the deck were drawn in one order, and the mark row was constant.
+- Demo on the mock source, refresh 100 ms: all 11 agents showed from second 0. `◆` showed for one worker from 25 s to 34.9 s, for the second mate from 26 s to 33.1 s, and for another worker from 45 s to 53.1 s, which is the scenario (answers at 33 s, 35 s and 53 s) within one 100 ms refresh. No other station showed `◆`. The workers of every deck kept their order in all 1257 frames, the stopped worker showed `✖` from 38 s to 43 s, and the quiet deck was one line from 31 s.
+- Not done: the comparison of the pane marks with `bin/fm-crew-state.sh` for each agent of the real home. The tool policy of the session refused to run that script over the real home's records (a production read), so no real record was read or compared. The reader's mapping is covered by the state tests on synthetic records.
+- Found in this run: nothing that needed a code change. One mistake of the run itself: the settings keys must be counted per row, because the sample title keeps the last blink choice while the ring is on the Refresh row.
