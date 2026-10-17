@@ -227,7 +227,7 @@ test('a flight in the air takes the new colour at the next frame', async ($, on)
   const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, cwd: '/work' })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
-  await clock.advance(500) // the first instruction is sent at 0.5 s and its flight starts
+  await clock.advance(1000) // the first instruction is sent at 1 s and its flight starts
   await clock.advance(FRAME_MS * 3) // it is 3 cells along its 5-cell path
   const before = journal.blits.length
   await $.command.run({ ...SETTINGS, args: 'monochrome' })

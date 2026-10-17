@@ -197,3 +197,11 @@ test('the demo blinks the receiver name as each demo message arrives: reverse, n
   // after the last arrival of the first seconds nothing stays reversed at a quiet moment (second 12.5 of the script)
   expect((await names()).length).toBeLessThanOrEqual(1)
 })
+
+test('the demo refreshes every 100 ms whatever the Refresh setting says', async ($, on) => {
+  const { clock, journal } = await started($, on, { store: { refresh: '10s' } })
+  const before = journal.invalidations
+  await clock.advance(1000)
+  expect(journal.invalidations - before).toBeGreaterThanOrEqual(10) // one drawing per 100 ms
+  await $.command.run(DEMO) // close
+})

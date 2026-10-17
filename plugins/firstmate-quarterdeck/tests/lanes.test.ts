@@ -122,19 +122,19 @@ test('a flight that waits for its relay source follows it when the source path c
   expect(b.pos).toBe(0)
 })
 
-test('the demo relays walk through the ┬ with a head on every frame and no gap', async ($, on) => {
+test('the demo flights walk through the ┬ with a head on every frame and no gap', async ($, on) => {
   const { clock, journal } = world(on, { now: NOW, cwd: '/work' })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(0)
   let t = 0
-  // worker > mate > firstmate (13.0, 15.2, 37.6) and firstmate > mate > worker (17.5, 36.0, 42.0), each relay in the second of its source
-  for (const sec of [13, 15.2, 17.5, 36, 37.6, 42]) {
-    const tick = Math.ceil(sec * 2) / 2 * 1000 // the demo refreshes every 500 ms
+  // single hops of the tour: instruction to a mate (1 s), to a worker (7 s), reports up (20 s, 26 s), and answers down (32 s, 34 s)
+  for (const sec of [1, 7, 20, 26, 32, 34]) {
+    const tick = sec * 1000 // the demo refreshes every 100 ms and its records carry whole seconds
     await clock.advance(tick - t)
     t = tick
     const seen: number[][][] = []
-    for (let f = 0; f < 16; f++) { // 1.3 s: the longest chain is 12 frames and the next event is 2 s away
+    for (let f = 0; f < 9; f++) { // 0.75 s: one hop is at most 6 frames and the next event is 1 s away
       const n = journal.blits.length
       await clock.advance(FRAME_MS)
       t += FRAME_MS
@@ -144,7 +144,7 @@ test('the demo relays walk through the ┬ with a head on every frame and no gap
     const last = seen.findLastIndex((h) => h.length)
     expect(first).toBeGreaterThanOrEqual(0)
     const run = seen.slice(first, last + 1)
-    expect(run.length).toBeGreaterThanOrEqual(5) // two hops, each with at least 2 cells
+    expect(run.length).toBeGreaterThanOrEqual(1) // a short hop has one cell
     run.forEach((h, i) => {
       expect(h).toHaveLength(1) // a head on every frame, never two
       if (i) expect(adjacent(run[i - 1][0], h[0])).toBe(true) // one cell per frame, through the ┬

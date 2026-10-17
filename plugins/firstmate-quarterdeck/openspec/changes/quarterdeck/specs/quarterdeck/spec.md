@@ -178,7 +178,7 @@ The pane SHALL take a data source and a refresh interval as arguments, and no ot
 - **THEN** the pane, the feed and the drawing run with no other change
 
 ### Requirement: Demo command
-WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-demo` next to `/quarterdeck`. WHEN the captain runs `/quarterdeck-demo` and no demo runs, the mod SHALL open the quarterdeck pane and draw an invented crew from a script. WHEN `FM_QUARTERDECK` is absent or has another value, the mod SHALL NOT register `/quarterdeck-demo`.
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-demo` next to `/quarterdeck`. WHEN the captain runs `/quarterdeck-demo` and no demo runs, the mod SHALL open the quarterdeck pane on a mock data source that plays an invented scenario as raw records, at a refresh of 0.1 second. The Refresh setting SHALL NOT change the demo refresh. WHEN `FM_QUARTERDECK` is absent or has another value, the mod SHALL NOT register `/quarterdeck-demo`.
 
 #### Scenario: Demo variable set
 - **WHEN** a session starts with `FM_QUARTERDECK=1`
@@ -193,7 +193,7 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **THEN** the demo runs and the pane does not show the home line, because the demo needs no firstmate home
 
 ### Requirement: Demo data is synthetic and read-only
-The demo SHALL draw in the colour preset the captain stored and SHALL blink the receiver name of each message that arrives for the stored blink time, like the live pane. The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
+The demo SHALL draw in the colour preset the captain stored and SHALL blink the receiver name of each message that arrives for the stored blink time, like the live pane. The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store. The demo SHALL draw through the same pane, feed and drawing path as the live pane: its data source gives raw record texts (status lines, inbox files, busy-state lines, meta lines and a window list) and never a crew object.
 
 #### Scenario: Demo running
 - **WHEN** the demo runs for one full pass
@@ -204,11 +204,11 @@ The demo SHALL draw in the colour preset the captain stored and SHALL blink the 
 - **THEN** the name of the receiver is in reverse video for 250 ms steps for the stored blink time, and normal after it
 
 ### Requirement: Demo script
-The demo SHALL loop a script of 60 seconds on the same drawing path as the live pane. The script SHALL contain, in this order:
+The demo SHALL play a scenario of 64 seconds once, as data (a roster and events by second), and the records SHALL stay as they are after it. The records SHALL carry whole-second `at=` values like real records, and events that must keep their order SHALL be at least 1 second apart. The scenario SHALL contain, in this order:
 1. One instruction from firstmate to each second mate, each as a blue flight down the lane of that second mate.
-2. Each second mate relays an instruction to its workers, and workers report up as green flights. A relay has the second of the message it passes on, so its dot walks on from the junction without a pause. After each arrival the lane is thin and gray again.
-3. Stations that cycle through working, idle, waiting and stopped.
-4. One deck that goes quiet. The script ages the deck by 12 minutes within 4 seconds, and the deck collapses to one line.
+2. Each second mate relays an instruction to its workers, and workers report up as green flights. After each arrival the lane is thin and gray again.
+3. Stations that cycle through working, idle, waiting and stopped: busy and idle changes by busy-state records, a worker that asks, a second mate that asks the captain, the captain's answer, and a worker whose window closes and returns.
+4. One deck that goes quiet. The scenario makes what the deck sent and received 12 minutes older at second 30, and the deck collapses to one line.
 5. Cap mode with 2 workers in a deck of 4 and a `+2 more` line, and then collapse mode again.
 6. A message log that fills newest first.
 
@@ -229,16 +229,24 @@ The demo SHALL loop a script of 60 seconds on the same drawing path as the live 
 - **THEN** the deck of gamma-mate shows as one line `gamma-mate ▸ 2 workers · quiet 12m`
 
 #### Scenario: Demo quiet deck reopens
-- **WHEN** firstmate sends a message to gamma-mate at 57 seconds
-- **THEN** the deck of gamma-mate opens in the same refresh as the flight, and it stays open over the loop
+- **WHEN** firstmate sends a message to gamma-mate at 58 seconds
+- **THEN** the deck of gamma-mate opens in the same refresh as the flight, and it stays open
 
 #### Scenario: Demo cap mode
-- **WHEN** the demo has run for 42 seconds
+- **WHEN** the demo has run for 46 seconds
 - **THEN** the deck of alpha-mate shows 2 worker stations and `+2 more`
 
-#### Scenario: Demo loop
-- **WHEN** the script reaches 60 seconds
-- **THEN** the demo starts a new pass, keeps the log, and does not fly a message of the earlier pass again
+#### Scenario: Demo question
+- **WHEN** a worker or second mate asks and the question is open
+- **THEN** its mark is `◆`, and it is `●` again after the answer, and no other station shows `◆`
+
+#### Scenario: Demo order
+- **WHEN** the demo runs for the whole scenario
+- **THEN** the workers of every deck keep the same order at every refresh
+
+#### Scenario: Demo end
+- **WHEN** the scenario reaches its end
+- **THEN** the pane keeps drawing the last records and flies nothing more, and a new `/quarterdeck-demo` starts the scenario again
 
 ### Requirement: Demo start and stop
 The demo SHALL share the pane `quarterdeck` with the live view, so only one of them is open at a time.

@@ -248,7 +248,7 @@ Checked in a real interactive Claude Code 2.1.301 session in a private `tmux` se
 - Close: `/quarterdeck` a second time closes the pane, and `tmux` was not called again for 7 s. A reopen worked. Escape closes the pane and `tmux` was not called again for 13 s. Whether the engine fires `ui.close` on Escape was not separated from the next poll tick stopping the timer. Both stop it.
 - View only: the mod made no record write. The validator lists no write call, and the tests assert none.
 
-## Demo notes
+## Demo notes (superseded by "Mock data source and demo" below: the crew-level demo is deleted)
 
 - `/quarterdeck-demo` is a separate command next to `/quarterdeck`. It opens the same pane id, so one close path (second command, Escape, `/quarterdeck`) stops either view.
 - `hooks/demo.js` is pure data (an invented crew of 3 second mates and 8 workers, and a 60 s script) with `demoView(base, now)`, which returns the `buildCrew` shape plus the script's mode and the time. `startDemo($, apply, isUp)` is the timeline player on `$.clock`. It returns its handle at once and cancels itself when `isUp` says the pane is gone.
@@ -344,3 +344,16 @@ Not seen:
 - `hooks/source.js` holds the seam. A data source is `{ read(): Promise<files> }`, and `files` is the `buildCrew` input. `fileSource($, root, cache)` wraps the reader, so the live pane reads what it read before. The `cache` stays in `register.js` so the last good text survives a close and an open.
 - `register.js` has one `startPane($, source, interval)`. `interval` is a function, asked at each refresh, so the live pane takes a new Refresh setting at its next poll and a fixed source (the demo) keeps its own. `startPolling` is `startPane` with `fileSource` and the stored refresh. Nothing else in `register.js` reads files.
 - The seam is its own commit and changes no behaviour: the 240 earlier tests ran unchanged.
+
+## Mock data source and demo (round 3, group 16)
+
+- The old crew-level demo is gone: `hooks/demo.js`, `demoView` and `startDemo` are deleted, and the demo has no second drawing path. `/quarterdeck-demo` is `startPane` with `MockDataSource` and a fixed 100 ms refresh. The Refresh setting is for the live pane only.
+- `hooks/scenario.js` is data only: a roster (`decks`) and events by second (`down`, `report`, `busy`, `stop`, `start`, `age`, `mode`). `TOUR` is the full tour. A new scenario is new data, and a test plays a four-line scenario to show it.
+- `hooks/mock.js` has `play(scenario, baseMs, elapsedMs)`, a pure function from the scenario and the elapsed time to raw records, and `MockDataSource`, which reads the clock and calls it. Raw texts only: meta (`window`, `kind`, `busy_gen`, `spawn_gen`), status lines (`working`, `done`, `needs-decision [key=q1]`, `resolved [key=q1]`), inbox files and busy-state lines. `buildCrew`, `readStatus` and the inbox parse run unchanged on them. A test builds a live tree from the mock records and checks that the reader and the mock give the same crew.
+- Timing: the mock writes whole-second `at=` values like real records, and no fractional seconds (captain: "1s is OK"). Events that must keep their order are at least 1 s apart, and a test checks that no message path gets two messages in one second. A relay is therefore a separate event 1 s after the message it passes on, and a flight no longer starts in the refresh of the message before it.
+- The quiet deck has no virtual clock. The `age` event makes the records the deck wrote or received before it read 12 minutes older, so `deckLastAt` is old and the deck collapses at second 30. The step is instant, not the 4 s ramp of the old demo.
+- The mode (`cap` from 40 s to 52 s) is a `mode` property of the data source, which the pane draws in place of the stored mode. It is the only thing beside `read()` that a source may give, and the store is not touched.
+- The scenario plays once. After its last second the records stay as they are and nothing flies (the old demo looped). A new `/quarterdeck-demo` starts it again.
+- A deck with no message counts as quiet in the feed. The scenario therefore has every agent report `standing by` at second 0, so all decks are open from the start.
+- Cap mode keeps the waiting and working workers, so a message to a hidden worker draws no flight in the live pane. The scenario keeps its cap events (40 s to 52 s) on shown workers, and a test checks that every message has a drawn path.
+

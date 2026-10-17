@@ -153,7 +153,7 @@ test('the demo draws the identity colours on its junctions through the mod', asy
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(1000)
-  await clock.advance(250)
+  await clock.advance(83) // the first instruction has left, its dot is at the start of the lane
   const b = journal.blits.at(-1)!
   const words = cellsOf(b.cells)
   const fg = (r: number, c: number) => words[(r * b.columns! + c) * 3 + 1]

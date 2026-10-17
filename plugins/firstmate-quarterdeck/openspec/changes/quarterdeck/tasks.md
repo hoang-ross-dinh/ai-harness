@@ -210,3 +210,11 @@ Fix found in the live run.
 Group 15 (round 3): data source seam.
 
 - [x] 21.1 Add `hooks/source.js` with `fileSource` and make the pane take a data source and an interval (`startPane`). The live pane keeps its behaviour. Add the seam test and the spec requirement.
+
+Group 16 (round 3): mock data source and demo.
+
+- [x] 22.1 Add `hooks/scenario.js` (the tour as data) and `hooks/mock.js` (`play`, `MockDataSource`, raw records with whole-second times).
+- [x] 22.2 Run the demo as the real pane on the mock source at a 100 ms refresh. Delete `hooks/demo.js` and the crew-level demo path.
+- [x] 22.3 Rewrite the demo tests: records parse, the reader and the mock give the same crew, order is stable, `◆` only for an open question, busy and idle, stop and restart, quiet deck, cap mode, flights on drawn paths, a new scenario is new data.
+- [x] 22.4 Update the spec (demo requirements), design notes and the tests of the flights and colours for the new timing.
+

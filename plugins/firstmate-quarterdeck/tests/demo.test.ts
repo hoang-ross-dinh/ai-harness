@@ -1,250 +1,233 @@
-// The demo script: pure data and timeline. Synthetic names only, one hop per message, every phase reaches the drawing plan.
+// The demo scenario and the mock data source: raw records in, the live feed and drawing path unchanged.
+// Synthetic names only, one hop per message, every phase reaches the drawing plan.
 import { expect, test } from 'claude-code/testing'
 import { flightPath } from '../hooks/anim.js'
-import { LOOP_MS, PARENT, QUIET, SCRIPT, TICK_MS, demoView, startDemo } from '../hooks/demo.js'
-import { diffMessages } from '../hooks/feed.js'
-import { collapsedString, plan, width } from '../hooks/layout.js'
+import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/feed.js'
+import { collapsedString, plan } from '../hooks/layout.js'
+import { MockDataSource, play } from '../hooks/mock.js'
+import { createCache, readFiles } from '../hooks/reader.js'
+import { TOUR } from '../hooks/scenario.js'
+import { fake } from './support.ts'
 
 const BASE = Date.UTC(2026, 0, 2, 10, 0, 0)
+const REFRESH = 100 // the demo refresh in ms
 const at = (s: number) => BASE + s * 1000
-const decksOf = (s: number) => {
-  const v = demoView(BASE, at(s))
-  return { v, p: plan(v.crew, { mode: v.mode, now: at(s) }) }
+const view = (s: number) => {
+  const { files, mode } = play(TOUR, BASE, s * 1000)
+  const crew = buildCrew(files as never, at(s))
+  return { files, mode, crew, p: plan(crew, { mode, now: at(s) }) }
 }
+const stations = (crew: any) => [crew.firstmate, ...crew.decks.flatMap((d: any) => [d.mate, ...d.workers])]
+const stateOf = (crew: any, id: string) => stations(crew).find((a) => a.id === id).state
 
-// Every refresh of the demo timer from second 0 to `to`, with what diffMessages sees.
+// Every refresh of the demo from second 0 to `to`, with what diffMessages sees.
 function ticks(to: number) {
-  const out: { s: number; flights: any[]; view: ReturnType<typeof demoView> }[] = []
+  const out: { s: number; flights: any[]; v: ReturnType<typeof view> }[] = []
   let prev: any = null
-  for (let ms = 0; ms <= to * 1000; ms += TICK_MS) {
-    const view = demoView(BASE, BASE + ms)
-    const d = diffMessages(prev, view.crew, BASE + ms)
-    out.push({ s: ms / 1000, flights: d.flights, view })
-    prev = view.crew
+  for (let ms = 0; ms <= to * 1000; ms += REFRESH) {
+    const v = view(ms / 1000)
+    out.push({ s: ms / 1000, flights: diffMessages(prev, v.crew, BASE + ms).flights, v })
+    prev = v.crew
   }
   return out
 }
 
-// --- synthetic data ---
+// --- synthetic data, whole seconds ---
 
 test('every name and text is synthetic: no ticket key, merge request, host or path', () => {
   const strings: string[] = []
-  for (const e of SCRIPT as any[]) strings.push(...[e.from, e.to, e.text, e.id].filter(Boolean))
-  const v = demoView(BASE, at(59))
-  for (const a of [v.crew.firstmate, ...v.crew.decks.flatMap((d: any) => [d.mate, ...d.workers])]) strings.push(a.id, a.name, a.last)
+  for (const e of TOUR.events as any[]) strings.push(...[e.to, e.text, e.id, e.deck].filter(Boolean))
+  const v = view(TOUR.length)
+  for (const a of stations(v.crew)) strings.push(a.id, a.name, a.last)
   expect(strings.length).toBeGreaterThan(100)
   for (const s of strings) {
-    expect(s).not.toMatch(/[A-Z]{2,}-\d+/) // ticket key
-    expect(s).not.toMatch(/![0-9]+|\/|\\|https?:|@|\.(com|ai|internal|md|msg)\b/i) // merge request, real id, path, host, address
+    expect(s).not.toMatch(/[A-Z]{2,}-\d+/)
+    expect(s).not.toMatch(/![0-9]+|\/|\\|https?:|@|\.(com|ai|internal|md|msg)\b/i)
   }
-  for (const id of Object.keys(PARENT)) expect(id).toMatch(/^(alpha|beta|gamma)-(mate|worker-\d)$/)
+  for (const id of Object.keys(TOUR.decks).concat(Object.values(TOUR.decks).flat())) expect(id).toMatch(/^(alpha|beta|gamma)-(mate|worker-\d)$/)
 })
 
-test('the script is in time order, inside one loop, and names only known stations', () => {
-  const ts = (SCRIPT as any[]).map((e) => e.t)
+test('the scenario is in time order in whole seconds, and events that must stay in order are at least 1 s apart', () => {
+  const ts = (TOUR.events as any[]).map((e) => e.t)
   expect(ts).toEqual([...ts].sort((a, b) => a - b))
-  expect(ts.at(-1)! * 1000).toBeLessThan(LOOP_MS)
-  for (const e of SCRIPT as any[]) {
-    if (e.mode) expect(['cap', 'collapse']).toContain(e.mode)
-    else if (e.id) expect(PARENT[e.id]).toBeDefined()
-    else {
-      // one hop: firstmate and a mate, or a mate and its worker
-      const down = PARENT[e.to] === e.from
-      const up = PARENT[e.from] === e.to
-      expect(down || up).toBe(true)
+  expect(ts.every(Number.isInteger)).toBe(true)
+  expect(ts.at(-1)).toBeLessThanOrEqual(TOUR.length)
+  const roster = new Set([...Object.keys(TOUR.decks), ...Object.values(TOUR.decks).flat()])
+  const lines = (TOUR.events as any[]).filter((e) => e.state || e.to) // the records that are messages
+  for (const e of TOUR.events as any[]) if (e.id) expect(roster.has(e.id)).toBe(true)
+  for (const e of lines) if (e.to) expect(roster.has(e.to)).toBe(true)
+  // one message path (a receiver for an instruction, a sender for a report) gets at most one message in a second after the seed
+  const keys = lines.filter((e) => e.t > 0).map((e) => `${e.to ? 'to' : 'from'}:${e.to ?? e.id}@${e.t}`)
+  expect(new Set(keys).size).toBe(keys.length)
+})
+
+// --- the records are raw texts in the formats of the live files ---
+
+test('the mock gives raw record texts that the feed parsers read, with whole-second times', () => {
+  const { files } = view(TOUR.length)
+  expect(typeof files.secondmates).toBe('string')
+  expect(files.windows.every((w: string) => w.startsWith('sess:fm-'))).toBe(true)
+  let status = 0, inbox = 0, busy = 0
+  for (const home of Object.values(files.homes) as any[]) {
+    for (const t of Object.values(home.status) as string[]) for (const l of t.split('\n').filter(Boolean)) {
+      const p = parseStatusLine(l)
+      expect(p).not.toBeNull()
+      expect(Number.isInteger(p!.at! / 1000)).toBe(true)
+      status++
+    }
+    for (const files of Object.values(home.inbox) as Record<string, string>[]) for (const [name, t] of Object.entries(files)) {
+      expect(name).toMatch(/^\d{3}\.msg$/)
+      expect(t).toMatch(/^schema=fm-task-inbox\.v1\nat=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\n--\n/)
+      expect(Number.isInteger(parseInboxMessage(t)!.at! / 1000)).toBe(true)
+      inbox++
+    }
+    for (const t of Object.values(home.busy) as string[]) if (t) {
+      expect(parseBusyState(t, 'g1')).toMatch(/^(busy|idle)$/)
+      busy++
     }
   }
+  expect([status, inbox, busy].every((n) => n > 5)).toBe(true)
 })
 
-// --- the crew has the shape buildCrew returns ---
-
-test('the crew is firstmate, 3 second mates and 8 workers, with the station fields the drawing reads', () => {
-  const { crew } = demoView(BASE, at(0))
-  expect(crew.decks.map((d: any) => [d.mate.id, d.workers.length])).toEqual([['alpha-mate', 4], ['beta-mate', 2], ['gamma-mate', 2]])
-  for (const a of [crew.firstmate, ...crew.decks.flatMap((d: any) => [d.mate, ...d.workers])]) {
-    expect(Object.keys(a)).toEqual(expect.arrayContaining(['id', 'name', 'state', 'age', 'last']))
+test('the live reader on the same records gives the same crew as the mock', async () => {
+  const { files } = view(46)
+  const fs = new Map<string, string>([['/fm/bin/fm-session-start.sh', ''], ['/fm/AGENTS.md', ''], ['/fm/data/secondmates.md', files.secondmates]])
+  for (const [homeId, home] of Object.entries(files.homes) as [string, any][]) {
+    const root = homeId === 'firstmate' ? '/fm' : `/mock/${homeId}`
+    for (const part of ['meta', 'status', 'busy'] as const) for (const [id, t] of Object.entries(home[part]) as [string, string][]) if (t) fs.set(`${root}/state/${id}.${part === 'busy' ? 'busy-state' : part}`, t)
+    for (const [id, msgs] of Object.entries(home.inbox) as [string, Record<string, string>][]) for (const [n, t] of Object.entries(msgs)) fs.set(`${root}/state/${id}.inbox/${n}`, t)
   }
-  expect(crew.messages).toEqual([])
+  const { $ } = fake(fs, { tmux: async () => ({ exitCode: 0, stdout: files.windows.join('\n') }) })
+  const read = await readFiles($ as never, createCache(), '/fm')
+  expect(buildCrew(read as never, at(46))).toEqual(buildCrew(files as never, at(46)))
+})
+
+// --- the crew the feed builds ---
+
+test('the crew is firstmate, 3 second mates and 8 workers in dispatch order, all decks open at second 0', () => {
+  const { crew, p } = view(0)
+  expect(crew.decks.map((d: any) => [d.mate.id, d.workers.map((w: any) => w.id)])).toEqual(Object.entries(TOUR.decks))
+  for (const a of stations(crew)) expect(Object.keys(a)).toEqual(expect.arrayContaining(['id', 'name', 'state', 'age', 'last']))
+  expect(p.decks.map((d: any) => d.collapsed)).toEqual([false, false, false])
+})
+
+test('the order of the workers is the same at every refresh of the whole tour', () => {
+  const order = (c: any) => JSON.stringify(c.decks.map((d: any) => d.workers.map((w: any) => w.id)))
+  const first = order(view(0).crew)
+  for (const t of ticks(TOUR.length)) expect(order(t.v.crew)).toBe(first)
+})
+
+test('stations cycle working, idle, waiting and stopped', () => {
+  const states = new Set<string>()
+  for (const t of ticks(TOUR.length)) for (const a of stations(t.v.crew)) states.add(a.state)
+  expect(states).toEqual(new Set(['working', 'idle', 'waiting', 'stopped']))
+})
+
+test('a question shows ◆ only while it is open: opened, then answered', () => {
+  expect(stateOf(view(24).crew, 'alpha-worker-3')).toBe('working') // busy, no question yet
+  expect(stateOf(view(26).crew, 'alpha-worker-3')).toBe('waiting')
+  expect(stateOf(view(26).crew, 'alpha-mate')).toBe('waiting')
+  expect(stateOf(view(34).crew, 'alpha-worker-3')).toBe('waiting') // the captain answered the mate, the worker still waits
+  expect(stateOf(view(35).crew, 'alpha-mate')).toBe('working')
+  expect(stateOf(view(36).crew, 'alpha-worker-3')).toBe('working') // answered: no ◆
+  expect(stateOf(view(46).crew, 'alpha-worker-4')).toBe('waiting')
+  expect(stateOf(view(52).crew, 'alpha-worker-4')).toBe('waiting')
+  expect(stateOf(view(54).crew, 'alpha-worker-4')).toBe('working') // answered: no ◆
+  expect(stateOf(view(56).crew, 'alpha-worker-4')).toBe('idle')
+  for (const t of ticks(TOUR.length)) for (const a of stations(t.v.crew)) if (a.state === 'waiting') expect(a.open).toBe(true) // ◆ is an open question
+})
+
+test('the busy-state record gives working and idle, and a closed window gives stopped', () => {
+  expect(stateOf(view(18).crew, 'alpha-worker-2')).toBe('working') // busy at 15 s
+  expect(stateOf(view(21).crew, 'alpha-worker-1')).toBe('idle') // idle at 20 s
+  expect(stateOf(view(36).crew, 'beta-worker-2')).toBe('working')
+  expect(stateOf(view(38).crew, 'beta-worker-2')).toBe('stopped') // the window is gone at 37 s
+  expect(stateOf(view(44).crew, 'beta-worker-2')).toBe('working') // back at 43 s
+})
+
+test('gamma-mate goes quiet at 30 s and its deck collapses, then reopens with a message, and collapse returns after cap', () => {
+  const open = (s: number) => !view(s).p.decks[2].collapsed
+  expect(open(29)).toBe(true)
+  expect(open(31)).toBe(false)
+  const { p } = view(35)
+  expect(p.decks[0].collapsed || p.decks[1].collapsed).toBe(false)
+  expect(p.decks[2].text).toBe(collapsedString(p.decks[2].deck, at(35)))
+  expect(p.decks[2].text).toBe('gamma-mate ▸ 2 workers · quiet 12m')
+  expect(open(45)).toBe(true) // cap mode never collapses
+  expect(view(53).mode).toBe('collapse')
+  expect(open(57)).toBe(false)
+  expect(open(58)).toBe(true) // the message at 58 s opens it, and it stays open
+  expect(open(TOUR.length)).toBe(true)
+})
+
+test('cap mode shows 2 workers of alpha-mate and +2 more, from 40 s to 52 s', () => {
+  const { mode, p } = view(46)
+  expect(mode).toBe('cap')
+  expect(p.decks[0].workers).toHaveLength(2)
+  expect(p.decks[0].lines.at(-1)).toEqual({ kind: 'more', text: '+2 more' })
+  expect(view(39).mode).toBe('collapse')
+  expect(view(52).mode).toBe('collapse')
+})
+
+test('the demo draws one lane per second mate, as the captain asked', () => {
+  const { p } = view(4)
+  expect(p.gutter).toBe(7)
+  expect(p.lanes).toEqual([
+    '│││    ',
+    '││╰─┬─ ', '││  ├─ ', '││  ├─ ', '││  ├─ ', '││  └─ ',
+    '│╰──┬─ ', '│   ├─ ', '│   └─ ',
+    '╰───┬─ ', '    ├─ ', '    └─ ',
+  ])
 })
 
 // --- flights: every message flies one hop on a drawn path, none is lost to the one-flight-per-path rule ---
 
-test('every message of a pass flies once on a drawn path, in the refresh after it is sent', () => {
-  const all = ticks(LOOP_MS / 1000 - 0.5)
+test('every message after the first refresh flies once on a drawn path, none twice', () => {
+  const all = ticks(TOUR.length)
   expect(all[0].flights).toEqual([]) // the first refresh flies nothing
-  const flown = all.flatMap((t) => t.flights.map((m) => ({ s: t.s, m })))
-  expect(flown).toHaveLength(SCRIPT.filter((e: any) => e.from).length)
+  const flown = all.flatMap((t) => t.flights)
+  const total = all.at(-1)!.v.crew.messages.length
+  expect(flown).toHaveLength(total - all[0].v.crew.messages.length)
+  expect(new Set(flown.map((m) => m.id)).size).toBe(flown.length)
   for (const t of all) {
-    const p = plan(t.view.crew, { mode: t.view.mode, now: BASE + t.s * 1000 })
     const keys = t.flights.map((m) => {
-      const path = flightPath(p, m)
+      const path = flightPath(t.v.p, m)
       expect(path).not.toBeNull()
       return path!.id + '|' + m.dir
     })
-    expect(new Set(keys).size).toBe(keys.length) // poll keeps one flight per path and direction
+    expect(new Set(keys).size).toBe(keys.length) // the poll keeps one flight per path and direction
   }
 })
 
-test('instructions fly down in blue and reports fly up in green', () => {
-  const flown = ticks(60 - 0.5).flatMap((t) => t.flights)
+test('instructions fly down and reports fly up', () => {
+  const flown = ticks(TOUR.length).flatMap((t) => t.flights)
   expect(new Set(flown.map((m) => m.dir))).toEqual(new Set(['down', 'up']))
   expect(flown.filter((m) => m.from === 'firstmate').every((m) => m.dir === 'down')).toBe(true)
   expect(flown.filter((m) => m.to === 'firstmate').every((m) => m.dir === 'up')).toBe(true)
-  // the opening instruction reaches every second mate
   expect(flown.filter((m) => m.from === 'firstmate').slice(0, 3).map((m) => m.to)).toEqual(['alpha-mate', 'beta-mate', 'gamma-mate'])
 })
 
-test('the loop does not fly the messages of the pass before again, and keeps them in the log', () => {
-  const second = ticks(LOOP_MS / 1000 + 20)
-  const cycle1 = second.filter((t) => t.s >= LOOP_MS / 1000).flatMap((t) => t.flights)
-  expect(cycle1.every((m) => m.id.startsWith('demo/1/'))).toBe(true)
-  expect(cycle1.length).toBeGreaterThan(5)
-  const wrap = demoView(BASE, at(LOOP_MS / 1000 + 0.1)).crew.messages
-  expect(wrap.length).toBeGreaterThan(5) // the log is not empty right after the loop
-  expect(wrap.every((m: any) => m.id.startsWith('demo/0/'))).toBe(true)
-})
+// --- the mock data source ---
 
-// --- phases ---
-
-test('stations cycle working, idle, waiting and stopped', () => {
-  const states = new Set<string>()
-  for (const t of ticks(59)) for (const d of t.view.crew.decks) for (const a of [d.mate, ...d.workers]) states.add(a.state)
-  expect(states).toEqual(new Set(['working', 'idle', 'waiting', 'stopped']))
-})
-
-test('gamma-mate goes quiet over 4 s and its deck collapses, then collapse mode returns after cap mode', () => {
-  const open = (s: number) => !decksOf(s).p.decks[2].collapsed
-  expect(open(29)).toBe(true)
-  expect(open(QUIET.to + 0.5)).toBe(false)
-  const { p } = decksOf(QUIET.to + 0.5)
-  expect(p.decks[0].collapsed || p.decks[1].collapsed).toBe(false) // the other decks stay open
-  expect(p.decks[2].text).toBe(collapsedString(p.decks[2].deck, at(QUIET.to + 0.5)))
-  expect(p.decks[2].text).toMatch(/^gamma-mate ▸ 2 workers · quiet 1[012]m$/)
-  expect(decksOf(35).p.decks[2].text).toBe('gamma-mate ▸ 2 workers · quiet 12m') // the spec scenario
-  expect(open(45)).toBe(true) // cap mode never collapses
-  expect(open(53)).toBe(false)
-  expect(decksOf(58).v.mode).toBe('collapse')
-})
-
-test('cap mode shows 2 workers of alpha-mate and +2 more: the waiting and the working ones, drawn in roster order', () => {
-  const { v, p } = decksOf(42)
-  expect(v.mode).toBe('cap')
-  expect(p.decks[0].workers.map((w: any) => w.id)).toEqual(['alpha-worker-2', 'alpha-worker-4'])
-  expect(p.decks[0].lines.at(-1)).toEqual({ kind: 'more', text: '+2 more' })
-  expect(decksOf(39).v.mode).toBe('collapse')
-})
-
-test('a station age grows while the deck ages, and every line fits 50 columns', () => {
-  expect(demoView(BASE, at(29)).crew.decks[2].mate.age).toMatch(/^[a-z0-9]+$/)
-  expect(demoView(BASE, at(36)).crew.decks[2].mate.age).toBe('12m')
-  const log = demoView(BASE, at(58)).crew.messages.slice(0, 5)
-  expect(log.map((m: any) => m.at)).toEqual([...log.map((m: any) => m.at)].sort((a, b) => b - a)) // newest first
-  for (const m of log) expect(width(m.text)).toBeLessThan(40)
-})
-
-test('all 3 decks are open from second 0, so the opening flights keep their rows', () => {
-  for (const s of [0, 0.4, 0.9, 2.4]) expect(decksOf(s).p.decks.map((d: any) => d.collapsed)).toEqual([false, false, false])
-  const rows = (s: number) => decksOf(s).p.lanes.length
-  expect(new Set([0, 0.5, 1.5, 2.5, 3.5].map(rows)).size).toBe(1) // the lanes do not change while the instructions fly
-})
-
-test('the demo draws one lane per second mate, as the captain asked', () => {
-  const { p } = decksOf(4)
-  expect(p.gutter).toBe(7)
-  expect(p.lanes).toEqual([
-    '│││    ',
-    '││╰─┬─ ', '││  ├─ ', '││  ├─ ', '││  ├─ ', '││  └─ ', // alpha-mate and its 4 workers
-    '│╰──┬─ ', '│   ├─ ', '│   └─ ', // beta-mate and 2 workers
-    '╰───┬─ ', '    ├─ ', '    └─ ', // gamma-mate and 2 workers
-  ])
-})
-
-test('a message into the quiet deck opens it, and the deck stays open over the loop', () => {
-  const closed = (s: number) => decksOf(s).p.decks[2].collapsed
-  expect(closed(56.9)).toBe(true)
-  expect(closed(57)).toBe(false) // the flight and the open deck come in the same refresh
-  for (const s of [58, 59.9, 60, 60.5, 61]) expect(closed(s)).toBe(false) // no pop at the wrap
-  expect(decksOf(57.5).v.crew.decks[2].mate.age).toBe('12m') // what it sent before second 30 is still aged
-})
-
-// --- the timeline player ---
-
-// A hand-stepped clock: a test hook cannot call $.clock, so the run through mock.clock is in the command tests.
-function rig() {
+test('the data source has one method, starts the scenario at its first read, and reads the clock each time', async () => {
   let now = BASE
-  let tick: (() => void) | undefined
-  let ms = 0
-  let cancelled = 0
-  const $ = {
-    clock: {
-      now: async () => now,
-      every: (n: number, fn: () => void) => ((ms = n), (tick = fn), { cancel: () => cancelled++ }),
-    },
-  }
-  const seen: number[] = []
-  const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve() }
-  return { $, seen, flush, every: () => ms, cancelled: () => cancelled, advance: async (d: number) => { now += d; tick!(); await flush() }, hasTimer: () => tick !== undefined, apply: (v: any) => seen.push(v.crew.messages.length) }
-}
-
-test('startDemo returns a handle at once, applies the first view, then every TICK_MS', async () => {
-  const r = rig()
-  const h = startDemo(r.$, r.apply)
-  expect(typeof h.cancel).toBe('function') // not a promise: usable before the first await ends
-  await r.flush()
-  expect(r.seen).toEqual([0])
-  expect(r.every()).toBe(TICK_MS)
-  for (let i = 0; i < 3; i++) await r.advance(TICK_MS)
-  expect(r.seen).toEqual([0, 1, 1, 2]) // instructions are out at 0.5 s and 1.5 s
+  const source = new MockDataSource(TOUR, async () => now)
+  expect(typeof source.read).toBe('function')
+  const first = await source.read()
+  expect(first.homes['alpha-mate'].inbox['alpha-worker-1']).toEqual({}) // second 0: nothing sent yet
+  now += 8 * 1000
+  const later = await source.read()
+  expect(Object.keys(later.homes['alpha-mate'].inbox['alpha-worker-1'])).toEqual(['001.msg']) // the instruction at 7 s
+  expect(source.mode).toBe('collapse')
+  now += 40 * 1000
+  await source.read()
+  expect(source.mode).toBe('cap') // second 48
 })
 
-test('cancel stops the applies, also for a tick already in flight', async () => {
-  const r = rig()
-  const h = startDemo(r.$, r.apply)
-  await r.flush()
-  await r.advance(TICK_MS)
-  h.cancel()
-  expect(r.cancelled()).toBe(1)
-  await r.advance(TICK_MS)
-  expect(r.seen).toEqual([0, 1]) // a tick after cancel applies nothing
-})
-
-test('a cancel while the pane check is pending applies nothing', async () => {
-  const r = rig()
-  let release!: (up: boolean) => void
-  const pending = new Promise<boolean>((res) => (release = res))
-  const h = startDemo(r.$, r.apply, () => pending)
-  await r.flush() // the first step waits for the pane check
-  h.cancel()
-  release(true)
-  await r.flush()
-  expect(r.seen).toEqual([])
-})
-
-test('a cancel before the clock answers starts no timer', async () => {
-  const r = rig()
-  const h = startDemo(r.$, r.apply)
-  h.cancel()
-  await r.flush()
-  expect(r.hasTimer()).toBe(false)
-  expect(r.seen).toEqual([])
-})
-
-test('a refresh that finds the pane closed cancels the demo', async () => {
-  const r = rig()
-  let up = true
-  startDemo(r.$, r.apply, async () => up)
-  await r.flush()
-  up = false
-  await r.advance(TICK_MS)
-  expect(r.cancelled()).toBe(1)
-  expect(r.seen).toEqual([0])
-})
-
-test('an apply that throws does not leave the timer without a handle', async () => {
-  const r = rig()
-  const h = startDemo(r.$, () => { throw new Error('boom') })
-  await r.flush()
-  expect(r.hasTimer()).toBe(true)
-  h.cancel()
-  expect(r.cancelled()).toBe(1)
+test('a new scenario is new data: the player needs no other change', () => {
+  const tiny = { name: 'tiny', decks: { 'delta-mate': ['delta-worker-1'] }, length: 5, events: [{ t: 1, to: 'delta-worker-1', text: 'hello' }] }
+  const { files } = play(tiny, BASE, 2000)
+  const crew = buildCrew(files as never, at(2))
+  expect(crew.decks.map((d: any) => d.mate.id)).toEqual(['delta-mate'])
+  expect(crew.messages.map((m: any) => [m.from, m.to, m.text])).toEqual([['delta-mate', 'delta-worker-1', 'hello']])
 })

@@ -3,7 +3,8 @@ import { buildCrew, diffMessages } from './feed.js'
 import { createCache, safeHome } from './reader.js'
 import { fileSource } from './source.js'
 import { quarterdeck } from './draw.js'
-import { startDemo } from './demo.js'
+import { MockDataSource } from './mock.js'
+import { TOUR } from './scenario.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
 import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
@@ -14,6 +15,7 @@ import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 }
 const PANE = 'quarterdeck'
 
 const BUSY_MS = 10000 // a poll running longer than this is treated as hung
+const DEMO_MS = 100 // the demo refresh: fixed, the Refresh setting is for the live pane
 
 let root = '' // the firstmate home: the session working directory when it is one; empty means no polling
 let dir = '' // the session working directory last looked at, for the line of a directory that is no home
@@ -30,7 +32,7 @@ let mode = 'collapse' // or 'cap'; stored with $.store
 let colours = DEFAULT_PRESET // the saved colour preset name; stored with $.store under `colours`
 let theme = DEFAULT_THEME // the preset the drawing and the flights use
 let picked = DEFAULT_PRESET // the preset the picker has highlighted
-let demo // the running demo's handle; the demo draws the script's own mode and never touches `mode` or the store
+let demo = false // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
 let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
 let flights = [] // active flights: Flight instances (see anim.js)
 let frameTimer // the frame timer; runs only while a flight is active
@@ -200,7 +202,9 @@ async function poll($) {
       const files = await source.read()
       if (!timer) return // the pane closed during the read
       if (files) {
-        ingest(buildCrew(files, now), now, mode)
+        const viewMode = source.mode ?? mode // a source may set the layout mode (the demo does)
+        if (shown?.mode && shown.mode !== viewMode) stopFlights() // another layout: flights belong to the old one
+        ingest(buildCrew(files, now), now, viewMode)
       } else if (!shown) {
         shown = { error: NO_READ } // keep polling: the home may appear later
       }
@@ -248,8 +252,7 @@ function stopPolling() {
   timer?.cancel()
   timer = undefined
   source = null
-  demo?.cancel()
-  demo = undefined
+  demo = false
   live.stop()
   crew = null
   shown = null
@@ -257,20 +260,10 @@ function stopPolling() {
   stopFlights()
 }
 
-// Open the demo: the same ingest as the poll, fed by the script instead of the records. It reads nothing.
-function playDemo($) {
-  crew = null // the first view flies nothing
-  demo = startDemo(
-    $,
-    (v) => {
-      if (shown?.mode && shown.mode !== v.mode) stopFlights() // another layout: flights belong to the old one
-      ingest(v.crew, v.now, v.mode)
-      $.ui.invalidate('ui.render')
-      startFrames($)
-    },
-    // An Escape close skips ui.close, so a closed pane clears the whole demo state here: flights and the drawing.
-    async () => (await paneIsUp($)) || (stopPolling(), false),
-  )
+// Open the demo: the same pane, fed by a mock data source that plays the tour as raw records, at a fixed fast refresh.
+async function playDemo($) {
+  demo = true
+  await startPane($, new MockDataSource(TOUR, () => $.clock.now()), () => DEMO_MS)
 }
 
 // A new mode redraws at once: flights belong to the old layout.
@@ -385,13 +378,13 @@ export function register(on) {
   on('command.run', { command: 'quarterdeck-demo' }, async ($, e, next) => {
     if (!active) return next(e)
     if (await paneIsUp($)) {
-      const wasDemo = !!demo
+      const wasDemo = demo
       await $.ui.close({ id: PANE }) // the ui.close hook stops the demo or the live poll
       if (wasDemo) return {}
     }
     stopPolling()
     await $.ui.open({ id: PANE, title: 'Quarterdeck demo', closeOnEscape: true, columns: COLUMNS })
-    playDemo($)
+    await playDemo($)
     return {}
   })
 
