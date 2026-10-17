@@ -136,6 +136,44 @@ for (const [drop, label] of [['/bin/fm-session-start.sh', 'the session start scr
   })
 }
 
+test('a missing session working directory gives a readable warning and reads nothing', async ($, on) => {
+  const { calls, journal } = realWorld(on, { noCwd: true })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  expect(journal.toasts).toEqual(['quarterdeck is off: the working directory is not a firstmate home'])
+  const line = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  expect(line).toContain('quarterdeck is off: the working directory is not …') // cut to the 50 columns of the pane
+  expect(calls.reads).toEqual([])
+  expect(calls.lists).toEqual([])
+})
+
+test('an empty session working directory reads the same way', async ($, on) => {
+  const { journal } = realWorld(on, { cwd: '' })
+  await $.session.start(START)
+  expect(journal.toasts).toEqual(['quarterdeck is off: the working directory is not a firstmate home'])
+})
+
+test('a home that follows another home does not read the first home\'s second mates', async ($, on) => {
+  const fs = tree()
+  fs.set('/h2/bin/fm-session-start.sh', '')
+  fs.set('/h2/AGENTS.md', '')
+  fs.set('/h2/data/secondmates.md', '- garbled line without fields\n') // lines that parse to nothing: the old list must not stand in
+  fs.set('/h2/state/x.meta', 'kind=secondmate\n')
+  let cwd = ROOT
+  const { clock, calls } = realWorld(on, { fs, cwdOf: () => cwd })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(2000)
+  expect(calls.reads.some((p: string) => p.startsWith(MATE_HOME))).toBe(true) // the first home reads its second mate
+  await $.command.run(COMMAND) // close
+  calls.reads.length = 0
+  cwd = '/h2' // the session moved to another home
+  await $.command.run(COMMAND)
+  await clock.advance(2000)
+  expect(calls.reads.length).toBeGreaterThan(0)
+  expect(calls.reads.some((p: string) => p.startsWith(MATE_HOME))).toBe(false)
+})
+
 test('/quarterdeck-demo and /quarterdeck-settings work in a plain directory: no record is read', async ($, on) => {
   const { clock, calls, journal } = realWorld(on, { cwd: PLAIN })
   await $.session.start(START)

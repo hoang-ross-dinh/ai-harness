@@ -9,7 +9,7 @@ import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
 import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
-import { BLINK_NAMES, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
+import { Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
@@ -27,7 +27,8 @@ let busyAt = 0
 let seq = 0
 let crew = null // last good buildCrew result, the base of the next diff
 let shown = null // what the pane draws: { crew, log } or { error }
-const cache = createCache()
+let cache = createCache() // the reader cache of the home last started; a new home gets a new cache
+let cachedRoot = ''
 let mode = 'collapse' // or 'cap'; stored with $.store
 let colours = DEFAULT_PRESET // the saved colour preset name; stored with $.store under `colours`
 let theme = DEFAULT_THEME // the preset the drawing and the flights use
@@ -68,7 +69,8 @@ async function paintKeys($, keys) {
 // so each step falls 250 ms after its own arrival. `now` is the time of the last arrival or wake, and the drawing reads
 // the phase at that time. The live pane and the sample of the settings pane each have one.
 class Blinker {
-  constructor(ms) {
+  constructor(ms, pane) {
+    this.pane = pane // the pane that shows this blink, when it has its own: its timer ends with the pane
     this.now = 0
     this.setMs(ms)
   }
@@ -105,6 +107,7 @@ function schedule($, b) {
   if (wait === null) return
   b.timer = $.clock.after(wait, async () => {
     b.timer = undefined
+    if (b.pane && !(await paneUp($, b.pane))) return b.stop() // a pane closed with Escape skips the ui.close hook
     b.now = await $.clock.now()
     b.blinks.prune(b.now)
     $.ui.invalidate('ui.render')
@@ -113,7 +116,7 @@ function schedule($, b) {
 }
 
 const live = new Blinker(blinkMs(DEFAULT_BLINK)) // the names that blink in the pane
-const sample = new Blinker(blinkMs(DEFAULT_BLINK)) // the name that blinks in the sample of the settings pane
+const sample = new Blinker(blinkMs(DEFAULT_BLINK), SETTINGS_PANE) // the name that blinks in the sample of the settings pane
 
 async function frame($) {
   try {
@@ -133,6 +136,8 @@ async function frame($) {
       frameTimer = undefined
     }
     await paintKeys($, touched)
+    // the pane closed during the paint (Escape skips the ui.close hook): no blink starts after the close
+    if (!source || (arrived.length && !(await paneIsUp($)))) return stopPolling()
     for (const id of arrived) await arrive($, live, id)
   } catch {
     // a failed frame is skipped
@@ -222,8 +227,9 @@ async function poll($) {
 // mate home counts too and shows its own records. Read at each open of the live pane, because `/cd` may move the session.
 // Sets `dir` and returns the home, or '' when the directory is not one.
 async function findHome($) {
+  dir = ''
   try {
-    dir = await $.session.cwd()
+    dir = (await $.session.cwd()) || ''
     if (safeHome(dir) && (await $.fs.exists(dir + '/bin/fm-session-start.sh')) && (await $.fs.exists(dir + '/AGENTS.md'))) return dir
   } catch {
     // no working directory or an unreadable one: no home
@@ -245,6 +251,10 @@ async function startPane($, src, interval) {
 // The live pane: the files of the firstmate home, at the refresh the settings give.
 async function startPolling($) {
   if (!safeHome(root)) return
+  if (root !== cachedRoot) {
+    cache = createCache() // the last good texts and the route list belong to one home
+    cachedRoot = root
+  }
   await startPane($, fileSource($, root, cache), () => refreshMs(refresh))
 }
 
@@ -322,6 +332,7 @@ async function choose($, name) {
   try {
     await $.store.set('colours', name) // a failed write leaves the picker open and the old preset in force
     applyColours($, name)
+    sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {
     // a second Enter or a refused write: nothing more to do
@@ -440,6 +451,7 @@ export function register(on) {
   })
 
   on('ui.close', async ($, e, next) => {
+    if (active && e.id === SETTINGS_PANE) sample.stop() // Escape or a close from outside: the sample blink ends with its pane
     if (!active || e.id !== PANE) return next(e)
     try {
       return await next(e)

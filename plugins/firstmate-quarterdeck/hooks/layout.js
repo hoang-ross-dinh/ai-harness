@@ -12,7 +12,7 @@ export const COLUMNS = 50
 // (`bodyColumns`, at most 50) and never draws a line wider than that.
 export const MIN_COLS = 24
 // The one line of a directory that is not a firstmate home: the live pane is off there.
-export const noHome = (dir) => `quarterdeck is off: ${dir} is not a firstmate home`
+export const noHome = (dir) => `quarterdeck is off: ${dir || 'the working directory'} is not a firstmate home`
 export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'

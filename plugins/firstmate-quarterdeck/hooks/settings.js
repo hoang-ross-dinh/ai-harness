@@ -13,7 +13,7 @@ export const PRESET_KEY = 'preset:'
 export const BLINK_KEY = 'blink:'
 export const REFRESH_KEY = 'refresh:'
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
-export const PICKER_ROWS = 42 // title, hint, Colours (header and 4 presets), Motion (header, the Blink row, the Refresh row and its note), the sample (divider and 11 lines), then the legend (13 lines)
+export const PICKER_ROWS = 36 // the rows the pane draws: title and hint (2), Colours (header and 4 presets: 5), Motion (header, Blink, Refresh and its note: 4), the sample (divider and 11 lines: 12), the legend (rule and 12 rows: 13). A test counts the drawn rows.
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {

@@ -16,7 +16,7 @@
 ## 3. Reading the records
 
 - [x] 3.1 In the hooks module, read the main home and each second-mate home with `$.fs.list` and `$.fs.read` (an agent's inbox is `*.msg` and `handled/*.msg`; keep the last known crew when a read fails and never pass an empty read to `diffMessages`; pass `windows: null` when `tmux` fails), and the tmux window list with `$.process.run(['tmux','list-windows','-a','-F','#{session_name}:#{window_name}'])`. Skip a missing or unreadable file.
-- [x] 3.2 Run the read every 2 s only while the pane is open. Stop the timer when the pane closes.
+- [x] 3.2 Run the read at the refresh interval (2 s by default) only while the pane is open. Stop the timer when the pane closes.
 
 ## 4. Quarterdeck drawing
 
@@ -223,3 +223,11 @@ Group 17 (round 3): live run.
 
 - [x] 23.1 Run the blink, refresh, directory, order and demo checks in real Claude Code and record the counts in design.md ("Round 3 live result").
 - [ ] 23.2 Compare the pane marks with `bin/fm-crew-state.sh` for the real home. Blocked by the session's tool policy (a production read). The captain or firstmate can run it.
+
+Group 18 (round 3): fix of the final review.
+
+- [x] 24.1 F1: stop the sample timer at every close of the settings pane (Enter on a preset, the close hook, Escape found by the timer), and start no blink for an arrival after the pane closed.
+- [x] 24.2 F2: a missing or empty session working directory gives the text `quarterdeck is off: the working directory is not a firstmate home`.
+- [x] 24.3 F3: correct the notes and requirements that said every 2 s, the old home variable, the static sample, the 24 rows and the null read of a missing list.
+- [x] 24.4 F4: `PICKER_ROWS` is 36 and a test counts the rows the pane draws. F5: a new home gets a new reader cache. F6: remove the unused `BLINK_NAMES` import.
+

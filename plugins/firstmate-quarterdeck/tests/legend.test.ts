@@ -70,7 +70,17 @@ test('the legend comes after the preset list and the sample, and the pane has ro
   expect(last).toBeLessThan(sample)
   expect(sample).toBeLessThan(legend)
   expect(kids.slice(legend)).toHaveLength(13) // the rule and the 12 rows are the last children, so a short pane cuts from the bottom
-  expect(PICKER_ROWS).toBeGreaterThanOrEqual(37)
+  // the rows the pane draws: a Text or Button is 1 row, a Raster its `rows`, a row Box its tallest child, a column Box the sum
+  const height = (n: any): number => {
+    if (typeof n === 'string') return 0
+    if (n.type === 'Raster') return n.props.rows
+    if (n.type === 'Box') {
+      const hs = (n.children ?? []).map(height)
+      return n.props.flexDirection === 'row' ? Math.max(1, ...hs) : hs.reduce((a: number, b: number) => a + b, 0)
+    }
+    return 1
+  }
+  expect(PICKER_ROWS).toBe(kids.map(height).reduce((a: number, b: number) => a + b, 0)) // equal, not a floor
 })
 
 test('the legend in the open picker follows the focus ring and uses invented text only', async ($, on) => {

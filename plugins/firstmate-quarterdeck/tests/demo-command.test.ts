@@ -205,3 +205,28 @@ test('the demo refreshes every 100 ms whatever the Refresh setting says', async 
   expect(journal.invalidations - before).toBeGreaterThanOrEqual(10) // one drawing per 100 ms
   await $.command.run(DEMO) // close
 })
+
+test('a pane that closes during the paint of a frame starts no blink for an arrival of that frame', async ($, on) => {
+  let close = () => {}
+  let seen = -1 // the drawings asked for at the moment of the close
+  let w: any
+  // the first instruction flies from 1 s: the pane closes while its third frame is being painted
+  w = world(on, {
+    now: NOW,
+    cwd: '/work',
+    store: { blink: '5s' },
+    onBlit: async (_h, n) => {
+      if (seen < 0 && n === 3) {
+        seen = w.journal.invalidations
+        close()
+      }
+    },
+  })
+  close = () => w.escape()
+  await $.session.start(START)
+  await $.command.run(DEMO)
+  await w.clock.advance(1000 + FRAME_MS * 10)
+  expect(seen).toBeGreaterThan(-1)
+  await w.clock.advance(6000)
+  expect(w.journal.invalidations).toBe(seen) // an arrival after the close asks for no drawing and starts no timer
+})

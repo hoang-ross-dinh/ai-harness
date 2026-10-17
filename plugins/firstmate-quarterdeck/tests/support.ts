@@ -69,10 +69,10 @@ export const COMMAND = { command: 'quarterdeck', args: '', origin: { kind: 'comp
 
 export function world(
   on: Parameters<typeof mock.env>[0],
-  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown>; cwd?: string } = {},
+  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown>; cwd?: string; cwdOf?: () => string; noCwd?: boolean; onBlit?: ($: any, n: number) => Promise<void> } = {},
 ) {
   mock.env(on, { FM_QUARTERDECK: '1', ...(over.env ?? {}) })
-  on('session.cwd', async () => ({ value: over.cwd ?? ROOT })) // the session working directory is the firstmate home
+  on('session.cwd', async () => (over.noCwd ? { deny: 'no working directory' } : { value: over.cwdOf?.() ?? over.cwd ?? ROOT })) // the session working directory is the firstmate home
   const clock = mock.clock(on, { now: over.now ?? 0 })
   // The store is kept here (not mock.store) so the tests can read back what the mod set.
   const stored: Record<string, unknown> = { ...(over.store ?? {}) }
@@ -121,6 +121,7 @@ export function world(
   })
   on('ui.blit', async (_$, e) => {
     journal.blits.push({ key: e.key, cells: e.cells, columns: e.columns, rows: e.rows })
+    await over.onBlit?.(_$, journal.blits.length) // a test may act while a frame is being painted
     return { value: {} }
   })
   on('ui.focus', async () => ({ value: {} as never }))

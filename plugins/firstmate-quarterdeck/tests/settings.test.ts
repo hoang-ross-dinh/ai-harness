@@ -283,7 +283,10 @@ for (const how of ['escape', 'repeat', 'enter'] as const) {
     }
     const seen = [w.journal.blits.length, w.journal.panesCalls, w.calls.reads.length, w.calls.runs.length]
     await w.clock.advance(10_000)
-    expect([w.journal.blits.length, w.journal.panesCalls, w.calls.reads.length, w.calls.runs.length]).toEqual(seen)
+    const now = [w.journal.blits.length, w.journal.panesCalls, w.calls.reads.length, w.calls.runs.length]
+    expect([now[0], now[2], now[3]]).toEqual([seen[0], seen[2], seen[3]])
+    // after Escape the sample timer asks once whether its pane is up, finds it gone and stops
+    expect(now[1] - seen[1]).toBeLessThanOrEqual(how === 'escape' ? 1 : 0)
   })
 }
 
@@ -388,6 +391,26 @@ test('a stored blink that names no time falls back to 2s, and closing the pane s
   const n = journal.invalidations
   await clock.advance(5000)
   expect(journal.invalidations).toBe(n)
+})
+
+test('the sample timer ends with its pane: Enter on a preset, and Escape', async ($, on) => {
+  const { journal, clock, escape } = world(on, { now: NOW, store: { blink: '5s' } })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  await ui.press({ key: 'preset:monochrome' }) // saves, applies and closes the pane
+  await ui.unmount()
+  await clock.advance(0)
+  const n = journal.invalidations
+  await clock.advance(5000)
+  expect(journal.invalidations).toBe(n) // no timer calls for a pane that is gone
+  await $.command.run(SETTINGS) // open again: the sample blinks
+  await clock.advance(0)
+  escape(SETTINGS_PANE) // Escape: the engine drops the pane and the ui.close hook does not run
+  await clock.advance(250) // the next sample step finds the pane gone
+  const m = journal.invalidations
+  await clock.advance(5000)
+  expect(journal.invalidations).toBe(m)
 })
 
 // --- the instruction colour is light enough ---

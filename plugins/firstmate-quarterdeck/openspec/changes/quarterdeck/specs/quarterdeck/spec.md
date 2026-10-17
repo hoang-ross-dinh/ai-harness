@@ -141,7 +141,7 @@ WHERE the captain selects the cap mode, the mod SHALL show at most 2 worker stat
 - **THEN** the deck shows 2 worker stations and `+2 more`
 
 ### Requirement: Read-only live feed
-The firstmate home SHALL be the session working directory (`$.session.cwd()`, read at the session start and each time the live pane opens), and only when `bin/fm-session-start.sh` and `AGENTS.md` exist in it. A second mate home counts: WHEN it has no `data/secondmates.md`, the mod SHALL show its own records, as one deck named after the directory with the agents of its own `state/` as workers. The mod SHALL read the records of the main home and of every second-mate home listed in `data/secondmates.md` every 2 seconds while the pane is open, and SHALL NOT read them while the pane is closed. The mod SHALL NOT write any record, send any message or change any tmux window. One feed module SHALL own all parsing of record formats.
+The firstmate home SHALL be the session working directory (`$.session.cwd()`, read at the session start and each time the live pane opens), and only when `bin/fm-session-start.sh` and `AGENTS.md` exist in it. A second mate home counts: WHEN it has no `data/secondmates.md`, the mod SHALL show its own records, as one deck named after the directory with the agents of its own `state/` as workers. The mod SHALL read the records of the main home and of every second-mate home listed in `data/secondmates.md` at the refresh interval (2 seconds by default, see the Refresh requirement) while the pane is open, and SHALL NOT read them while the pane is closed. The mod SHALL NOT write any record, send any message or change any tmux window. One feed module SHALL own all parsing of record formats.
 
 #### Scenario: Pane closed
 - **WHEN** the pane is closed
