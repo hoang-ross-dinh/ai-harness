@@ -185,9 +185,9 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
 }
 
 // Row-major cells of a Raster from strings, one colour, default background.
-export function packCells(rows, fg = DEFAULT_THEME.lane.rgb) {
+export function packCells(rows, fg = DEFAULT_THEME.lane.rgb, colours) {
   const words = []
-  for (const row of rows) for (const ch of row) words.push(ch.codePointAt(0), fg, 0x01000000)
+  rows.forEach((row, i) => [...row].forEach((ch, j) => words.push(ch.codePointAt(0), colours?.[i]?.[j] ?? fg, 0x01000000)))
   return new Uint8Array(Uint32Array.from(words).buffer).toBase64()
 }
 

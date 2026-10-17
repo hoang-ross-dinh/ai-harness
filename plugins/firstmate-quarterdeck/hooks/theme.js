@@ -5,6 +5,10 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const c = (rgb, text = hex(rgb)) => ({ text, rgb })
 
 export const LINE_COLOR = 0x808080
+// A second mate's identity colour goes on its name, its junction and its workers' branch lines, in the order of the decks
+// and then again. The palette of a preset may be empty (monochrome): the mate then has no colour of its own.
+const palette = (...rgb) => rgb.map((n) => c(n))
+export const identityOf = (theme, i) => (theme.identity?.length ? theme.identity[i % theme.identity.length] : null)
 export const ROLES = ['working', 'idle', 'waiting', 'stopped', 'down', 'up', 'lane']
 
 export const PRESETS = {
@@ -12,17 +16,23 @@ export const PRESETS = {
     label: 'default',
     working: c(0x00d75f, 'green'), idle: c(0x808080, 'gray'), waiting: c(0xd7af00, 'yellow'), stopped: c(0xd70000, 'red'),
     down: c(0x5f87ff), up: c(0x00d75f), lane: c(LINE_COLOR),
+    // magenta, orange, violet, pink, tan
+    identity: palette(0xd75fd7, 0xff8700, 0xaf87ff, 0xff5f87, 0xd7af87),
   },
   'high-contrast': {
     label: 'high-contrast',
     working: c(0x00ff00), idle: c(0xffffff), waiting: c(0xffff00), stopped: c(0xff0000),
     down: c(0x87d7ff), up: c(0xff00ff), lane: c(0xc0c0c0),
+    // amber, purple, pink, aqua, sand: bright, and apart from the state and direction colours
+    identity: palette(0xffaf00, 0xaf5fff, 0xff5faf, 0x5fffd7, 0xd7af5f),
   },
   // Okabe-Ito: blue, orange, reddish purple, yellow and sky blue stay apart for red-green and blue-yellow colour blindness.
   'colour-blind': {
     label: 'colour-blind safe',
     working: c(0x56b4e9), idle: c(0x999999), waiting: c(0xe69f00), stopped: c(0xcc79a7),
     down: c(0xf0e442), up: c(0x009e73), lane: c(LINE_COLOR),
+    // vermillion, lavender, sand, blue, grey-teal: they differ by blue-yellow hue and lightness, with no red-green pair
+    identity: palette(0xd55e00, 0xb8a4f0, 0xe8d3a8, 0x3d7fd9, 0x7fc8c0),
   },
   // Shades of gray only: the shape of each mark carries the meaning, and the ▼ ▲ of the log carry the direction.
 // The presets assume a dark terminal background: the whites and yellows fade on a light one.
@@ -30,6 +40,7 @@ export const PRESETS = {
     label: 'monochrome',
     working: c(0xffffff), idle: c(0x808080), waiting: c(0xd0d0d0), stopped: c(0xa8a8a8),
     down: c(0xffffff), up: c(0xa0a0a0), lane: c(LINE_COLOR),
+    identity: [], // shades of gray carry no identity: a second mate keeps the plain colours
   },
 }
 export const PRESET_NAMES = Object.keys(PRESETS)

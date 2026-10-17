@@ -35,8 +35,8 @@ const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is sti
 
 // --- flights ---
 
-function paint(key, rows) {
-  return toBase64(paintTriplets(rows, key, flights, theme.lane.rgb))
+function paint(key, rows, colours) {
+  return toBase64(paintTriplets(rows, key, flights, theme.lane.rgb, colours))
 }
 
 function rowsOf(key) {
@@ -48,7 +48,7 @@ function rowsOf(key) {
 async function paintKeys($, keys) {
   for (const key of keys) {
     const rows = rowsOf(key)
-    if (rows) await $.ui.blit({ requestId: PANE, key, cells: paint(key, rows), columns: [...rows[0]].length, rows: rows.length })
+    if (rows) await $.ui.blit({ requestId: PANE, key, cells: paint(key, rows, lastPlan.graph?.colours(theme)), columns: [...rows[0]].length, rows: rows.length })
   }
 }
 

@@ -2,7 +2,7 @@
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
-import { DEFAULT_THEME } from './theme.js'
+import { DEFAULT_THEME, identityOf } from './theme.js'
 import { COLUMNS, DIR, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
@@ -11,10 +11,11 @@ const WRAP = 'truncate-end'
 // One station line: mark, short name, age, start of the last report. `indent` is the blank column in front of a
 // worker line; it comes out of the budget.
 export class Station {
-  constructor(a, { firstmate = false, theme } = {}) {
+  constructor(a, { firstmate = false, theme, identity } = {}) {
     this.a = a
     this.firstmate = firstmate
     this.theme = theme
+    this.identity = identity // the name colour of a second mate: its identity colour
   }
 
   draw(ui, key, cols = COLUMNS, indent = '') {
@@ -23,7 +24,7 @@ export class Station {
     return Text({
       key,
       wrap: WRAP,
-      children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
+      children: [indent, Text({ color: p.color, children: [p.mark] }), Text({ bold: true, color: this.identity?.text, children: [p.name] }), Text({ dimColor: true, children: [p.tail] })],
     })
   }
 }
@@ -42,7 +43,7 @@ export class Deck {
     if (d.collapsed) return [Text({ key: 'deck-' + i, wrap: WRAP, dimColor: true, children: [d.text] })]
     return d.lines.map((l, j) => {
       const key = `st-${i}-${j}`
-      if (l.kind === 'mate') return new Station(l.a, { theme }).draw(ui, key, cols - gutter)
+      if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i) }).draw(ui, key, cols - gutter)
       if (l.kind === 'worker') return new Station(l.a, { theme }).draw(ui, key, cols - gutter, ' ')
       return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
     })
@@ -86,7 +87,9 @@ export class Pane {
   lanes(ui) {
     const { Raster } = ui
     const { gutter, lanes } = this.plan
-    const cells = this.view.paint ? this.view.paint('lanes', lanes) : packCells(lanes)
+    const theme = this.view.theme ?? DEFAULT_THEME
+    const colours = this.plan.graph.colours(theme)
+    const cells = this.view.paint ? this.view.paint('lanes', lanes, colours) : packCells(lanes, theme.lane.rgb, colours)
     return Raster({ key: 'lanes', columns: gutter, rows: lanes.length, cells })
   }
 

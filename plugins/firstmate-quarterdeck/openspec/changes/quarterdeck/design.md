@@ -152,6 +152,13 @@
 - The header legend is drawn in the preset's direction colours (`▼ instruction` in the instruction colour, `▲ report` in the report colour). It was dim gray, so it explained the log arrows but not the dots on the lanes. `monochrome` draws both in its gray shades.
 - Cleanup of the group 2 review: stale comments fixed (F2), and the dead `isGone` and `remap` wrappers removed with the per-frame flight copy in `paintTriplets` (F1). The configure sample now builds its flights as `Flight` objects. Edits to existing tests were minimal: `flight.test.ts` calls `f.gone` and `f.follow` instead of the wrappers and builds its flights with `Object.assign`, and the cyan assertions in 5 test files name blue.
 
+## Identity colour notes (round 2, group 4)
+
+- `theme.js` gives each preset an `identity` palette (Text colour and rgb for each entry) and `identityOf(theme, i)`, which cycles it by deck order and gives null for an empty palette. Default: magenta, orange, violet, pink, tan (the captain's values). `high-contrast`: amber, purple, pink, aqua, sand, bright and apart from its state and direction colours. `colour-blind`: vermillion, lavender, sand, blue, grey-teal, which differ by blue-yellow hue and lightness and hold no red-green pair (a test checks that no entry is pure red, pure green or a green hue without blue). `monochrome`: none. A test checks that no palette entry equals a role colour of its preset.
+- Where it goes: the mate name (`Station` takes an `identity` option and `Deck` passes the colour of its index), and the junction cells of the deck: the `┬` (or the plain `─` of a deck with no worker line), its stub and the `├─` and `└─` of its workers. `LaneGraph.colours(theme)` gives the colour of every lane cell: the lane colour, and the identity colour on those junction cells. The lanes keep the lane colour.
+- Flights: `Flight.paint` fades the trail into the base colour of the cell it is on, so a dot crossing an identity junction is blue or green, its trail fades into the identity colour, and the cell is the identity colour again after the trail has left. The Raster drawing, the blit of every frame (`register.js` asks the graph for the colours) and the picker sample all use the same colours.
+- A collapsed deck draws its one dim text line unchanged: the name inside it is not coloured. Its junction cell is.
+
 ## Layouts
 
 The plugin name is `firstmate-quarterdeck` in both layouts. The build used the marketplace `firstmate-mods`. After the move, the plugin is listed in the `hoang-ai-skills` marketplace of the ai-skills repository. Firstmate home paths come from `FM_QUARTERDECK_HOME` only (no default), never from a path relative to the mod folder.

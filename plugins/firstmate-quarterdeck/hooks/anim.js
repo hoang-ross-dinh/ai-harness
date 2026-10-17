@@ -57,14 +57,15 @@ export class Flight {
     return path && Flight.from({ ...this, key: path.key, rows: path.rows, cells: path.cells, pos: Math.min(this.pos, path.cells.length - 1 + TRAIL) })
   }
 
-  // Paints the dot and its fading trail over a grid of [codePoint, colour] cells.
-  paint(grid, lane) {
+  // Paints the dot and its fading trail over a grid of [codePoint, colour, base colour] cells: the trail fades to the
+  // colour of the cell it is on.
+  paint(grid) {
     for (let t = 0; t <= TRAIL; t++) {
       const at = this.cells[this.pos - t]
       const cell = at && grid[at[0]]?.[at[1]]
       if (!cell) continue
       cell[0] = DOT[t].codePointAt(0)
-      cell[1] = mix(this.color, lane, 1 - t / (TRAIL + 1))
+      cell[1] = mix(this.color, cell[2], 1 - t / (TRAIL + 1))
     }
   }
 }
@@ -92,9 +93,9 @@ export function scheduleRelays(flights, fresh) {
 
 // Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its
 // fading trail have colour. Returns packed cells data: an array of [codePoint, colour, background] triplets, row-major.
-export function paintTriplets(rows, key, flights, lane = LINE_COLOR) {
-  const grid = rows.map((r) => [...r].map((ch) => [ch.codePointAt(0), lane]))
-  for (const f of flights) if (f.key === key) f.paint(grid, lane)
+export function paintTriplets(rows, key, flights, lane = LINE_COLOR, colours) {
+  const grid = rows.map((r, i) => [...r].map((ch, j) => [ch.codePointAt(0), colours?.[i]?.[j] ?? lane, colours?.[i]?.[j] ?? lane]))
+  for (const f of flights) if (f.key === key) f.paint(grid)
   return grid.flat().flatMap(([cp, fg]) => [cp, fg, 0x01000000])
 }
 

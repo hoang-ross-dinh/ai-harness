@@ -3,6 +3,8 @@
 // rows of the lanes Raster. A flight walks the cells that LaneGraph.route returns, so a dot crosses every lane and
 // junction on the same cell grid, one cell per frame.
 
+import { identityOf } from './theme.js'
+
 const STEP = { u: [-1, 0], d: [1, 0], l: [0, -1], r: [0, 1] }
 const dirOf = (a, b) => Object.keys(STEP).find((k) => STEP[k][0] === b[0] - a[0] && STEP[k][1] === b[1] - a[1])
 const key = (dirs) => [...dirs].sort().join('')
@@ -74,7 +76,7 @@ export class LaneGraph {
       const top = new Lane(cells, 'u', joint.cell)
       this.lanes.push(top)
       this.junctions.push(joint, ...branches.map((b) => b.junction))
-      this.hops.set(d.deck.mate.id, { top, joint, branches })
+      this.hops.set(d.deck.mate.id, { index: i, top, joint, branches })
     })
     this.rowCount = row
   }
@@ -86,6 +88,18 @@ export class LaneGraph {
     for (const l of this.lanes) l.draw(grid)
     for (const j of this.junctions) j.draw(grid)
     return grid.map((r) => r.join(''))
+  }
+
+  // The colour of every cell of the rows, as rgb numbers: the lane colour, and the identity colour of each second mate on
+  // its junction and the junctions of its workers (the glyph and its stub). A lane keeps the lane colour.
+  colours(theme) {
+    const grid = Array.from({ length: this.rowCount }, () => Array(this.width).fill(theme.lane.rgb))
+    for (const hop of this.hops.values()) {
+      const id = identityOf(theme, hop.index)
+      if (!id) continue
+      for (const j of [hop.joint, ...hop.branches.map((b) => b.junction)]) grid[j.row][j.col] = grid[j.row][j.col + 1] = id.rgb
+    }
+    return grid
   }
 
   // The cells a message walks, in flight order, or null when the hop is not drawn. A hop is one lane run: firstmate and

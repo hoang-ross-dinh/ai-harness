@@ -165,7 +165,7 @@ test('after arrival the lane returns to thin gray: no heavy glyph, no colour, an
   await clock.advance(FRAME_MS * 4) // the trail has left
   const last = journal.blits.at(-1)!
   const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell(last.cells, 4, Math.floor(i / 4), i % 4))
-  expect(all.every((c) => c.fg === 0x808080)).toBe(true)
+  expect(all.every((c) => c.fg === 0x808080 || c.fg === 0xd75fd7)).toBe(true) // the lane gray, or the identity colour of the one mate's junction and branch
   expect(all.map((c) => c.ch).join('')).not.toMatch(/[━┃┏┓┗┛┣┫┳┻╋●•∙·]/)
   const n = journal.blits.length
   await clock.advance(5000) // nothing repaints 5 s later: there is no bold path to clear

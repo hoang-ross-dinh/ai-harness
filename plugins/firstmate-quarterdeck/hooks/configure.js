@@ -32,7 +32,7 @@ const FLIGHTS = [
 export function sampleView(theme, cols) {
   const p = plan(SAMPLE, { now: 0, cols })
   const flights = FLIGHTS.map(([m, pos]) => Object.assign(makeFlight(flightPath(p, m), m, theme), { pos }))
-  return { crew: SAMPLE, log: SAMPLE_LOG, now: 0, mode: 'collapse', theme, cols, paint: (key, rows) => toBase64(paintTriplets(rows, key, flights, theme.lane.rgb)) }
+  return { crew: SAMPLE, log: SAMPLE_LOG, now: 0, mode: 'collapse', theme, cols, paint: (key, rows, colours) => toBase64(paintTriplets(rows, key, flights, theme.lane.rgb, colours)) }
 }
 
 // state: { saved, picked } are preset names. `press(name)` is what Enter on a preset does.

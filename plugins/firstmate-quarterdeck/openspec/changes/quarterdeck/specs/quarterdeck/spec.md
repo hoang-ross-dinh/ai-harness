@@ -92,6 +92,25 @@ WHEN a new message appears in the records, the mod SHALL animate it as a dot wit
 - **WHEN** 2 messages arrive in one refresh on different paths
 - **THEN** both dots fly at the same time
 
+### Requirement: Second mate identity colour
+Each second mate SHALL have an identity colour, taken in the order of the decks from the palette of the active preset and repeated when the palette ends. The identity colour SHALL colour the second mate's name, its junction (the `┬` and the `─` into the station) and the branch lines of its workers (`├─`, `└─`), and nothing else. The lane from the firstmate SHALL stay in the lane colour, the state marks SHALL keep their state colours, and the message dots SHALL keep the instruction and report colours, also on a cell of an identity colour. The default palette SHALL be magenta `#d75fd7`, orange `#ff8700`, violet `#af87ff`, pink `#ff5f87` and tan `#d7af87`. Every preset SHALL define its own palette. The `colour-blind` palette SHALL hold no red-green pair, and the `monochrome` palette MAY be empty, so that a second mate keeps the plain colours.
+
+#### Scenario: Three second mates
+- **WHEN** the default preset draws 3 second mates
+- **THEN** alpha-mate, beta-mate and gamma-mate are drawn in magenta, orange and violet, and so are their junctions and their workers' branch lines, while the lanes above the corners stay gray
+
+#### Scenario: More mates than colours
+- **WHEN** the default preset draws 6 second mates
+- **THEN** the sixth takes the first colour of the palette again
+
+#### Scenario: A dot on an identity cell
+- **WHEN** a blue dot crosses the junction of a magenta second mate
+- **THEN** the dot on that cell is blue, and its trail fades into the magenta, and the cell is magenta again after the trail has left
+
+#### Scenario: Monochrome
+- **WHEN** the `monochrome` preset draws second mates
+- **THEN** no second mate has a colour of its own
+
 ### Requirement: Message log
 The pane SHALL show the 5 newest messages under the quarterdeck, newest first, each as: time, sender, `▼` or `▲`, receiver, and the first line of the text.
 
@@ -163,6 +182,10 @@ The demo SHALL loop a script of 60 seconds on the same drawing path as the live 
 - **WHEN** the demo has run for 4 seconds
 - **THEN** all 3 decks were open from second 0, and firstmate has sent one instruction to each of the 3 second mates, and each flew as one blue dot
 
+#### Scenario: Demo identity colours
+- **WHEN** the demo runs in the default preset
+- **THEN** alpha-mate, beta-mate and gamma-mate and their junctions are magenta, orange and violet
+
 #### Scenario: Demo lanes
 - **WHEN** the demo has run for 4 seconds
 - **THEN** the pane shows one lane per second mate: `│││`, then alpha-mate with its 4 workers, beta-mate with 2 and gamma-mate with 2, each mate line with a `┬` junction (a plain `─` for a mate with no worker line), and the lane gutter is 7 columns wide
@@ -212,7 +235,7 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - **THEN** the live pane draws the stored mode, not the last mode of the script
 
 ### Requirement: Colour presets
-The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind` (shown as "colour-blind safe") and `monochrome`. A preset SHALL colour the 4 state marks, the instruction and report marks and flights, and the lane. A preset SHALL draw instructions and reports in different colours, apart also for a person with deuteranopia. A preset SHALL NOT change a mark's glyph or its one-column width. The `colour-blind` preset SHALL give the 4 states and the 2 directions 6 distinct colours. The `monochrome` preset SHALL use shades of gray only. WHILE no choice is stored, or the stored value names no preset, the mod SHALL use `default`.
+The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind` (shown as "colour-blind safe") and `monochrome`. A preset SHALL colour the 4 state marks, the instruction and report marks and flights, the lane and the identity palette of the second mates. A preset SHALL draw instructions and reports in different colours, apart also for a person with deuteranopia. A preset SHALL NOT change a mark's glyph or its one-column width. The `colour-blind` preset SHALL give the 4 states and the 2 directions 6 distinct colours. The `monochrome` preset SHALL use shades of gray only. WHILE no choice is stored, or the stored value names no preset, the mod SHALL use `default`.
 
 #### Scenario: Default preset
 - **WHEN** no preset was ever chosen

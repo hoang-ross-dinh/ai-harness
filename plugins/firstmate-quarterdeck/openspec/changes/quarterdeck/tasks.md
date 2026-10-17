@@ -110,3 +110,9 @@ Group 3: blue instructions and the legend.
 - [x] 11.7 Draw the header legend in the direction colours of the preset: `▼ instruction` in the instruction colour and `▲ report` in the report colour. Add a test per preset and a narrow-pane case.
 - [x] 11.8 Fix the group 2 review: stale comments (F2), and remove the dead `isGone` and `remap` and the per-frame flight copy (F1) with a minimal edit of `flight.test.ts`.
 - [x] 11.9 Fix the group 3 review: `high-contrast` instruction `#87d7ff` (clear gap for deuteranopia, F1), a test that every preset's instruction and report colours stay apart also for deuteranopia and that the default is blue (F2), stale design lines (F3), a legend test for every preset (F4), the exact `#00d75f` for the report colour (F5).
+
+Group 4: second mate identity colours (captain addition).
+
+- [x] 11.10 Add an `identity` palette to every preset (default: magenta, orange, violet, pink, tan; `monochrome`: none) and `identityOf`, which cycles it by deck order.
+- [x] 11.11 Colour the mate name, its junction and its workers' branch lines with the identity colour (`LaneGraph.colours`, the `Station` identity option), leave the lane, the state marks and the dots as they are, and fade a trail into the colour of its cell. Pass the colours through the drawing and every blit.
+- [x] 11.12 Add `tests/identity.test.ts`: the palettes, the name colours in order and repeated, the junction and branch cells, the lanes kept gray, monochrome, a dot over an identity cell, and the demo through the mod. Add the spec requirement and scenarios (the demo included).
