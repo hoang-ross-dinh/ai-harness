@@ -105,6 +105,31 @@ function stopFlights() {
 
 const paneIsUp = async ($) => (await $.ui.panes()).some((p) => p.id === PANE)
 
+// Take a new crew into the drawing: diff it against the last one, plan the layout and make the flights.
+// The caller redraws and starts the frame timer.
+// Both the live poll and the demo come through here, so they share one drawing path.
+function ingest(next, now, viewMode) {
+  const d = diffMessages(crew, next, now)
+  crew = next
+  shown = { crew: next, log: d.log, now, mode: viewMode }
+  lastPlan = plan(next, { mode: viewMode, now })
+  // The layout may have changed: drop flights and bold paths whose Raster is not the same any more.
+  flights = flights.filter((f) => isMapped(f, lastPlan))
+  bolds = bolds.filter((b) => (isMapped(b, lastPlan) ? true : (b.timer.cancel(), false)))
+  // One flight per path and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
+  const seen = new Set()
+  const fresh = []
+  for (const m of d.flights) {
+    const path = flightPath(lastPlan, m)
+    const id = path && path.key + '|' + m.dir
+    if (path && !seen.has(id)) {
+      seen.add(id)
+      fresh.push(makeFlight(path, m))
+    }
+  }
+  flights = [...fresh, ...flights].slice(0, MAX_FLIGHTS)
+}
+
 async function poll($) {
   try {
     // The engine's own record says whether the pane is open, so a close that skips the
@@ -123,26 +148,7 @@ async function poll($) {
       const files = await readFiles($, cache, root)
       if (!timer) return // the pane closed during the read
       if (files) {
-        const next = buildCrew(files, now)
-        const d = diffMessages(crew, next, now) // d.flights are animated from group 5 on
-        crew = next
-        shown = { crew: next, log: d.log, now, mode }
-        lastPlan = plan(next, { mode, now })
-        // The layout may have changed: drop flights and bold paths whose Raster is not the same any more.
-        flights = flights.filter((f) => isMapped(f, lastPlan))
-        bolds = bolds.filter((b) => (isMapped(b, lastPlan) ? true : (b.timer.cancel(), false)))
-        // One flight per path and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
-        const seen = new Set()
-        const fresh = []
-        for (const m of d.flights) {
-          const path = flightPath(lastPlan, m)
-          const id = path && path.key + '|' + m.dir
-          if (path && !seen.has(id)) {
-            seen.add(id)
-            fresh.push(makeFlight(path, m))
-          }
-        }
-        flights = [...fresh, ...flights].slice(0, MAX_FLIGHTS)
+        ingest(buildCrew(files, now), now, mode)
       } else if (!shown) {
         shown = { error: NO_READ } // keep polling: the home may appear later
       }
