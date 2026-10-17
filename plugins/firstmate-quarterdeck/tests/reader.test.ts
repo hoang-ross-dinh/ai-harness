@@ -1,6 +1,7 @@
 // Reader and refresh timer on an in-memory firstmate home, with synthetic records.
 import { expect, test } from 'claude-code/testing'
 import { createCache, readFiles } from '../hooks/reader.js'
+import { fileSource } from '../hooks/source.js'
 import { COMMAND, fake, RENDER, ROOT, SECONDMATES, START, tree, world } from './support.ts'
 
 test('reads the main home, each second-mate home, the handled inbox and the tmux windows', async () => {
@@ -227,4 +228,16 @@ test('a hung tmux gives one run, not one per tick', async ($, on) => {
   await clock.advance(0)
   await clock.advance(6000)
   expect(calls.runs.length).toBe(1)
+})
+
+test('the file data source reads the same files as the reader and keeps the last good text in its cache', async () => {
+  const fs = tree()
+  const cache = createCache()
+  const source = fileSource(fake(fs).$ as never, ROOT, cache)
+  expect(Object.keys(source)).toEqual(['read']) // the seam is one method
+  const files = await source.read()
+  expect(files).toEqual(await readFiles(fake(fs).$ as never, createCache(), ROOT))
+  fs.delete(`${ROOT}/state/alpha-mate.status`)
+  const again = await fileSource(fake(fs).$ as never, ROOT, cache).read()
+  expect(again!.homes.firstmate.status['alpha-mate']).toContain('hello')
 })

@@ -1,6 +1,7 @@
 // quarterdeck: live, read-only view of firstmate, second mates and workers. Active only with FM_QUARTERDECK=1.
 import { buildCrew, diffMessages } from './feed.js'
-import { createCache, readFiles, safeHome } from './reader.js'
+import { createCache, safeHome } from './reader.js'
+import { fileSource } from './source.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
@@ -16,7 +17,9 @@ const BUSY_MS = 10000 // a poll running longer than this is treated as hung
 
 let root = '' // the firstmate home: the session working directory when it is one; empty means no polling
 let dir = '' // the session working directory last looked at, for the line of a directory that is no home
-let timer // the 2 s refresh; runs only while the pane is open
+let timer // the refresh; runs only while the pane is open
+let source = null // the data source the pane reads: { read() }
+let intervalOf = () => 0 // the refresh interval in ms, asked at each refresh
 let busy = false // one poll at a time
 let busyAt = 0
 let seq = 0
@@ -183,9 +186,9 @@ async function poll($) {
       return
     }
     // A new interval takes effect here, at the next refresh: the timer is set again at the new period.
-    if (timer && pollMs !== refreshMs(refresh)) {
+    if (timer && pollMs !== intervalOf()) {
       timer.cancel()
-      pollMs = refreshMs(refresh)
+      pollMs = intervalOf()
       timer = $.clock.every(pollMs, () => void poll($))
     }
     const now = await $.clock.now()
@@ -194,7 +197,7 @@ async function poll($) {
     busyAt = now
     const mine = ++seq
     try {
-      const files = await readFiles($, cache, root)
+      const files = await source.read()
       if (!timer) return // the pane closed during the read
       if (files) {
         ingest(buildCrew(files, now), now, mode)
@@ -224,17 +227,27 @@ async function findHome($) {
   return ''
 }
 
-async function startPolling($) {
-  if (timer || !safeHome(root)) return
+// Start the pane on a data source: read at once, then every `interval()` ms.
+async function startPane($, src, interval) {
+  if (timer) return
   crew = null // the first poll after opening fills the log and flies nothing
-  pollMs = refreshMs(refresh)
+  source = src
+  intervalOf = interval
+  pollMs = interval()
   timer = $.clock.every(pollMs, () => void poll($))
   void poll($)
+}
+
+// The live pane: the files of the firstmate home, at the refresh the settings give.
+async function startPolling($) {
+  if (!safeHome(root)) return
+  await startPane($, fileSource($, root, cache), () => refreshMs(refresh))
 }
 
 function stopPolling() {
   timer?.cancel()
   timer = undefined
+  source = null
   demo?.cancel()
   demo = undefined
   live.stop()

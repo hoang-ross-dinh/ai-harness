@@ -339,3 +339,8 @@ Not seen:
 - Group 14, demo wrap-up: the demo goes through the same `ingest`, frames and `arrive` as the live pane, so each demo arrival blinks its receiver for the stored blink time with no demo code. A test samples the first 10 s of the script every 50 ms and checks that the receivers (second mates and a worker) blink in periods of at most 250 ms and end normal. The demo tests run in a plain directory (`cwd` `/work`), because the demo needs no home.
 - Found in the live run: with the ring on the Blink choice `off`, the sample line kept naming the old time, because `arrive` returned before `ui.invalidate` when no name blinks. `arrive` now always asks for a draw, and a test holds it. The command description of `/quarterdeck-settings` named only the colours and now says `Open the quarterdeck settings`.
 
+## Data source seam (round 3, group 15)
+
+- `hooks/source.js` holds the seam. A data source is `{ read(): Promise<files> }`, and `files` is the `buildCrew` input. `fileSource($, root, cache)` wraps the reader, so the live pane reads what it read before. The `cache` stays in `register.js` so the last good text survives a close and an open.
+- `register.js` has one `startPane($, source, interval)`. `interval` is a function, asked at each refresh, so the live pane takes a new Refresh setting at its next poll and a fixed source (the demo) keeps its own. `startPolling` is `startPane` with `fileSource` and the stored refresh. Nothing else in `register.js` reads files.
+- The seam is its own commit and changes no behaviour: the 240 earlier tests ran unchanged.

@@ -207,3 +207,6 @@ Fix found in the live run.
 
 - [x] 20.1 Redraw the settings pane when the ring moves onto the Blink choice `off`, and correct the command description of `/quarterdeck-settings`.
 
+Group 15 (round 3): data source seam.
+
+- [x] 21.1 Add `hooks/source.js` with `fileSource` and make the pane take a data source and an interval (`startPane`). The live pane keeps its behaviour. Add the seam test and the spec requirement.

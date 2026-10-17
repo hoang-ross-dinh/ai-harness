@@ -166,6 +166,17 @@ WHILE `FM_QUARTERDECK` equals `1` and the session working directory is not a fir
 - **IF** a record file is missing or does not parse
 - **THEN** the mod SHALL skip that record, show the last known state, and SHALL NOT stop the refresh
 
+### Requirement: One data source seam
+The pane SHALL take a data source and a refresh interval as arguments, and no other part of the pane SHALL know where the records come from. A data source SHALL be an object with one method, `read()`, that returns a promise of the raw records that `buildCrew` takes (the second-mate list text, the window list, and for each home the meta, status, busy-state and inbox texts), or null when nothing can be shown yet. A data source MAY have a `mode` that the pane draws in place of the stored mode. The live pane SHALL use `FileDataSource` (the reader on the firstmate home) at the refresh the settings give.
+
+#### Scenario: Live pane unchanged
+- **WHEN** the live pane opens
+- **THEN** it reads the same files as before the seam, at the stored refresh, and draws the same crew
+
+#### Scenario: Another source
+- **WHEN** the pane gets another data source that returns records in the same shape
+- **THEN** the pane, the feed and the drawing run with no other change
+
 ### Requirement: Demo command
 WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-demo` next to `/quarterdeck`. WHEN the captain runs `/quarterdeck-demo` and no demo runs, the mod SHALL open the quarterdeck pane and draw an invented crew from a script. WHEN `FM_QUARTERDECK` is absent or has another value, the mod SHALL NOT register `/quarterdeck-demo`.
 
