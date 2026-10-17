@@ -1,6 +1,6 @@
 // Flights, deck collapse and cap mode: pure plans, then timers through the mod with mock.clock.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS, TRAIL, flightPath, hasArrived, isGone, isMapped, makeFlight, paintTriplets } from '../hooks/anim.js'
+import { FRAME_MS, TRAIL, flightPath, hasArrived, isGone, makeFlight, paintTriplets, remap } from '../hooks/anim.js'
 import { collapsedString, isQuiet, plan } from '../hooks/layout.js'
 import { COMMAND, MATE_HOME, MSG, RENDER, ROOT, START, tree, world } from './support.ts'
 
@@ -287,20 +287,34 @@ test('a burst of 50 reports on one path makes one flight', async ($, on) => {
   expect(journal.blits.length).toBe(6) // nothing repaints after the trail has left
 })
 
-test('a flight is dropped when its cells on the lanes are no longer the same', () => {
+test('a layout change moves a flight to its hop on the new lanes, and drops it when the hop is not drawn', () => {
+  const m = { from: 'w2', to: 'beta-mate', dir: 'up' }
   const a = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - MIN, [st('w2')])), { now: NOW })
-  const f = makeFlight(flightPath(a, { from: 'w2', to: 'beta-mate', dir: 'up' })!, { from: 'w2', to: 'beta-mate', dir: 'up' })
-  expect(f.key).toBe('lanes')
-  expect(isMapped(f, a)).toBe(true)
+  const f = { ...makeFlight(flightPath(a, m)!, m), pos: 1 }
+  expect(remap(f, a)).toEqual(f) // same layout: nothing changes
   const reordered = plan(crew(deckOf('beta-mate', NOW - MIN, [st('w2')]), deckOf('alpha-mate', NOW - MIN, [st('w1')])), { now: NOW })
-  expect(isMapped(f, reordered)).toBe(false) // another mate at that lane
-  const grown = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - MIN, [st('w2'), st('w3')])), { now: NOW })
-  expect(isMapped(f, grown)).toBe(false) // same mate, another row count
-  const collapsed = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - 99 * MIN, [st('w2')])), { now: NOW })
-  expect(isMapped(f, collapsed)).toBe(false)
-  const lane = makeFlight(flightPath(a, { from: 'firstmate', to: 'beta-mate', dir: 'down' })!, { from: 'firstmate', to: 'beta-mate', dir: 'down' })
-  expect(isMapped(lane, a)).toBe(true)
-  expect(isMapped(lane, collapsed)).toBe(false) // the lanes have fewer rows
+  const moved = remap(f, reordered)!
+  expect(moved.cells).toEqual(flightPath(reordered, m)!.cells) // beta-mate is on the first row and the right lane now
+  expect(moved.cells).not.toEqual(f.cells)
+  expect(moved.pos).toBe(1) // the dot keeps its step
   const third = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - MIN, [st('w2')]), deckOf('gamma-mate', NOW - MIN, [])), { now: NOW })
-  expect(isMapped(lane, third)).toBe(false) // a third lane moves every mate's lane
+  expect(remap(f, third)!.cells).toEqual(flightPath(third, m)!.cells) // a third lane moves every mate's lane, the flight follows
+  const collapsed = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - 99 * MIN, [st('w2')])), { now: NOW })
+  expect(remap(f, collapsed)).toBeNull() // the worker is not drawn
+  const late = { ...f, pos: 99 }
+  expect(remap(late, reordered)!.pos).toBe(moved.cells.length - 1 + TRAIL) // a long dot waits at the end of a shorter path
+})
+
+test('a crew past the lane cap draws no lanes and no flight path, and a crew at the cap draws them', () => {
+  const mates = (n: number) => Array.from({ length: n }, (_, i) => deckOf(`m${i}`, NOW - MIN, [st(`w${i}`)]))
+  const at50 = plan(crew(...mates(35)), { now: NOW, cols: 50 })
+  expect(at50.gutter).toBe(38)
+  expect(at50.lanes).toHaveLength(1 + 35 * 2)
+  const over = plan(crew(...mates(36)), { now: NOW, cols: 50 })
+  expect(over).toMatchObject({ lanes: [], gutter: 0 })
+  expect(over.decks).toHaveLength(36) // every deck still draws its lines
+  expect(flightPath(over, { from: 'firstmate', to: 'm0', dir: 'down' })).toBeNull()
+  expect(flightPath(over, { from: 'w0', to: 'm0', dir: 'up' })).toBeNull()
+  expect(plan(crew(...mates(9)), { now: NOW, cols: 24 }).gutter).toBe(12)
+  expect(plan(crew(...mates(10)), { now: NOW, cols: 24 }).gutter).toBe(0)
 })

@@ -6,7 +6,7 @@ The captain runs one firstmate, three second mates and their workers, and today 
 
 - Add a Claude Code mod, plugin name `firstmate-quarterdeck`, in `mods/quarterdeck` of this repository (captain branch `ross-space`, local only). The captain later moves it to `plugins/firstmate-quarterdeck` of the ai-skills repository (see design, "Layouts").
 - Add the `/quarterdeck` command that opens and closes a pane with a 2D "quarterdeck" that fits 50 columns:
-  - firstmate station at the top, one deck per second mate stacked below it on one spine, and each worker station inside its second mate's deck;
+  - firstmate station at the top, one deck per second mate stacked below it, each second mate on its own lane from the firstmate, and each worker station under its second mate;
   - one line per station: state mark, short name, age since last report, start of the last report;
   - a 5-line message log.
 - Animate each message as a dot with a fading trail that flies one hop along the chain of command: down for an instruction, up for a report.

@@ -13,6 +13,7 @@ const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
 // An up flight is the same path reversed.
 // `id` names the hop, whichever way it flies. Returns null when the hop is not drawn (a collapsed deck, a worker hidden by the cap, an unknown id).
 export function flightPath(p, msg) {
+  if (!p.lanes.length) return null // no lanes drawn: an empty crew or one past the width cap
   const down = msg.dir === 'down'
   const n = p.decks.length
   if (msg.from === 'firstmate' || msg.to === 'firstmate') {
@@ -46,10 +47,11 @@ export const makeFlight = (path, msg) => ({
   key: path.key, rows: path.rows, cells: path.cells, msg, dir: msg.dir, color: COLORS[DIR[msg.dir]?.color] ?? COLORS.green, pos: 0,
 })
 
-// A flight still belongs to the drawing when the same hop still has the same cells on the lanes.
-export function isMapped(item, p) {
-  const path = flightPath(p, item.msg)
-  return !!path && path.rows === item.rows && JSON.stringify(path.cells) === JSON.stringify(item.cells)
+// A flight follows its hop when the layout changes: the same message on the new cells, the dot kept at the same
+// step (or at the end of the new path). Returns null when the hop is not drawn any more.
+export function remap(f, p) {
+  const path = flightPath(p, f.msg)
+  return path && { ...f, key: path.key, rows: path.rows, cells: path.cells, pos: Math.min(f.pos, path.cells.length - 1 + TRAIL) }
 }
 export const hasArrived = (f) => f.pos >= f.cells.length - 1
 export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL

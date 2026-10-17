@@ -20,18 +20,18 @@
 
 ## 4. Quarterdeck drawing
 
-- [x] 4.1 Replace the 3-column layout with stacked decks: the firstmate station, a 3-column spine `Raster`, and a column of decks. Each station is one `Text` line with `truncate-end`.
-- [x] 4.2 Draw each deck's tree branch as a 2-column `Raster`, with rows computed from the deck layout.
+- [x] 4.1 (replaced by 8.1) Replace the 3-column layout with stacked decks: the firstmate station, a 3-column spine `Raster`, and a column of decks. Each station is one `Text` line with `truncate-end`.
+- [x] 4.2 (replaced by 8.1) Draw each deck's tree branch as a 2-column `Raster`, with rows computed from the deck layout.
 - [x] 4.3 Apply the marks and colors from the spec. Add a test that every mark is 1 column wide.
 - [x] 4.4 Draw the 5-row message log.
 - [x] 4.5 Make `/quarterdeck` a toggle, registered with `immediate: true`.
 
 ## 5. Flights and overflow
 
-- [x] 5.1 Animate each flight as a dot with a 3-cell fading trail, one cell per frame at about 12 fps, through `$.ui.blit`. Keep the path bold for 3 s. Run the frame timer only while a flight is active.
+- [x] 5.1 Animate each flight as a dot with a 3-cell fading trail, one cell per frame at about 12 fps, through `$.ui.blit`. Keep the path bold for 3 s (dropped by 8.4). Run the frame timer only while a flight is active.
 - [x] 5.2 Collapse quiet decks by default, and expand a deck when a flight enters it or an agent is waiting or stopped.
 - [x] 5.3 Add `/quarterdeck cap` and `/quarterdeck collapse`, stored with `$.store`. Cap mode shows 2 workers per deck plus `+N more`.
-- [x] 5.4 Add timer tests with `mock.clock`: a flight reaches the target in the expected frame count, and the bold path clears after 3 s.
+- [x] 5.4 Add timer tests with `mock.clock`: a flight reaches the target in the expected frame count, and the bold path clears after 3 s (replaced by 8.4).
 
 ## 6. Verification
 
@@ -54,3 +54,22 @@ Group B: command and live run.
 - [x] 7.6 Add command tests with `mock.clock`: nothing read or written, the phases reach the pane (cyan and green flights, bold path, collapse line, `+2 more`, log), the toggle rules.
 - [x] 7.7 Run the demo live in a private `tmux` server and record the result in design.md ("Demo result").
 - [x] 7.8 Fix the group B review: an Escape close clears flights, bold timers and demo state at once. Add tests for it, for the commands after an Escape-closed demo, and for a cancel during the pane check.
+
+## 8. Captain feedback round 1 (`fm/quarterdeck-feedback-1`)
+
+Group 1: lanes and the mate glyph.
+
+- [x] 8.1 Replace the spine, the per-deck branch and the deck border with one lane gutter `Raster` (key `lanes`, `n + 3` columns for n second mates). Each second mate owns lane `n - 1 - i`, turns right with `╰`, runs `─` and ends in `╮`. The firstmate line is above the lanes with the whole width, a mate line has `50 - gutter` columns and a worker line one less.
+- [x] 8.2 Draw the `╮` as the mate's own glyph, replacing the wrong `│`. Add the spec scenario with the three-mate gutter and a test that pins the exact rows.
+- [x] 8.3 Follow the lane cells in the flight paths (firstmate hop: down its lane, round the corner, along the `─` to the `╮`; worker hop: from the `╮` down to the worker line). Give each hop an `id` so a refresh keeps one flight per hop and direction.
+
+Group 2: flights.
+
+- [x] 8.4 Keep the dot with its 3-cell fading trail. Remove the heavy glyphs, the 3 s bold timer and the coloured path. The lane stays thin gray, and no timer or repaint is left after the trail has gone.
+
+Fix of the group 1 review.
+
+- [x] 8.5 Update the spec, design and tasks for the lane layout and the removed bold path (review F1). The group 1 corner glyphs of a bold path (F2) are moot: the bold path is gone.
+- [x] 8.6 Cap the lanes (F3): the gutter must leave 12 columns for a line, so more than 35 mates at 50 columns (9 at 24) draw no lanes, no flights and no `undefined` child. Add tests at the cap and past it.
+- [x] 8.7 Replace the width tests that copied the gutter formula (F4): every text row plus the gutter fits the pane, for 1, 3, 5 and 12 mates and past the cap, and each text line has a lane row beside it.
+- [x] 8.8 Keep an unrelated flight alive when the layout changes (F6): the flight follows its hop onto the new cells at the same step, and ends only when the hop is no longer drawn.

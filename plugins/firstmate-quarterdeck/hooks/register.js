@@ -4,7 +4,7 @@ import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { FRAME_MS, flightPath, isGone, isMapped, makeFlight, paintTriplets, toBase64 } from './anim.js'
+import { FRAME_MS, flightPath, isGone, makeFlight, remap, paintTriplets, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
 const POLL_MS = 2000
@@ -90,8 +90,8 @@ function ingest(next, now, viewMode) {
   crew = next
   shown = { crew: next, log: d.log, now, mode: viewMode }
   lastPlan = plan(next, { mode: viewMode, now })
-  // The layout may have changed: drop flights whose cells are not the same any more.
-  flights = flights.filter((f) => isMapped(f, lastPlan))
+  // The layout may have changed: a flight moves to its hop's new cells, and one whose hop is not drawn any more is dropped.
+  flights = flights.map((f) => remap(f, lastPlan)).filter(Boolean)
   // One flight per hop and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
   const seen = new Set()
   const fresh = []

@@ -26,11 +26,19 @@ WHEN the captain runs `/quarterdeck`, the mod SHALL open the live quarterdeck pa
 - **THEN** the pane opens after the first run and closes after the second
 
 ### Requirement: Quarterdeck layout in 50 columns
-The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it and joined to firstmate by one vertical spine. Each deck SHALL hold its second mate's station and one station for each worker of that second mate, joined by a tree branch. The quarterdeck SHALL fit 50 columns without horizontal cut of borders.
+The pane SHALL draw the firstmate station at the top and one deck per registered second mate, stacked below it. Each second mate SHALL have its own vertical lane from firstmate, and the lanes SHALL run side by side with no shared spine. Each lane SHALL turn right with a rounded corner at its second mate's line and SHALL end there in `╮`, which joins the lane to the worker lines below it. Each deck SHALL hold its second mate's station and one station for each worker of that second mate. A worker line SHALL start with `├─` (the last one `└─`) under the `╮` and its text SHALL start one column right of the mate text. The quarterdeck SHALL fit 50 columns, and no line SHALL be wider than the gutter plus its text.
 
 #### Scenario: Current crew
 - **WHEN** the crew is firstmate, 3 second mates and 5 workers
 - **THEN** the pane shows 1 firstmate station and 3 decks with 1, 2 and 2 worker stations
+
+#### Scenario: Lanes of three second mates
+- **WHEN** the crew is firstmate and 3 second mates, the first with 2 workers, the second with 1 and the third with none
+- **THEN** the lane gutter reads `│││`, `││╰─╮`, `││  ├─`, `││  └─`, `│╰──╮`, `│   └─` and `╰───╮`, and the first mate owns the right-most lane
+
+#### Scenario: Many second mates
+- **WHEN** the lane gutter (n + 3 columns for n second mates) would leave fewer than 12 columns for a line (more than 35 mates at 50 columns)
+- **THEN** the pane SHALL draw the mate and worker lines with no lanes and no flights, and SHALL NOT draw a line wider than the pane
 
 #### Scenario: Host gives a narrower body
 - **WHEN** the host reports a pane body narrower than 50 columns
@@ -62,15 +70,15 @@ Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for first
 - **THEN** its station mark is a yellow `◆`
 
 ### Requirement: Message flight animation
-WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. After arrival, the mod SHALL keep that path bold for 3 seconds.
+WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. After arrival, the lane SHALL stay thin and gray: the mod SHALL NOT keep the path bold or colored. WHEN the layout changes during a flight, the dot SHALL follow its hop on the new lanes, and a flight whose hop is no longer drawn SHALL end.
 
 #### Scenario: Instruction to a second mate
 - **WHEN** firstmate sends a steer to gamma-mate
-- **THEN** a cyan dot flies down the spine from the firstmate station to the gamma-mate deck
+- **THEN** a cyan dot flies down the lane of gamma-mate, round its corner and along the `─` to the `╮` of gamma-mate
 
 #### Scenario: Report from a worker
 - **WHEN** cod-delta-sample appends a report line
-- **THEN** a green dot flies up the branch from the worker station to the gamma-mate station
+- **THEN** a green dot flies up from the worker line to the `╮` of gamma-mate
 
 #### Scenario: Several messages at once
 - **WHEN** 2 messages arrive in one refresh on different paths
@@ -136,8 +144,8 @@ The demo SHALL use invented names and texts only (for example `alpha-mate`, `alp
 
 ### Requirement: Demo script
 The demo SHALL loop a script of 60 seconds on the same drawing path as the live pane. The script SHALL contain, in this order:
-1. One instruction from firstmate to each second mate, each as a cyan flight down the spine.
-2. Each second mate relays an instruction to its workers, and workers report up as green flights. After each arrival the path stays bold for 3 seconds.
+1. One instruction from firstmate to each second mate, each as a cyan flight down the lane of that second mate.
+2. Each second mate relays an instruction to its workers, and workers report up as green flights. After each arrival the lane is thin and gray again.
 3. Stations that cycle through working, idle, waiting and stopped.
 4. One deck that goes quiet. The script ages the deck by 12 minutes within 4 seconds, and the deck collapses to one line.
 5. Cap mode with 2 workers in a deck of 4 and a `+2 more` line, and then collapse mode again.
@@ -173,7 +181,7 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 
 #### Scenario: Demo repeat command
 - **WHEN** the captain runs `/quarterdeck-demo` twice
-- **THEN** the pane opens after the first run and closes after the second, and no demo, frame or bold timer remains
+- **THEN** the pane opens after the first run and closes after the second, and no demo or frame timer remains
 
 #### Scenario: Live command during the demo
 - **WHEN** the demo runs and the captain runs `/quarterdeck`

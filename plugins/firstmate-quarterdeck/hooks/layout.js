@@ -154,7 +154,9 @@ export function collapsedString(deck, now, cols = COLUMNS) {
 //   │╰──╮ ● beta-mate
 //   ╰───╮ ○ gamma-mate
 export const gutterCols = (n) => (n ? n + 3 : 0)
-// ponytail: each second mate costs one column of the 50, so about 12 mates is the ceiling; a longer crew needs a cap.
+// Each second mate costs one column. The lanes are drawn only while the gutter leaves MIN_TEXT columns for a line
+// (35 mates at 50 columns, 9 at 24); a longer crew draws its mate and worker lines with no lanes at all.
+export const MIN_TEXT = 12
 
 export function laneRows(n, decks) {
   if (!n) return []
@@ -175,7 +177,7 @@ export function laneRows(n, decks) {
 // 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
 export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) {
   const n = crew.decks.length
-  const gutter = gutterCols(n)
+  const gutter = gutterCols(n) <= cols - MIN_TEXT ? gutterCols(n) : 0
   const decks = crew.decks.map((deck) => {
     if (mode === 'collapse' && isQuiet(deck, now)) return { deck, collapsed: true, lines: [], text: collapsedString(deck, now, cols - gutter) }
     let workers = deck.workers
@@ -188,7 +190,7 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
     if (more) lines.push({ kind: 'more', text: `+${more} more` })
     return { deck, collapsed: false, lines, workers }
   })
-  return { lanes: laneRows(n, decks), gutter, decks }
+  return { lanes: gutter ? laneRows(n, decks) : [], gutter, decks }
 }
 
 // Row-major cells of a Raster from strings, one colour, default background.

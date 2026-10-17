@@ -25,11 +25,11 @@
 ## Decisions
 
 1. **Layout: `Box`/`Text` for stations and decks, small `Raster` strips for lines.**
-   - The quarterdeck is a `Box` row: a 3-column `Raster` for the spine on the left, and a `Box` column of decks on the right. Each expanded deck holds a 2-column `Raster` for its tree branch next to its station lines.
-   - Flex layout draws borders, text and truncation. Only the connection cells are hand-drawn, and only those cells animate through `$.ui.blit`.
+   - The firstmate station is one line above the lanes. Under it, the quarterdeck is a `Box` row: one `Raster` (key `lanes`, `n + 3` columns for n second mates) on the left, and a `Box` column of station lines on the right. There is no deck border and no shared spine: each second mate has its own lane.
+   - Flex layout draws text and truncation. Only the lane cells are hand-drawn, and only those cells animate through `$.ui.blit`.
    - Alternative: one `Raster` for the whole quarterdeck. Rejected, because every border, text cut and color then becomes our own drawing code.
    - Alternative: a graph-layout library (beautiful-mermaid, D2). Rejected after a test on the real crew: the shared connector lines hid the hierarchy, and subgraphs put a second mate in the wrong deck.
-   - The layout is a fixed tree, so each station's row is known. The spine row for deck *k* is the sum of the heights of decks before it. The feed computes these rows, so the `Raster` cells line up with the `Box` lines.
+   - The layout is a fixed tree, so each station's row is known. The lane row of a mate line is the sum of the heights of the decks before it, plus the fan-out row. `layout.js` computes these rows, so the `Raster` cells line up with the `Box` lines.
 
 2. **Activation gate.** `session.start` reads `$.env.get('FM_QUARTERDECK')`. If it is not `'1'`, the hook calls `next(e)` and returns, so nothing is registered. Other hooks check the same module flag first.
 
@@ -41,7 +41,7 @@
 
 6. **Message detection.** The feed keeps, per file, the count of lines or message files already seen. A new inbox file is a down flight from the home's owner to the inbox's agent. A new status line is an up flight from the agent to its parent. On the first poll after `/quarterdeck`, the mod fills the log but animates nothing, so opening the pane does not replay history.
 
-7. **Animation.** One `$.clock.every(83)` timer (about 12 fps) runs while a flight is active and stops when none is. Each frame moves each dot one cell and blits the changed strips. A path stays bold for 3 s after arrival. The data refresh is a separate `$.clock.every(2000)` that runs only while the pane is open.
+7. **Animation.** One `$.clock.every(83)` timer (about 12 fps) runs while a flight is active and stops when none is. Each frame moves each dot one cell and blits the changed strips. The dot and its trail are the only colour: the lane stays thin gray after arrival. The data refresh is a separate `$.clock.every(2000)` that runs only while the pane is open.
 
 8. **Overflow mode.** Default: collapse quiet decks (no message for 10 min, no waiting or stopped agent). `/quarterdeck cap` switches to cap mode (2 workers per deck plus `+N more`), and `/quarterdeck collapse` switches back. The choice is stored with `$.store`.
 
@@ -90,20 +90,31 @@
 
 ## Drawing notes (group 4)
 
-- `hooks/layout.js` holds the pure plan: station fields, the spine rows, the branch rows of each deck, and the log row. `hooks/register.js` turns the plan into `Box`, `Text` and `Raster` elements.
-- Width budget at 50 columns: spine 3, deck border 2, branch 2, so a station line has 43 columns (the firstmate line 47). `layout.js` cuts every line by display width (wide characters count 2, combining marks 0) with `…` at the cut, so the guarantee does not rest on the host alone. The width table is generated from Unicode 16 `EastAsianWidth` (W and F), and a base character followed by U+FE0F counts 2. Every `Text` also keeps `wrap: 'truncate-end'` as a backstop. Record text has control, format and bidi characters (soft hyphen, bidi marks and overrides, line and paragraph separators, BOM) replaced by spaces, and the last report is cut at 20 code points.
+- `hooks/layout.js` holds the pure plan: station fields, the lane rows, the lines of each deck, and the log row. `hooks/register.js` turns the plan into `Box`, `Text` and `Raster` elements.
+- Width budget at 50 columns (round 1 layout): the lane gutter takes `n + 3` columns for n second mates, so a mate line has `50 - (n + 3)` columns and a worker line one less. The firstmate line has all 50. The lanes are drawn only while the gutter leaves 12 columns for a line (35 mates at 50 columns, 9 at 24). A longer crew draws no lanes and no flights, and its lines keep the whole width. `layout.js` cuts every line by display width (wide characters count 2, combining marks 0) with `…` at the cut, so the guarantee does not rest on the host alone. The width table is generated from Unicode 16 `EastAsianWidth` (W and F), and a base character followed by U+FE0F counts 2. Every `Text` also keeps `wrap: 'truncate-end'` as a backstop. Record text has control, format and bidi characters (soft hyphen, bidi marks and overrides, line and paragraph separators, BOM) replaced by spaces, and the last report is cut at 20 code points.
 - `hooks/draw.js` builds the element tree from a plain element table, so tests draw it without the host and measure every line.
-- The spine starts with `┌──` at the firstmate line. Each deck's mate line has `├──` (the last deck `└──`). Each deck draws a rounded border box with a 2-column branch `Raster` beside its lines.
+- Lane gutter (row 0 is the fan-out, then one row per text line). Mate `i` owns lane `c = n - 1 - i`, so the lanes of the mates below keep running on its left. Its mate row is `│`×c, `╰`, `─`×(n - c), `╮`, one space. A worker row is `│`×c, blanks, `├─` (the last `└─`) under the `╮`. A lane is `│` above its corner and blank below it.
+  ```
+  ⎈ firstmate
+  │││
+  ││╰─╮ ● alpha-mate  now  on track
+  ││  ├─ ● alpha-worker-1
+  ││  └─ ○ alpha-worker-2
+  │╰──╮ ● beta-mate    2m  waiting
+  │   └─ ◆ beta-worker-1
+  ╰───╮ ○ gamma-mate
+  ```
+- The group 1 layout replaced the spine, branch and border drawing that the dated notes below describe (Demo result and Task 6.2 result stay as history).
 - Before the first poll ends, the pane shows `reading the firstmate records…`.
 - The log shows the 5 newest messages.
 
 ## Flight and overflow notes (group 5)
 
-- `hooks/anim.js` is pure: `flightPath` gives the cells of one hop (spine for firstmate and a mate, a deck branch for a mate and a worker; an up flight is the reversed path), `paintTriplets` paints the dot, a 3-cell trail and bold glyphs over a Raster's base rows.
+- `hooks/anim.js` is pure: `flightPath` gives the cells of one hop on the lanes Raster (firstmate and a mate: down the mate's lane, round its corner, along the `─` to the `╮`; a mate and a worker: from the `╮` down to the worker line and into its `├─`; an up flight is the reversed path) and an `id` for the hop. `paintTriplets` paints the dot and a 3-cell trail over the base rows.
 - A flight moves one cell per frame (83 ms). It arrives when its dot reaches the last cell, which takes length-1 frames, and it is gone 3 frames later. The frame timer exists only while a flight is active.
-- A kept path uses heavy glyphs in the flight colour. A `$.clock.after(3000)` per arrived flight clears it and repaints, so the frame timer does not run for it.
-- The drawing paints the same flights and bold paths, so a redraw during a flight does not erase it. A denied blit (Raster not mounted yet) is skipped.
-- One flight per path and direction in a refresh (the newest), at most 6 alive, one bold entry per path with its timer refreshed. A flight or bold path whose Raster is no longer the same (another mate at that index, another row count, a collapsed deck) is dropped at the next refresh.
+- There is no kept path: the last frame after the trail has left repaints the base rows, so the lane is thin gray again and no timer remains.
+- The drawing paints the same flights, so a redraw during a flight does not erase it. A denied blit (Raster not mounted yet) is skipped.
+- One flight per hop and direction in a refresh (the newest), at most 6 alive. WHEN the layout changes, a flight moves to the new cells of its hop at the same step (`remap`), and a flight whose hop is not drawn any more (a collapsed deck, a worker hidden by the cap) is dropped at the next refresh.
 - While a flight runs, every 12th frame asks `$.ui.panes()`, so an Escape close stops the animation within about a second. The poll tick stops the rest.
 - A hop that is not drawn (a collapsed deck, a worker hidden by cap mode, an unknown id) has no flight. A message makes its deck recent, so the deck opens in the same refresh.
 - Collapse rule: no message for 10 minutes, no waiting or stopped agent, and not a remote deck. Cap mode never collapses, shows 2 workers per deck (waiting, stopped, working first, then idle) and a `+N more` line.

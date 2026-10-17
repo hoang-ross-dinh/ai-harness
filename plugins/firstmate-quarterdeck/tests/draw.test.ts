@@ -216,17 +216,36 @@ test('10 workers in one deck, an empty crew, a deck with no workers and a remote
   expect(deckLinesOf(drawn(remote).decks[0])[0]).toContain('remote, not shown')
 })
 
-test('every drawn line fits its budget', () => {
+// The gutter and a text row together never pass the pane width, and each text line has a lane row beside it.
+function expectFits(c: any, width: number, log: any[] = [], extra: Record<string, unknown> = {}) {
+  const { tree, lanes, decks } = drawn(c, log, { cols: width, ...extra })
+  const gutter = lanes ? lanes.props.columns : 0
+  const rows = decks.flat()
+  for (const l of rows) expect(gutter + cols(text(l))).toBeLessThanOrEqual(width)
+  if (lanes) expect(lanes.props.rows).toBe(1 + rows.length) // the fan-out row, then one lane row per text line
+  for (const l of lines(tree)) expect(cols(l)).toBeLessThanOrEqual(width)
+  return { gutter, rows }
+}
+
+test('every drawn row fits 50 columns for 1, 3, 5 and 12 second mates', () => {
   const log = Array.from({ length: 6 }, (_, i) => ({ ...msg(i), text: NASTY.repeat(2) }))
-  const counts = [1, 2, 2, 10]
-  const { tree, decks } = drawn(crewOf(counts), log)
-  const gutter = counts.length + 3
-  for (const d of decks) for (const l of deckLinesOf(d)) expect(cols(l)).toBeLessThanOrEqual(50 - gutter)
-  const all = lines(tree)
-  expect(cols(all[0])).toBeLessThanOrEqual(50) // header
-  expect(all.every((l) => cols(l) <= 50)).toBe(true)
-  const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
-  expect(cols(text(firstmate))).toBeLessThanOrEqual(50)
+  for (const counts of [[1], [1, 2, 2], [1, 2, 0, 3, 10], Array.from({ length: 12 }, (_, i) => i % 4)]) {
+    const { gutter } = expectFits(crewOf(counts), 50, log)
+    expect(gutter).toBeGreaterThan(0) // up to 12 mates the lanes are drawn
+  }
+  const firstmate = find(drawn(crewOf([1])).tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
+  expect(cols(text(firstmate))).toBeLessThanOrEqual(50) // the firstmate line has the whole width
+})
+
+test('the lanes are dropped past the cap and every row still fits', () => {
+  for (const n of [35, 36, 47, 60]) {
+    const { gutter } = expectFits(crewOf(Array.from({ length: n }, () => 1)), 50)
+    expect(gutter).toBe(n === 35 ? 38 : 0)
+  }
+  expect(drawn(crewOf(Array(60).fill(1))).lanes).toBeUndefined() // no Raster at all, and no undefined child in a line
+  for (const l of lines(drawn(crewOf(Array(60).fill(1))).tree)) expect(l).not.toContain('undefined')
+  expectFits(crewOf(Array(10).fill(1)), 24) // past the cap at the narrowest pane
+  expectFits(crewOf(Array(9).fill(1)), 24)
 })
 
 test('the log shows 5 rows newest first, and a line when it is empty', () => {
@@ -317,9 +336,7 @@ test('collapsed lines, +N more lines and long names fit in collapse and cap mode
 test('the drawing follows the body width the host gives, down to the minimum', () => {
   for (const c of [50, 45, 40, 30, 24]) {
     const log = Array.from({ length: 5 }, (_, i) => ({ ...msg(i), text: NASTY.repeat(2) }))
-    const { tree, decks } = drawn(crewOf([1, 2, 10]), log, { cols: c })
-    for (const l of lines(tree)) expect(cols(l)).toBeLessThanOrEqual(c)
-    for (const d of decks) for (const l of deckLinesOf(d)) expect(cols(l)).toBeLessThanOrEqual(c - 6) // 3 lanes: gutter 6
+    expectFits(crewOf([1, 2, 10]), c, log)
     const quiet = drawn(crewOf([1]), [], { cols: c, now: 99 * 60000 })
     for (const l of lines(quiet.tree)) expect(cols(l)).toBeLessThanOrEqual(c)
   }

@@ -60,16 +60,16 @@ export function quarterdeck(ui, view) {
     children: [
       Text({ bold: true, wrap: WRAP, children: [head[0], Text({ dimColor: true, children: [head[1] ?? ''] })] }),
       stationText(ui, view.crew.firstmate, 'fm', true, cols),
-      ...(p.lanes.length
+      ...(p.decks.length
         ? [
             Box({
               flexDirection: 'row',
               children: [
-                Raster({ key: 'lanes', columns: p.gutter, rows: p.lanes.length, cells: cellsOf(view, 'lanes', p.lanes) }),
+                ...(p.gutter ? [Raster({ key: 'lanes', columns: p.gutter, rows: p.lanes.length, cells: cellsOf(view, 'lanes', p.lanes) })] : []),
                 Box({
                   flexDirection: 'column',
                   flexGrow: 1,
-                  children: [Text({ key: 'fan', wrap: WRAP, children: [' '] }), ...p.decks.flatMap((d, i) => deckLines(ui, d, i, cols, p.gutter))],
+                  children: [...(p.gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...p.decks.flatMap((d, i) => deckLines(ui, d, i, cols, p.gutter))],
                 }),
               ],
             }),
