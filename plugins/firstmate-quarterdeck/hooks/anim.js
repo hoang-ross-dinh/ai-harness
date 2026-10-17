@@ -53,7 +53,6 @@ export function remap(f, p) {
   const path = flightPath(p, f.msg)
   return path && { ...f, key: path.key, rows: path.rows, cells: path.cells, pos: Math.min(f.pos, path.cells.length - 1 + TRAIL) }
 }
-export const hasArrived = (f) => f.pos >= f.cells.length - 1
 export const isGone = (f) => f.pos > f.cells.length - 1 + TRAIL
 
 // Rows of one Raster with the flights painted over the base rows: the lane stays thin gray, only the dot and its

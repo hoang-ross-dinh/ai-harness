@@ -215,6 +215,8 @@ Checked in a real interactive Claude Code 2.1.301 session in a private `tmux` se
 
 ## Demo result
 
+Note: the spine, branch and bold-path observations below describe the build before feedback round 1. Groups 1 and 2 replaced the spine and branches with lanes and removed the bold path (task 8.4).
+
 Checked in a real interactive Claude Code 2.1.302 session in a private `tmux -L` server (130 columns, 50 rows), started as `FM_QUARTERDECK=1 claude --plugin-dir <absolute plugin path>` with `FM_QUARTERDECK_HOME` unset, from an empty working directory. Snapshots (plain and with colour codes, every 0.5 s and 0.25 s) are in the task data folder, not in the repository. No firstmate record was read. `/quarterdeck cap` and `/quarterdeck collapse` were not run while no demo ran. The only mode command sent was `/quarterdeck cap` during the demo, which was refused. I did not locate the mod's store file, so I did not read it back. Nothing in the demo path calls `$.store.set`, and a test asserts the stored mode survives a demo.
 
 Seen:

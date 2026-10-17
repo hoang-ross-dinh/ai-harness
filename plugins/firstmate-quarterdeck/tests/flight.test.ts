@@ -1,6 +1,6 @@
 // Flights, deck collapse and cap mode: pure plans, then timers through the mod with mock.clock.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS, TRAIL, flightPath, hasArrived, isGone, makeFlight, paintTriplets, remap } from '../hooks/anim.js'
+import { FRAME_MS, TRAIL, flightPath, isGone, makeFlight, paintTriplets, remap } from '../hooks/anim.js'
 import { collapsedString, isQuiet, plan } from '../hooks/layout.js'
 import { COMMAND, MATE_HOME, MSG, RENDER, ROOT, START, tree, world } from './support.ts'
 
@@ -93,7 +93,7 @@ test('a flight arrives after length-1 frames and is gone after its trail leaves'
   const f = makeFlight(path, { dir: 'down' })
   const L = path.cells.length
   let frames = 0
-  while (!hasArrived(f)) {
+  while (f.pos < f.cells.length - 1) {
     f.pos += 1
     frames += 1
   }
@@ -166,9 +166,9 @@ test('after arrival the lane returns to thin gray: no heavy glyph, no colour, an
   const last = journal.blits.at(-1)!
   const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell(last.cells, 4, Math.floor(i / 4), i % 4))
   expect(all.every((c) => c.fg === 0x808080)).toBe(true)
-  expect(all.map((c) => c.ch).join('')).not.toMatch(/[┃┣┗┏━●•∙·]/)
+  expect(all.map((c) => c.ch).join('')).not.toMatch(/[━┃┏┓┗┛┣┫┳┻╋●•∙·]/)
   const n = journal.blits.length
-  await clock.advance(5000) // nothing repaints 3 s later: there is no bold path to clear
+  await clock.advance(5000) // nothing repaints 5 s later: there is no bold path to clear
   expect(journal.blits.length).toBe(n)
 })
 

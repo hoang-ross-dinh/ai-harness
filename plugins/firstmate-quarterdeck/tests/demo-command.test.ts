@@ -55,7 +55,7 @@ test('the instruction flies down a lane in cyan, and the reports fly up from a w
   expect(lanes.some((b) => fgs(b).includes(CYAN))).toBe(true)
   await clock.advance(8 * SEC) // reports from 8 s
   expect(journal.blits.filter((b) => b.key === 'lanes').some((b) => fgs(b).includes(GREEN))).toBe(true)
-  expect(journal.blits.some((b) => chs(b).match(/[┃┣┗┏━]/))).toBe(false) // no heavy glyph at any time
+  expect(journal.blits.some((b) => chs(b).match(/[━┃┏┓┗┛┣┫┳┻╋]/))).toBe(false) // no heavy glyph at any time
 })
 
 test('the phases reach the pane: quiet collapse, cap mode with +2 more, collapse mode again', async ($, on) => {

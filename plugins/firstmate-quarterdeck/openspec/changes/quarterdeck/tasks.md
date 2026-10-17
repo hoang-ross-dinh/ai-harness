@@ -73,3 +73,4 @@ Fix of the group 1 review.
 - [x] 8.6 Cap the lanes (F3): the gutter must leave 12 columns for a line, so more than 35 mates at 50 columns (9 at 24) draw no lanes, no flights and no `undefined` child. Add tests at the cap and past it.
 - [x] 8.7 Replace the width tests that copied the gutter formula (F4): every text row plus the gutter fits the pane, for 1, 3, 5 and 12 mates and past the cap, and each text line has a lane row beside it.
 - [x] 8.8 Keep an unrelated flight alive when the layout changes (F6): the flight follows its hop onto the new cells at the same step, and ends only when the hop is no longer drawn.
+- [x] 8.9 Fix the group 2 review: the spec carries no bold-path requirement (done with 8.5), mark the dated demo notes as history, remove the dead `hasArrived`, and test the whole heavy box-drawing range.
