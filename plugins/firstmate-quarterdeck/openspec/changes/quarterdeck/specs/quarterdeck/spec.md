@@ -178,11 +178,15 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **THEN** the demo runs and the pane does not show the home line, because the demo needs no firstmate home
 
 ### Requirement: Demo data is synthetic and read-only
-The demo SHALL draw in the colour preset the captain stored. The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
+The demo SHALL draw in the colour preset the captain stored and SHALL blink the receiver name of each message that arrives for the stored blink time, like the live pane. The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
 
 #### Scenario: Demo running
 - **WHEN** the demo runs for one full pass
-- **THEN** no file is read or listed, no `tmux` command runs, and no write occurs
+- **THEN** no file is read or listed (but the one look at the working directory at the session start), no `tmux` command runs, and no write occurs
+
+#### Scenario: Demo blink
+- **WHEN** a demo message reaches its receiver
+- **THEN** the name of the receiver is in reverse video for 250 ms steps for the stored blink time, and normal after it
 
 ### Requirement: Demo script
 The demo SHALL loop a script of 60 seconds on the same drawing path as the live pane. The script SHALL contain, in this order:

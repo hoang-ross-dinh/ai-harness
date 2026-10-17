@@ -123,7 +123,7 @@ test('a flight that waits for its relay source follows it when the source path c
 })
 
 test('the demo relays walk through the ┬ with a head on every frame and no gap', async ($, on) => {
-  const { clock, journal } = world(on, { now: NOW, env: { FM_QUARTERDECK_HOME: '' } })
+  const { clock, journal } = world(on, { now: NOW, cwd: '/work' })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(0)

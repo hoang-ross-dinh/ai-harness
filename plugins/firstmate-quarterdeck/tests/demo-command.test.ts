@@ -15,9 +15,9 @@ const cell = (b: { cells: string; columns?: number }, r: number, c: number) => {
   return { ch: String.fromCodePoint(words[i]), fg: words[i + 1] }
 }
 
-// The demo with no firstmate home, as the captain can run it.
+// The demo in a directory that is no firstmate home, as the captain can run it.
 async function started($: any, on: any, over: Record<string, unknown> = {}) {
-  const w = world(on, { now: NOW, env: { FM_QUARTERDECK_HOME: '' }, ...over })
+  const w = world(on, { now: NOW, cwd: '/work', ...over })
   await $.session.start(START)
   await $.command.run(DEMO)
   await w.clock.advance(0)
@@ -37,7 +37,7 @@ test('a full pass reads nothing, runs nothing, writes nothing and draws the demo
   await clock.advance(61 * SEC)
   expect(calls.reads).toEqual([])
   expect(calls.lists).toEqual([])
-  expect(calls.exists).toEqual(['/fm/bin/fm-session-start.sh', '/fm/AGENTS.md']) // only the two looks at the working directory, at the session start
+  expect(calls.exists).toEqual(['/work/bin/fm-session-start.sh']) // only the one look at the working directory, at the session start
   expect(calls.runs).toEqual([])
   expect(journal.writes).toBe(0)
   expect(await find($, /quarterdeck is off/)).toBeUndefined()
@@ -100,7 +100,7 @@ test('an Escape close mid-flight clears the flights and the demo state within on
 })
 
 test('/quarterdeck after an Escape-closed demo opens the live pane with no demo text', async ($, on) => {
-  const { clock, calls, journal, escape } = await started($, on, { env: { FM_QUARTERDECK_HOME: ROOT } })
+  const { clock, calls, journal, escape } = await started($, on, { cwd: ROOT })
   await clock.advance(10 * SEC)
   escape()
   await $.command.run(COMMAND)
@@ -125,7 +125,7 @@ test('/quarterdeck-demo after an Escape-closed demo starts a fresh pass', async 
 })
 
 test('/quarterdeck while the demo runs closes the demo first and opens the live pane', async ($, on) => {
-  const { clock, calls, journal } = await started($, on, { env: { FM_QUARTERDECK_HOME: ROOT } })
+  const { clock, calls, journal } = await started($, on, { cwd: ROOT })
   await clock.advance(10 * SEC)
   expect(calls.reads).toEqual([])
   await $.command.run(COMMAND)
@@ -154,7 +154,7 @@ test('/quarterdeck-demo while the live pane is open closes it and runs the demo'
 })
 
 test('the demo leaves the stored mode and the live pane after it draws the stored mode', async ($, on) => {
-  const { clock, journal } = await started($, on, { now: NOW + 60 * 60 * SEC, env: { FM_QUARTERDECK_HOME: ROOT } })
+  const { clock, journal } = await started($, on, { now: NOW + 60 * 60 * SEC, cwd: ROOT })
   await clock.advance(45 * SEC) // cap phase of the script
   const cap = await $.command.run({ ...COMMAND, args: 'cap' })
   expect(cap.text).toMatch(/demo is running/)
@@ -168,4 +168,32 @@ test('the demo leaves the stored mode and the live pane after it draws the store
   await $.command.run(COMMAND)
   await clock.advance(2 * SEC)
   expect(await find($, /alpha-mate ▸ 1 worker · quiet/)).toBeDefined() // the store still holds collapse
+})
+
+test('the demo blinks the receiver name as each demo message arrives: reverse, normal after 250 ms, normal after 2 s', async ($, on) => {
+  const { clock } = await started($, on)
+  const names = async () => {
+    const out: string[] = []
+    const walk = (n: any) => {
+      if (typeof n === 'string') return
+      if (n.props?.inverse) out.push((n.children ?? []).join(''))
+      ;(n.children ?? []).forEach(walk)
+    }
+    walk(await $.ui.render({ ...RENDER } as never))
+    return out
+  }
+  // sample every 50 ms over the first 10 s of the script: every receiver blinks in 250 ms steps and ends normal
+  const seen: Record<string, number[]> = {}
+  for (let t = 0; t < 10 * SEC; t += 50) {
+    for (const n of await names()) (seen[n] ??= []).push(t)
+    await clock.advance(50)
+  }
+  expect(Object.keys(seen).sort()).toEqual(expect.arrayContaining(['alpha-mate', 'beta-mate', 'gamma-mate', 'alpha-worker-1']))
+  for (const times of Object.values(seen)) {
+    const runs = times.reduce<number[][]>((r, t) => (r.length && t - r.at(-1)!.at(-1)! <= 50 ? (r.at(-1)!.push(t), r) : [...r, [t]]), [])
+    for (const run of runs) expect(run.length).toBeLessThanOrEqual(5 + 1) // a reverse period is 250 ms (5 samples)
+  }
+  await clock.advance(2500)
+  // after the last arrival of the first seconds nothing stays reversed at a quiet moment (second 12.5 of the script)
+  expect((await names()).length).toBeLessThanOrEqual(1)
 })

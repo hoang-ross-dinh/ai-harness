@@ -198,3 +198,8 @@ Group 13 (round 3): fix of the bug review.
 - [x] 18.3 F3: ignore the records that firstmate's reader calls unknown, including a `gen` that is not the agent's `busy_gen`.
 - [x] 18.4 F4: take the firstmate row's state from `state/firstmate.busy-state` when it exists.
 
+Group 14 (round 3): demo and spec wrap-up.
+
+- [x] 19.1 Check that the demo blinks each receiver (no demo code is needed) and add a test over the first 10 s of the script.
+- [x] 19.2 Run the demo tests in a plain directory and state the demo blink in the spec.
+

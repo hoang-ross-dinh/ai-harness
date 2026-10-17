@@ -214,7 +214,7 @@ test('a stored value that names no preset draws the default', async ($, on) => {
 const fgs = (b: any) => new Set(Array.from(cellsOf(b.cells)).filter((_, i) => i % 3 === 1))
 
 test('the demo draws the saved preset', async ($, on) => {
-  const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, env: { FM_QUARTERDECK_HOME: '' } })
+  const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, cwd: '/work' })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(1000)
@@ -224,7 +224,7 @@ test('the demo draws the saved preset', async ($, on) => {
 })
 
 test('a flight in the air takes the new colour at the next frame', async ($, on) => {
-  const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, env: { FM_QUARTERDECK_HOME: '' } })
+  const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, cwd: '/work' })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(500) // the first instruction is sent at 0.5 s and its flight starts

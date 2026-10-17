@@ -149,7 +149,7 @@ test('a quiet deck keeps the identity colour of its name, bold, and the rest of 
 })
 
 test('the demo draws the identity colours on its junctions through the mod', async ($, on) => {
-  const { clock, journal } = world(on, { now: 0, env: { FM_QUARTERDECK_HOME: '' } })
+  const { clock, journal } = world(on, { now: 0, cwd: '/work' })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(1000)
