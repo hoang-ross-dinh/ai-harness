@@ -5,6 +5,7 @@ import { quarterdeck } from '../hooks/draw.js'
 import { FRAME_MS } from '../hooks/anim.js'
 import { DIR, STATE } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/theme.js'
+import { BLINK_NAMES } from '../hooks/blink.js'
 import { COMMAND, RENDER, START, dE, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
@@ -92,7 +93,7 @@ const cellsOf = (b64: string) => new Uint32Array(Uint8Array.from(atob(b64), (c) 
 
 test('the picker lists the 4 presets as buttons, and the saved one holds the focus', () => {
   const tree = settingsPane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {} })
-  const buttons = walk(tree).filter((n) => n.type === 'Button')
+  const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('preset:'))
   expect(buttons.map((b) => b.props.key)).toEqual(PRESET_NAMES.map((n) => 'preset:' + n))
   expect(buttons.map((b) => b.props.autoFocus)).toEqual([undefined, undefined, undefined, true])
   expect(buttons.map((b) => b.props.label)).toEqual(['default', 'high-contrast', 'colour-blind safe', 'monochrome  (saved)'])
@@ -140,12 +141,12 @@ test('/quarterdeck-settings opens a focused picker, and a repeat closes it', asy
   expect(journal.opened).toBe(1)
 })
 
-test('the picker pane draws 4 buttons and the sample follows the focus ring', async ($, on) => {
+test('the picker pane draws the preset and blink buttons and the sample follows the focus ring', async ($, on) => {
   world(on, { now: NOW })
   await $.session.start(START)
   await $.command.run(SETTINGS)
   let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect((await ui.findAll({ type: 'Button' })).length).toBe(4)
+  expect((await ui.findAll({ type: 'Button' })).length).toBe(4 + 5) // 4 presets and 5 blink times
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeDefined()
   await ui.unmount()
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
@@ -295,4 +296,95 @@ test('a second Enter on the same preset does not crash and stores it once', asyn
   await ui.unmount()
   expect(stored.colours).toBe('default')
   expect(journal.opens).toHaveLength(1)
+})
+
+// --- the settings pane: title, sections and the Blink row ---
+
+const lines = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
+
+test('the pane is titled QUARTERDECK SETTINGS and has the sections Colours and Motion, in this order, above the sample and the legend', () => {
+  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
+  const l = lines(tree)
+  expect(l[0]).toBe('⎈ QUARTERDECK SETTINGS')
+  expect(l.join('\n')).not.toContain('COLOURS')
+  const at = (re: RegExp) => l.findIndex((x) => re.test(x))
+  const [colours, motion, sample, legend] = [at(/^── Colours /), at(/^── Motion /), at(/^── sample: /), at(/^── legend /)]
+  expect([colours, motion, sample, legend].every((i) => i > 0)).toBe(true)
+  expect(colours).toBeLessThan(motion)
+  expect(motion).toBeLessThan(sample)
+  expect(sample).toBeLessThan(legend)
+  for (const x of l) expect([...x].length).toBeLessThanOrEqual(50)
+  // the presets sit under Colours and the Blink row under Motion
+  const keys = walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)
+  expect(keys).toEqual([...PRESET_NAMES.map((n) => 'preset:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n)])
+})
+
+test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Enter on one calls pressBlink', () => {
+  const pressed: string[] = []
+  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', blink: '3s', cols: 50, press: () => {}, pressBlink: (n: string) => pressed.push(n) })
+  const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('blink:'))
+  expect(buttons.map((b) => b.props.label)).toEqual(['off', '1s', '2s', '3s (saved)', '5s'])
+  buttons[4].props.onPress()
+  expect(pressed).toEqual(['5s'])
+  const row = walk(tree).find((n) => n.type === 'Box' && n.props.key === 'blink:row')!
+  expect(textOf(row).startsWith('Blink')).toBe(true)
+  expect(textOf(row).length).toBeLessThanOrEqual(50)
+})
+
+test('the sample names the highlighted blink time and reverses the name the host says', () => {
+  const on = settingsPane(table as never, { saved: 'default', picked: 'monochrome', blink: '2s', pickedBlink: '5s', reversed: (id: string) => id === 'alpha-mate', cols: 50, press: () => {} })
+  expect(lines(on).find((x) => x.startsWith('── sample: '))).toMatch(/^── sample: monochrome · blink 5s ─+$/)
+  const names = walk(on).filter((n) => n.type === 'Text' && n.props.inverse)
+  expect(names.map(textOf)).toEqual(['alpha-mate'])
+  const off = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
+  expect(walk(off).some((n) => n.props?.inverse)).toBe(false)
+})
+
+test('the settings pane opens with the sample blinking for the highlighted time: 250 ms steps, then normal', async ($, on) => {
+  const { clock } = world(on, { now: NOW, store: { blink: '1s' } })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const names = async () => walk(await $.ui.render({ ...PICKER })).filter((n) => n.props?.inverse).map(textOf)
+  const seen: boolean[] = []
+  for (let t = 0; t < 1500; t += 50) {
+    seen.push((await names()).length > 0)
+    await clock.advance(50)
+  }
+  const bits = seen.map((b) => (b ? 1 : 0)).join('')
+  expect(bits).toBe('11111' + '00000' + '11111' + '00000' + '0'.repeat(10)) // on 250, off 250, on 250, off 250, then normal
+})
+
+test('Enter on a blink time saves it under blink, closes the pane and sets the live blink; the sample follows the ring', async ($, on) => {
+  const { journal, stored, clock } = world(on, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:5s' })
+  let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /sample: default · blink 5s/ })).toBeDefined()
+  await ui.press({ key: 'blink:5s' })
+  await ui.unmount()
+  expect(stored.blink).toBe('5s')
+  expect(stored.colours).toBeUndefined() // only the one setting is written
+  expect(journal.closed).toBe(1)
+  expect(journal.writes).toBe(0)
+  await clock.advance(10000)
+  expect(journal.invalidations).toBeGreaterThan(0)
+  await $.command.run(SETTINGS) // reopen: the saved one is marked
+  ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button', label: '5s (saved)' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a stored blink that names no time falls back to 2s, and closing the pane stops the sample timer', async ($, on) => {
+  const { journal, clock } = world(on, { now: NOW, store: { blink: '7s' } })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button', label: '2s (saved)' })).toBeDefined()
+  await ui.unmount()
+  await $.command.run(SETTINGS) // close
+  await clock.advance(0)
+  const n = journal.invalidations
+  await clock.advance(5000)
+  expect(journal.invalidations).toBe(n)
 })

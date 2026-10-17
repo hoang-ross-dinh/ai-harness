@@ -163,3 +163,10 @@ Group 9b (round 3): stable order of workers (captain bug).
 - [x] 14.7 Sort the workers by the epoch of `spawn_gen`, then by id, workers with no time last. The decks keep the list order.
 - [x] 14.8 Test every key order of the same workers, a delayed read through the real reader, and the missing `spawn_gen`.
 
+Group 10 (round 3): settings pane.
+
+- [x] 15.1 Rename the pane title to `⎈ QUARTERDECK SETTINGS` and add the sections `Colours` and `Motion`. Keep the legend after the sample.
+- [x] 15.2 Add the Blink row (`off`, `1s`, `2s`, `3s`, `5s`) saved under `blink`, with an invalid stored value falling back to `2s`.
+- [x] 15.3 Make the sample blink for the highlighted time through its own `Blinker`, and name the time in the sample line.
+- [x] 15.4 Update the settings tests and add tests for the title, sections, the row, the save, the live sample frames at 250 ms and the close.
+

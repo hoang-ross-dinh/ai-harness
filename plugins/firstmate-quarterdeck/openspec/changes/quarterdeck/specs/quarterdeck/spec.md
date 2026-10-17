@@ -278,37 +278,52 @@ The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind`
 - **WHEN** no preset was ever chosen
 - **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in blue and reports in green
 
-### Requirement: Colour picker command
-WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the picker is closed, the mod SHALL open a small focused pane that lists the 4 presets and draws a sample of the highlighted preset: the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction. WHEN the arrow keys move the highlight, the sample SHALL follow it. WHEN the captain presses Enter on a preset, the mod SHALL store the preset, redraw in it and close the picker. WHEN the picker is open and the captain runs the command with no argument, or presses Escape, the picker SHALL close and change nothing.
+### Requirement: Settings pane
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the pane is closed, the mod SHALL open a small focused pane titled `⎈ QUARTERDECK SETTINGS`. The pane SHALL have labelled sections, in this order: `Colours`, which lists the 4 presets, and `Motion`, which has the Blink row. Below the sections the pane SHALL draw the sample (the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction, in the highlighted preset) and then the legend. A later setting SHALL be added as a row in a section, or as a new section, with no change to the title. WHEN the arrow keys move the highlight onto a preset, the sample SHALL follow it. WHEN the captain presses Enter on a preset or a setting value, the mod SHALL store it, apply it and close the pane. WHEN the pane is open and the captain runs the command with no argument, or presses Escape, the pane SHALL close and change nothing.
 
 #### Scenario: Pick a preset
 - **WHEN** the captain runs `/quarterdeck-settings`, moves to `monochrome` and presses Enter
-- **THEN** the store holds `monochrome`, the picker is closed and the quarterdeck draws in `monochrome` from then on
+- **THEN** the store holds `monochrome`, the pane is closed and the quarterdeck draws in `monochrome` from then on
 
 #### Scenario: Sample follows the highlight
 - **WHEN** the highlight moves from `default` to `high-contrast`
 - **THEN** the sample line reads `sample: high-contrast` and every mark and the lane of the sample use that preset's colours
 
-### Requirement: Legend of the symbols in the picker
-The picker pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane (50 columns). The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
+#### Scenario: Title and sections
+- **WHEN** the pane opens
+- **THEN** the first line is `⎈ QUARTERDECK SETTINGS`, followed by the hint, the section `Colours` with 4 presets, the section `Motion` with the Blink row, the sample and the legend
+
+### Requirement: Blink setting
+The Motion section SHALL have a Blink row with the choices `off`, `1s`, `2s`, `3s` and `5s`, with the saved choice marked `(saved)`. The mod SHALL keep the choice in `$.store` under `blink`, and the default SHALL be `2s`. WHILE the stored value names no choice, the mod SHALL use `2s`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the live blink at once and close the pane. WHEN the pane opens, and WHEN the highlight moves onto a choice, the sample SHALL blink its receiver `alpha-mate` for that choice, in steps of 250 ms. The sample line SHALL name the highlighted choice (`sample: <preset> · blink <choice>`). The sample blink SHALL stop when the pane closes.
+
+#### Scenario: Pick 5s
+- **WHEN** the captain moves the highlight to `5s` and presses Enter
+- **THEN** the store holds `5s` under `blink`, the pane is closed and the next arrival blinks for 5 s
+
+#### Scenario: Live sample
+- **WHEN** the pane opens with the saved blink `1s`
+- **THEN** the sample name is in reverse video for 250 ms, normal for 250 ms, in reverse video for 250 ms, and normal from 500 ms on
+
+### Requirement: Legend of the symbols in the settings pane
+The settings pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane (50 columns). The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
 
 #### Scenario: Legend follows the highlight
 - **WHEN** the highlight moves from `default` to `monochrome`
 - **THEN** every mark of the legend is drawn in a shade of gray, and the identity row reads `alpha-mate  no colour of its own here`
 
 #### Scenario: Legend rows
-- **WHEN** the picker opens in the `default` preset
+- **WHEN** the pane opens in the `default` preset
 - **THEN** the legend shows 12 rows below a `── legend` rule, from `⎈  firstmate` to `alpha-mate  name colour = its deck`
 
 ### Requirement: Set a preset by name
-WHEN the captain runs `/quarterdeck-settings <name>` with the name of a preset (any letter case, and the aliases `colour-blind-safe`, `color-blind` and `mono`), the mod SHALL store it, redraw in it at once and answer `quarterdeck: colours set to <label>`. IF the name names no preset, THEN the mod SHALL answer with the usage line and SHALL change nothing, and SHALL NOT open the picker.
+WHEN the captain runs `/quarterdeck-settings <name>` with the name of a preset (any letter case, and the aliases `colour-blind-safe`, `color-blind` and `mono`), the mod SHALL store it, redraw in it at once and answer `quarterdeck: colours set to <label>`. IF the name names no preset, THEN the mod SHALL answer with the usage line and SHALL change nothing, and SHALL NOT open the pane.
 
 #### Scenario: Wrong name
 - **WHEN** the captain runs `/quarterdeck-settings neon`
 - **THEN** the answer is `usage: /quarterdeck-settings [default|high-contrast|colour-blind|monochrome]` and the stored choice is the same as before
 
 ### Requirement: The choice is kept per user
-The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entry `colours` SHALL be the only thing the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
+The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entries `colours` and `blink` SHALL be the only things the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
 
 #### Scenario: Restart
 - **WHEN** the captain chose `high-contrast` and starts a new session

@@ -1,14 +1,17 @@
-// quarterdeck colour picker: a pure drawing from the saved preset and the highlighted one to an element tree.
+// quarterdeck settings pane: a pure drawing from the saved settings and the highlighted ones to an element tree.
 // It takes the element table `ui` and never `$`. The sample is the real quarterdeck drawing of an invented crew,
 // painted in the highlighted preset, so it shows every mark, the lanes and both flight colours.
 import { quarterdeck } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fitSegments, plan } from './layout.js'
+import { BLINK_NAMES, DEFAULT_BLINK } from './blink.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
-export const PICKER_ROWS = 37 // title, hint, 4 presets, divider, the sample (11 lines), then the legend (13 lines)
+export const BLINK_KEY = 'blink:'
+export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
+export const PICKER_ROWS = 40 // title, hint, Colours (header and 4 presets), Motion (header and the Blink row), the sample (divider and 11 lines), then the legend (13 lines)
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {
@@ -29,10 +32,10 @@ const FLIGHTS = [
   [{ from: 'alpha-worker-1', to: 'alpha-mate', dir: 'up' }, 1],
 ]
 
-export function sampleView(theme, cols) {
+export function sampleView(theme, cols, reversed) {
   const p = plan(SAMPLE, { now: 0, cols })
   const flights = FLIGHTS.map(([m, pos]) => Object.assign(makeFlight(flightPath(p, m), m, theme), { pos }))
-  return { crew: SAMPLE, log: SAMPLE_LOG, now: 0, mode: 'collapse', theme, cols, paint: (key, rows, colours) => toBase64(paintTriplets(rows, key, flights, theme.lane.rgb, colours)) }
+  return { crew: SAMPLE, log: SAMPLE_LOG, now: 0, mode: 'collapse', theme, cols, reversed, paint: (key, rows, colours) => toBase64(paintTriplets(rows, key, flights, theme.lane.rgb, colours)) }
 }
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
@@ -76,14 +79,39 @@ export class Legend {
   }
 }
 
-// state: { saved, picked } are preset names. `press(name)` is what Enter on a preset does.
-export function settingsPane(ui, { saved, picked, cols = COLUMNS, press }) {
+// A section header: a dim rule with the title in it, as wide as the pane.
+const rule = (title, cols) => '── ' + title + ' ' + '─'.repeat(Math.max(0, cols - title.length - 4))
+
+// One row of choices: a label, then one Button per choice, the saved one marked. Enter on a choice calls `press(name)`.
+function choiceRow(ui, { label, prefix, names, saved, press }) {
   const { Box, Text, Button } = ui
+  return Box({
+    key: prefix + 'row',
+    flexDirection: 'row',
+    children: [
+      Text({ dimColor: true, children: [label.padEnd(9)] }),
+      ...names.flatMap((name, i) => [
+        ...(i ? [Text({ key: prefix + 'gap-' + i, children: ['  '] })] : []),
+        Button({ key: prefix + name, label: name + (name === saved ? ' (saved)' : ''), plain: true, onPress: () => press(name) }),
+      ]),
+    ],
+  })
+}
+
+// The settings pane, in sections: Colours (the presets) and Motion (the blink time), then the sample and the legend.
+// state: { saved, picked } are preset names and { blink, pickedBlink } blink names. `press(name)` is what Enter on a
+// preset does and `pressBlink(name)` what Enter on a blink time does. `reversed(id)` tells the sample which name is in
+// reverse video (the sample blinks its receiver for the highlighted blink time).
+export function settingsPane(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, reversed, cols = COLUMNS, press, pressBlink = () => {} }) {
+  const { Box, Text, Button } = ui
+  const head = (title) => Text({ dimColor: true, wrap: WRAP, children: [rule(title, cols)] })
+  const sampleTitle = '── sample: ' + PRESETS[picked].label + ' · blink ' + pickedBlink + ' '
   return Box({
     flexDirection: 'column',
     children: [
-      Text({ bold: true, wrap: WRAP, children: ['⎈ QUARTERDECK COLOURS'] }),
+      Text({ bold: true, wrap: WRAP, children: ['⎈ QUARTERDECK SETTINGS'] }),
       Text({ dimColor: true, wrap: WRAP, children: ['arrows pick · Enter saves · Esc closes'] }),
+      head('Colours'),
       ...PRESET_NAMES.map((name) =>
         Button({
           key: PRESET_KEY + name,
@@ -93,8 +121,10 @@ export function settingsPane(ui, { saved, picked, cols = COLUMNS, press }) {
           onPress: () => press(name),
         }),
       ),
-      Text({ dimColor: true, wrap: WRAP, children: ['── sample: ' + PRESETS[picked].label + ' ' + '─'.repeat(Math.max(0, cols - 13 - PRESETS[picked].label.length))] }),
-      quarterdeck(ui, sampleView(themeOf(picked), cols)),
+      head('Motion'),
+      choiceRow(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink }),
+      Text({ dimColor: true, wrap: WRAP, children: [sampleTitle + '─'.repeat(Math.max(0, cols - sampleTitle.length))] }),
+      quarterdeck(ui, sampleView(themeOf(picked), cols, reversed)),
       ...new Legend(themeOf(picked)).draw(ui, cols),
     ],
   })

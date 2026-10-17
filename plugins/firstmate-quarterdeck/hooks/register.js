@@ -3,10 +3,10 @@ import { buildCrew, diffMessages } from './feed.js'
 import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
-import { SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
+import { BLINK_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
-import { Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
+import { BLINK_NAMES, Blinks, DEFAULT_BLINK, blinkMs, blinkName } from './blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'
@@ -32,9 +32,7 @@ let flights = [] // active flights: Flight instances (see anim.js)
 let frameTimer // the frame timer; runs only while a flight is active
 let frames = 0
 let blink = DEFAULT_BLINK // the saved blink time name; stored with $.store under `blink`
-let blinks = new Blinks(blinkMs(blink)) // the receivers whose name blinks now
-let blinkNow = 0 // the time the blink phases are read at: the last arrival or wake of the blink timer
-let blinkTimer // the one blink timer; runs only while a receiver blinks
+let pickedBlink = DEFAULT_BLINK // the blink time the settings pane has highlighted
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is still open about once a second
 
@@ -57,36 +55,57 @@ async function paintKeys($, keys) {
   }
 }
 
-// A message arrived at `id`: its name starts to blink, or starts again. One timer serves every blinking receiver: it
-// wakes at the next change of any of them, so each step falls 250 ms after its own arrival. `blinkNow` is the time of the
-// last arrival or wake, and the drawing reads the phase at that time.
-async function arrive($, id) {
-  blinkNow = await $.clock.now()
-  blinks.start(id, blinkNow)
-  if (blinks.untilNext(blinkNow) === null) return // blink off
-  $.ui.invalidate('ui.render')
-  scheduleBlink($)
+// The blinking names of one drawing. One timer serves every blinking receiver: it wakes at the next change of any of them,
+// so each step falls 250 ms after its own arrival. `now` is the time of the last arrival or wake, and the drawing reads
+// the phase at that time. The live pane and the sample of the settings pane each have one.
+class Blinker {
+  constructor(ms) {
+    this.now = 0
+    this.setMs(ms)
+  }
+
+  setMs(ms) {
+    this.stop()
+    this.blinks = new Blinks(ms)
+  }
+
+  reversed(id) {
+    return this.blinks.reversed(id, this.now)
+  }
+
+  stop() {
+    this.timer?.cancel()
+    this.timer = undefined
+    this.blinks?.clear()
+  }
 }
 
-function scheduleBlink($) {
-  blinkTimer?.cancel()
-  blinkTimer = undefined
-  const wait = blinks.untilNext(blinkNow)
+// A message arrived at `id`: its name starts to blink, or starts again. (`$` is never passed to a method, so these are
+// functions of the mod, not methods of Blinker.)
+async function arrive($, b, id) {
+  b.now = await $.clock.now()
+  b.blinks.start(id, b.now)
+  if (b.blinks.untilNext(b.now) === null) return // blink off
+  $.ui.invalidate('ui.render')
+  schedule($, b)
+}
+
+function schedule($, b) {
+  b.timer?.cancel()
+  b.timer = undefined
+  const wait = b.blinks.untilNext(b.now)
   if (wait === null) return
-  blinkTimer = $.clock.after(wait, async () => {
-    blinkTimer = undefined
-    blinkNow = await $.clock.now()
-    blinks.prune(blinkNow)
+  b.timer = $.clock.after(wait, async () => {
+    b.timer = undefined
+    b.now = await $.clock.now()
+    b.blinks.prune(b.now)
     $.ui.invalidate('ui.render')
-    scheduleBlink($)
+    schedule($, b)
   })
 }
 
-function stopBlinks() {
-  blinkTimer?.cancel()
-  blinkTimer = undefined
-  blinks.clear()
-}
+const live = new Blinker(blinkMs(DEFAULT_BLINK)) // the names that blink in the pane
+const sample = new Blinker(blinkMs(DEFAULT_BLINK)) // the name that blinks in the sample of the settings pane
 
 async function frame($) {
   try {
@@ -106,7 +125,7 @@ async function frame($) {
       frameTimer = undefined
     }
     await paintKeys($, touched)
-    for (const id of arrived) await arrive($, id)
+    for (const id of arrived) await arrive($, live, id)
   } catch {
     // a failed frame is skipped
   }
@@ -195,7 +214,7 @@ function stopPolling() {
   timer = undefined
   demo?.cancel()
   demo = undefined
-  stopBlinks()
+  live.stop()
   crew = null
   shown = null
   lastPlan = null
@@ -237,6 +256,26 @@ function applyColours($, name) {
   $.ui.invalidate('ui.render')
 }
 
+// The sample of the settings pane blinks its receiver for the highlighted blink time, at the opening and at each move
+// of the ring onto a blink choice.
+async function restartSample($) {
+  sample.setMs(blinkMs(pickedBlink))
+  await arrive($, sample, SAMPLE_RECEIVER)
+}
+
+// Enter on a blink time: save it, apply it and close the pane, like a preset.
+async function chooseBlink($, name) {
+  try {
+    await $.store.set('blink', name)
+    blink = name
+    live.setMs(blinkMs(name))
+    sample.stop()
+    await $.ui.close({ id: SETTINGS_PANE })
+  } catch {
+    // a second Enter or a refused write: nothing more to do
+  }
+}
+
 // Enter on a preset: save it, apply it and close the picker. This is the mod's only write, and it writes the choice only.
 async function choose($, name) {
   try {
@@ -259,9 +298,10 @@ export function register(on) {
     root = ((await $.env.get('FM_QUARTERDECK_HOME')) ?? '').trim()
     mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
     colours = presetName(await $.store.get('colours')) ?? DEFAULT_PRESET
+    sample.stop()
     theme = themeOf(colours)
     blink = blinkName(await $.store.get('blink')) ?? DEFAULT_BLINK
-    blinks = new Blinks(blinkMs(blink))
+    live.setMs(blinkMs(blink))
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
     await $.command.register({ name: 'quarterdeck-settings', description: 'Pick the quarterdeck colours: /quarterdeck-settings [name]', immediate: true })
@@ -313,15 +353,18 @@ export function register(on) {
       return { text: 'quarterdeck: colours set to ' + PRESETS[name].label }
     }
     if (await paneUp($, SETTINGS_PANE)) {
+      sample.stop()
       await $.ui.close({ id: SETTINGS_PANE })
       return {}
     }
     picked = colours
-    await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck colours', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
+    pickedBlink = blink
+    await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
+    await restartSample($)
     return {}
   })
 
-  // The ring moves onto a preset: the sample follows it.
+  // The ring moves onto a preset or a blink time: the sample follows it.
   on('ui.focus', { requestId: SETTINGS_PANE }, async ($, e, next) => {
     // `element` is the key of the element taking the ring; the test harness hands a `$.ui.focus` call over as `key`.
     const el = e.element ?? e.key
@@ -330,6 +373,13 @@ export function register(on) {
       if (name && name !== picked) {
         picked = name
         $.ui.invalidate('ui.render')
+      }
+    }
+    if (active && el?.startsWith(BLINK_KEY)) {
+      const name = blinkName(el.slice(BLINK_KEY.length))
+      if (name) {
+        pickedBlink = name
+        await restartSample($)
       }
     }
     return next(e)
@@ -347,7 +397,7 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, cols, press: (name) => void choose($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, reversed: (id) => sample.reversed(id), cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
@@ -358,6 +408,6 @@ export function register(on) {
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports (50 when it fits), so no line depends on the host's cut.
     const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => blinks.reversed(id, blinkNow) })
+    return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => live.reversed(id) })
   })
 }
