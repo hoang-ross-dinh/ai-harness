@@ -8,7 +8,7 @@ import { PRESETS, PRESET_NAMES, themeOf } from './theme.js'
 
 export const CONFIGURE_PANE = 'quarterdeck-configure'
 export const PRESET_KEY = 'preset:'
-export const PICKER_ROWS = 24 // title, hint, 4 presets, the sample (about 15 lines)
+export const PICKER_ROWS = 24 // title, hint, 4 presets, divider, then the sample (11 lines)
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {

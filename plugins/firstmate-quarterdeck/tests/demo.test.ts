@@ -148,6 +148,17 @@ test('all 3 decks are open from second 0, so the opening flights keep their rows
   expect(new Set([0, 0.5, 1.5, 2.5, 3.5].map(rows)).size).toBe(1) // the lanes do not change while the instructions fly
 })
 
+test('the demo draws one lane per second mate, as the captain asked', () => {
+  const { p } = decksOf(4)
+  expect(p.gutter).toBe(6)
+  expect(p.lanes).toEqual([
+    '│││   ',
+    '││╰─╮ ', '││  ├─', '││  ├─', '││  ├─', '││  └─', // alpha-mate and its 4 workers
+    '│╰──╮ ', '│   ├─', '│   └─', // beta-mate and 2 workers
+    '╰───╮ ', '    ├─', '    └─', // gamma-mate and 2 workers
+  ])
+})
+
 test('a message into the quiet deck opens it, and the deck stays open over the loop', () => {
   const closed = (s: number) => decksOf(s).p.decks[2].collapsed
   expect(closed(56.9)).toBe(true)

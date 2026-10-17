@@ -22,13 +22,14 @@ export const PRESETS = {
   'colour-blind': {
     label: 'colour-blind safe',
     working: c(0x56b4e9), idle: c(0x999999), waiting: c(0xe69f00), stopped: c(0xcc79a7),
-    down: c(0xf0e442), up: c(0x56b4e9), lane: c(LINE_COLOR),
+    down: c(0xf0e442), up: c(0x009e73), lane: c(LINE_COLOR),
   },
-  // Shades of gray only: the shape of each mark carries the meaning.
+  // Shades of gray only: the shape of each mark carries the meaning, and the ▼ ▲ of the log carry the direction.
+// The presets assume a dark terminal background: the whites and yellows fade on a light one.
   monochrome: {
     label: 'monochrome',
     working: c(0xffffff), idle: c(0x808080), waiting: c(0xd0d0d0), stopped: c(0xa8a8a8),
-    down: c(0xffffff), up: c(0xc0c0c0), lane: c(LINE_COLOR),
+    down: c(0xffffff), up: c(0xa0a0a0), lane: c(LINE_COLOR),
   },
 }
 export const PRESET_NAMES = Object.keys(PRESETS)

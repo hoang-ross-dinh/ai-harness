@@ -26,16 +26,25 @@ test('there are 4 presets, each colours every role and none repeats another', ()
   expect(new Set(sig).size).toBe(4)
 })
 
-test('the colour-blind preset keeps the four states and the two directions apart, and monochrome is gray only', () => {
+test('the colour-blind preset gives the 4 states and the 2 directions 6 distinct colours, none of them a red-green pair', () => {
   const cb = PRESETS['colour-blind']
-  expect(new Set([cb.working, cb.idle, cb.waiting, cb.stopped].map((c) => c.rgb)).size).toBe(4)
-  expect(cb.down.rgb).not.toBe(cb.up.rgb)
-  const [r, g, b] = [0, 8, 16].map((s) => (PRESETS.monochrome.working.rgb >> s) & 255)
-  expect(r === g && g === b).toBe(true)
+  expect(new Set([cb.working, cb.idle, cb.waiting, cb.stopped, cb.down, cb.up].map((c) => c.rgb)).size).toBe(6)
+  // Okabe-Ito: no pure red or green hue, so a red-green deficiency still tells every pair apart by hue or lightness
+  for (const c of [cb.working, cb.idle, cb.waiting, cb.stopped, cb.down, cb.up]) {
+    const [r, g, b] = [16, 8, 0].map((s) => (c.rgb >> s) & 255)
+    expect(g > 200 && r < 60 && b < 60).toBe(false) // pure green
+    expect(r > 200 && g < 60 && b < 60).toBe(false) // pure red
+  }
+})
+
+test('monochrome is gray only and keeps the two flight directions a clear shade apart', () => {
   for (const role of ROLES) {
     const v = (PRESETS.monochrome as any)[role].rgb
     expect([v & 255, (v >> 8) & 255, (v >> 16) & 255].every((x, _, a) => x === a[0])).toBe(true)
   }
+  const m = PRESETS.monochrome
+  expect(Math.abs((m.down.rgb & 255) - (m.up.rgb & 255))).toBeGreaterThanOrEqual(64)
+  expect(Math.abs((m.up.rgb & 255) - (m.lane.rgb & 255))).toBeGreaterThanOrEqual(24) // a report is not lost on the lane
 })
 
 test('names resolve with aliases, and an unknown name or a bad stored value gives the default', () => {
@@ -188,21 +197,32 @@ test('a stored value that names no preset draws the default', async ($, on) => {
   expect(JSON.stringify(await $.ui.render({ ...RENDER } as never))).toContain('"color":"green"')
 })
 
-test('a flight in the air takes the new colour, and the demo draws the saved preset', async ($, on) => {
+const fgs = (b: any) => new Set(Array.from(cellsOf(b.cells)).filter((_, i) => i % 3 === 1))
+
+test('the demo draws the saved preset', async ($, on) => {
   const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, env: { FM_QUARTERDECK_HOME: '' } })
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(1000)
   await clock.advance(FRAME_MS * 3)
-  const fgs = (b: any) => new Set(Array.from(cellsOf(b.cells)).filter((_, i) => i % 3 === 1))
   expect(journal.blits.some((b) => fgs(b).has(PRESETS['high-contrast'].down.rgb))).toBe(true) // the first instruction, in high-contrast cyan
   expect(journal.blits.some((b) => fgs(b).has(PRESETS.default.down.rgb))).toBe(false)
+})
+
+test('a flight in the air takes the new colour at the next frame', async ($, on) => {
+  const { clock, journal } = world(on, { now: NOW, store: { colours: 'high-contrast' }, env: { FM_QUARTERDECK_HOME: '' } })
+  await $.session.start(START)
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
+  await clock.advance(500) // the first instruction is sent at 0.5 s and its flight starts
+  await clock.advance(FRAME_MS * 3) // it is 3 cells along its 5-cell path
   const before = journal.blits.length
   await $.command.run({ ...CONFIGURE, args: 'monochrome' })
-  await clock.advance(FRAME_MS * 2)
-  expect(journal.blits.length).toBeGreaterThanOrEqual(before)
-  const seen = journal.blits.slice(before).flatMap((b) => [...fgs(b)])
-  expect(seen).not.toContain(PRESETS['high-contrast'].down.rgb) // an old-colour flight is not painted after the change
+  await clock.advance(FRAME_MS)
+  const after = journal.blits.slice(before)
+  expect(after.length).toBeGreaterThan(0) // the flight was alive and drew a frame
+  const grayOnly = (b: any) => [...fgs(b)].every((v) => (v & 255) === ((v >> 8) & 255) && (v & 255) === ((v >> 16) & 255))
+  expect(after.every(grayOnly)).toBe(true) // no cyan of the old preset is left in the air
+  expect(after.some((b) => [...fgs(b)].some((v) => v !== PRESETS.monochrome.lane.rgb))).toBe(true) // and a trail is still drawn
 })
 
 test('the mod stays view only while the picker runs', async ($, on) => {
@@ -215,4 +235,52 @@ test('the mod stays view only while the picker runs', async ($, on) => {
   expect(journal.writes).toBe(0)
   expect(calls.runs).toEqual([]) // no tmux, no command
   expect(calls.reads).toEqual([])
+})
+
+test('extra words in a name change nothing, an alias works, and a name while the picker is open keeps it open', async ($, on) => {
+  const { journal, stored } = world(on, { now: NOW })
+  await $.session.start(START)
+  for (const args of ['high contrast', 'monochrome now', 'default high-contrast']) {
+    expect((await $.command.run({ ...CONFIGURE, args })).text).toMatch(/^usage: /)
+  }
+  expect(stored.colours).toBeUndefined()
+  expect(journal.opened).toBe(0)
+  await $.command.run(CONFIGURE) // open the picker
+  expect((await $.command.run({ ...CONFIGURE, args: 'mono' })).text).toBe('quarterdeck: colours set to monochrome')
+  expect(stored.colours).toBe('monochrome')
+  expect(journal.opened).toBe(1)
+  expect(journal.closed).toBe(0) // the picker stays open
+  const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button', text: 'monochrome  (saved)' })).toBeDefined() // its saved label moved
+  await ui.unmount()
+})
+
+for (const how of ['escape', 'repeat', 'enter'] as const) {
+  test(`after the picker closes by ${how}, nothing draws, reads or polls`, async ($, on) => {
+    const w = world(on, { now: NOW })
+    await $.session.start(START)
+    await $.command.run(CONFIGURE)
+    if (how === 'escape') w.escape(CONFIGURE_PANE)
+    if (how === 'repeat') await $.command.run(CONFIGURE)
+    if (how === 'enter') {
+      const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+      await ui.press({ key: 'preset:default' })
+      await ui.unmount()
+    }
+    const seen = [w.journal.blits.length, w.journal.panesCalls, w.calls.reads.length, w.calls.runs.length]
+    await w.clock.advance(10_000)
+    expect([w.journal.blits.length, w.journal.panesCalls, w.calls.reads.length, w.calls.runs.length]).toEqual(seen)
+  })
+}
+
+test('a second Enter on the same preset does not crash and stores it once', async ($, on) => {
+  const { journal, stored } = world(on, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(CONFIGURE)
+  const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
+  await ui.press({ key: 'preset:default' })
+  await ui.press({ key: 'preset:default' }) // a second Enter lands on a closed picker or the same press: no crash
+  await ui.unmount()
+  expect(stored.colours).toBe('default')
+  expect(journal.opens).toHaveLength(1)
 })

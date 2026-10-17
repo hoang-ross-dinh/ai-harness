@@ -199,9 +199,13 @@ function applyColours($, name) {
 
 // Enter on a preset: save it, apply it and close the picker. This is the mod's only write, and it writes the choice only.
 async function choose($, name) {
-  await $.store.set('colours', name)
-  applyColours($, name)
-  await $.ui.close({ id: CONFIGURE_PANE })
+  try {
+    await $.store.set('colours', name) // a failed write leaves the picker open and the old preset in force
+    applyColours($, name)
+    await $.ui.close({ id: CONFIGURE_PANE })
+  } catch {
+    // a second Enter or a refused write: nothing more to do
+  }
 }
 
 export function register(on) {
@@ -271,7 +275,7 @@ export function register(on) {
       return {}
     }
     picked = colours
-    await $.ui.open({ id: CONFIGURE_PANE, title: 'Quarterdeck colours', focus: true, closeOnEscape: true, rows: PICKER_ROWS })
+    await $.ui.open({ id: CONFIGURE_PANE, title: 'Quarterdeck colours', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
     return {}
   })
 
