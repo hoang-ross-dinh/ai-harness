@@ -245,3 +245,22 @@ Not seen:
 - A 50-column body (the host gave 45) and the docked fullscreen case.
 - A pixel-level check of each flight's frame count and each 3 s timer. The tests with `mock.clock` cover them.
 - The live pane reading real records after a demo (no firstmate home was set in this run). The command tests cover that with a synthetic home.
+
+## Round 1 live result
+
+Checked in a real interactive Claude Code 2.1.302 session in a private `tmux -L` server (130 columns, 50 rows), started as `FM_QUARTERDECK=1 claude --plugin-dir <absolute plugin path>` from an empty directory, on the branch after the group 3 review fixes. The live pane read a synthetic firstmate home (1 second mate, 2 workers) in the task data folder. No record of the captain's fleet was read. Snapshots (plain and with colour codes) are in the task data folder, not in the repository. The terminal gave a docked pane (the host body was 45 columns, as before).
+
+Seen:
+- Lanes in `/quarterdeck-demo`: `││││`, `│││╰─╮ ● alpha-mate`, `│││  ├─ ○ alpha-worker-1` and so on, `││╰──╮ ○ beta-mate`, `│╰───╮ ○ gamma-mate` (the first `│` is the pane border). Each lane turns right at its mate and ends in `╮`, as in the captain's example. The demo flights ran down a lane (`│╰·∙•●`) and from the `╮` to a worker line (`╰─●`, `└·`).
+- Live pane lanes with one second mate: `││`, `│╰─╮ ✖ alpha-mate`, `│  ├─`, `│  └─` (the marks are `✖` because the synthetic windows do not exist in the private `tmux` server).
+- Flights on the live pane: a new steer and a new worker report flew together as dots with fading trails (`•●●`, `•∙`, then `·∙∙`), and 0.4 s later the lane was thin again (`╰─╮`, `├─`). No heavy glyph and no coloured lane was seen after arrival.
+- No record write: only the two files the test itself edited changed in the synthetic home (checked by hash before and after).
+- Picker: `/quarterdeck-configure` opened a pane with 4 buttons, the saved one marked `(saved)`, and a sample under a `── sample: default ──` line. Down moved the focus ring (the row shows inverse) and the sample line changed to `sample: high-contrast` and then `sample: colour-blind safe`: the sample follows the real ring, so the `ui.focus` hook fires for the person's arrow keys in this build. Enter on `colour-blind safe` saved it and closed the picker, and the demo drew in it. Escape closed the picker with no change.
+- Colour: the sample and the panes drew the hex colours (256-colour approximations in `tmux`): colour-blind working `38;5;117`, waiting `38;5;214`, stopped `38;5;175`, instruction mark `38;5;221`.
+- Restart: after `/exit` and a new session, the live pane drew the stored `colour-blind` preset (stopped mark `38;5;175`). `/quarterdeck-configure default` answered `quarterdeck: colours set to default` and the pane recoloured at once (stopped mark `38;5;168`). `/quarterdeck-configure neon` answered the usage line. The stored choice was left at `default`.
+
+Not seen:
+- A 50-column body (the host gave 45), the docked fullscreen case, and a pixel-level frame count.
+- A crew wider than the lane cap: the tests cover it.
+- A light terminal theme: the presets assume a dark background.
+

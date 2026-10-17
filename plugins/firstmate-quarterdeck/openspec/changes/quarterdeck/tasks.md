@@ -83,3 +83,10 @@ Group 3: `/quarterdeck-configure`.
 - [x] 9.4 Register `/quarterdeck-configure` behind the `FM_QUARTERDECK` gate. No argument opens or closes the picker pane (`focus`, `closeOnEscape`); a name stores and applies a preset; a wrong name answers the usage line. A `ui.focus` hook moves the sample with the ring, and Enter (`onPress`) stores the preset, applies it and closes the picker. Read `colours` from the store at session start.
 - [x] 9.5 Add `tests/configure.test.ts`: the presets (4, distinct, colour-blind and monochrome rules, aliases, bad values), the picker drawing (buttons, focus, sample colours, fit), the command (open, close, focus, Enter, name, wrong name), the store (saved, survives a restart, bad stored value), recoloured flights and demo, and view-only.
 
+Fixes of the group 3 review and group 4: demo, wrap-up and live run.
+
+- [x] 9.6 Fix the group 3 review: 6 distinct colour-blind colours (up is bluish green), a wider monochrome direction step, a real test of recoloured flights (it fails without the recolouring), close-path tests (Escape, repeat command, Enter), a caught save or close, `columns` on the picker, and the extra argument cases.
+- [x] 10.1 The demo already draws through the same path as the live pane, so it shows the lanes. Add the spec scenario and a test that pins the 3-lane gutter of the demo at second 4.
+- [x] 10.2 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-configure` in a real Claude Code session and record the result in design.md ("Round 1 live result").
+- [x] 10.3 Rebase onto `origin/master` after `git fetch origin`, run `claude plugin validate` and `claude plugin test`, and leave the branch clean.
+

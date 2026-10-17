@@ -136,7 +136,7 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **THEN** the demo runs and the pane does not show the home line, because the demo needs no firstmate home
 
 ### Requirement: Demo data is synthetic and read-only
-The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
+The demo SHALL draw in the colour preset the captain stored. The demo SHALL use invented names and texts only (for example `alpha-mate`, `alpha-worker-1`, `backoff option A`). The demo SHALL NOT read any firstmate record, run any command, write any record, or write the `mode` entry of the store.
 
 #### Scenario: Demo running
 - **WHEN** the demo runs for one full pass
@@ -154,6 +154,10 @@ The demo SHALL loop a script of 60 seconds on the same drawing path as the live 
 #### Scenario: Demo opening
 - **WHEN** the demo has run for 4 seconds
 - **THEN** all 3 decks were open from second 0, and firstmate has sent one instruction to each of the 3 second mates, and each flew as one cyan dot
+
+#### Scenario: Demo lanes
+- **WHEN** the demo has run for 4 seconds
+- **THEN** the pane shows one lane per second mate: `│││`, then alpha-mate with its 4 workers, beta-mate with 2 and gamma-mate with 2, each mate line ending in `╮`, and the lane gutter is 6 columns wide
 
 #### Scenario: Demo quiet deck
 - **WHEN** the demo has run for 35 seconds
