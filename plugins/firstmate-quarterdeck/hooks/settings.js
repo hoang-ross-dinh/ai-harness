@@ -6,7 +6,7 @@ import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColour
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fitSegments, plan } from './layout.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 
-export const CONFIGURE_PANE = 'quarterdeck-configure'
+export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
 export const PICKER_ROWS = 37 // title, hint, 4 presets, divider, the sample (11 lines), then the legend (13 lines)
 
@@ -77,7 +77,7 @@ export class Legend {
 }
 
 // state: { saved, picked } are preset names. `press(name)` is what Enter on a preset does.
-export function configurePane(ui, { saved, picked, cols = COLUMNS, press }) {
+export function settingsPane(ui, { saved, picked, cols = COLUMNS, press }) {
   const { Box, Text, Button } = ui
   return Box({
     flexDirection: 'column',

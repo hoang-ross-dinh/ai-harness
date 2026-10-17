@@ -3,7 +3,7 @@ import { buildCrew, diffMessages } from './feed.js'
 import { createCache, readFiles, safeHome } from './reader.js'
 import { quarterdeck } from './draw.js'
 import { startDemo } from './demo.js'
-import { CONFIGURE_PANE, PICKER_ROWS, PRESET_KEY, configurePane } from './configure.js'
+import { SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { BAD_HOME, COLUMNS, MIN_COLS, NO_HOME, NO_READ, READING, plan } from './layout.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
@@ -203,7 +203,7 @@ async function choose($, name) {
   try {
     await $.store.set('colours', name) // a failed write leaves the picker open and the old preset in force
     applyColours($, name)
-    await $.ui.close({ id: CONFIGURE_PANE })
+    await $.ui.close({ id: SETTINGS_PANE })
   } catch {
     // a second Enter or a refused write: nothing more to do
   }
@@ -223,7 +223,7 @@ export function register(on) {
     theme = themeOf(colours)
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
-    await $.command.register({ name: 'quarterdeck-configure', description: 'Pick the quarterdeck colours: /quarterdeck-configure [name]', immediate: true })
+    await $.command.register({ name: 'quarterdeck-settings', description: 'Pick the quarterdeck colours: /quarterdeck-settings [name]', immediate: true })
     return next(e)
   })
 
@@ -261,27 +261,27 @@ export function register(on) {
     return {}
   })
 
-  on('command.run', { command: 'quarterdeck-configure' }, async ($, e, next) => {
+  on('command.run', { command: 'quarterdeck-settings' }, async ($, e, next) => {
     if (!active) return next(e)
     const arg = e.args.trim()
     if (arg) {
       const name = presetName(arg)
-      if (!name) return { text: 'usage: /quarterdeck-configure [' + PRESET_NAMES.join('|') + ']' }
+      if (!name) return { text: 'usage: /quarterdeck-settings [' + PRESET_NAMES.join('|') + ']' }
       await $.store.set('colours', name)
       applyColours($, name)
       return { text: 'quarterdeck: colours set to ' + PRESETS[name].label }
     }
-    if (await paneUp($, CONFIGURE_PANE)) {
-      await $.ui.close({ id: CONFIGURE_PANE })
+    if (await paneUp($, SETTINGS_PANE)) {
+      await $.ui.close({ id: SETTINGS_PANE })
       return {}
     }
     picked = colours
-    await $.ui.open({ id: CONFIGURE_PANE, title: 'Quarterdeck colours', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
+    await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck colours', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
     return {}
   })
 
   // The ring moves onto a preset: the sample follows it.
-  on('ui.focus', { requestId: CONFIGURE_PANE }, async ($, e, next) => {
+  on('ui.focus', { requestId: SETTINGS_PANE }, async ($, e, next) => {
     // `element` is the key of the element taking the ring; the test harness hands a `$.ui.focus` call over as `key`.
     const el = e.element ?? e.key
     if (active && el?.startsWith(PRESET_KEY)) {
@@ -304,9 +304,9 @@ export function register(on) {
   })
 
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
-    if (active && e.requestId === CONFIGURE_PANE) {
+    if (active && e.requestId === SETTINGS_PANE) {
       const cols = Math.max(MIN_COLS, Math.min(COLUMNS, e.props?.bodyColumns ?? COLUMNS))
-      return configurePane($.ui.resolve(e), { saved: colours, picked, cols, press: (name) => void choose($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, cols, press: (name) => void choose($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)

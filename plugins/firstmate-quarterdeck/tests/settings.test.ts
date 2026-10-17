@@ -1,6 +1,6 @@
-// /quarterdeck-configure: the presets, the picker drawing, the command, the stored choice.
+// /quarterdeck-settings: the presets, the picker drawing, the command, the stored choice.
 import { expect, test } from 'claude-code/testing'
-import { CONFIGURE_PANE, configurePane, sampleView } from '../hooks/configure.js'
+import { SETTINGS_PANE, settingsPane, sampleView } from '../hooks/settings.js'
 import { quarterdeck } from '../hooks/draw.js'
 import { FRAME_MS } from '../hooks/anim.js'
 import { DIR, STATE } from '../hooks/layout.js'
@@ -8,8 +8,8 @@ import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/them
 import { COMMAND, RENDER, START, dE, world } from './support.ts'
 
 const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
-const CONFIGURE = { ...COMMAND, command: 'quarterdeck-configure' }
-const PICKER = { ...RENDER, requestId: CONFIGURE_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
+const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
+const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
 const hexOf = (n: number) => '#' + n.toString(16).padStart(6, '0')
 
 // --- presets ---
@@ -91,7 +91,7 @@ const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? [
 const cellsOf = (b64: string) => new Uint32Array(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer)
 
 test('the picker lists the 4 presets as buttons, and the saved one holds the focus', () => {
-  const tree = configurePane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {} })
+  const tree = settingsPane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {} })
   const buttons = walk(tree).filter((n) => n.type === 'Button')
   expect(buttons.map((b) => b.props.key)).toEqual(PRESET_NAMES.map((n) => 'preset:' + n))
   expect(buttons.map((b) => b.props.autoFocus)).toEqual([undefined, undefined, undefined, true])
@@ -101,7 +101,7 @@ test('the picker lists the 4 presets as buttons, and the saved one holds the foc
 test('the sample draws every mark and the lanes in the highlighted preset, and nothing in another', () => {
   for (const name of PRESET_NAMES) {
     const theme = (PRESETS as any)[name]
-    const tree = configurePane(table as never, { saved: 'default', picked: name, cols: 50, press: () => {} })
+    const tree = settingsPane(table as never, { saved: 'default', picked: name, cols: 50, press: () => {} })
     const nodes = walk(tree)
     const text = nodes.filter((n) => n.type === 'Text').map(textOf).join('\n')
     for (const mark of ['⎈', '●', '○', '◆', '✖', '▼', '▲']) expect(text).toContain(mark)
@@ -129,13 +129,13 @@ test('the sample is a real quarterdeck drawing: lanes, a turn at each mate, and 
 
 // --- the command and the pane ---
 
-test('/quarterdeck-configure opens a focused picker, and a repeat closes it', async ($, on) => {
+test('/quarterdeck-settings opens a focused picker, and a repeat closes it', async ($, on) => {
   const { journal } = world(on, { now: NOW })
   await $.session.start(START)
-  await $.command.run(CONFIGURE)
+  await $.command.run(SETTINGS)
   expect(journal.opens).toHaveLength(1)
-  expect(journal.opens[0]).toMatchObject({ id: CONFIGURE_PANE, focus: true, closeOnEscape: true })
-  await $.command.run(CONFIGURE)
+  expect(journal.opens[0]).toMatchObject({ id: SETTINGS_PANE, focus: true, closeOnEscape: true })
+  await $.command.run(SETTINGS)
   expect(journal.closed).toBe(1)
   expect(journal.opened).toBe(1)
 })
@@ -143,12 +143,12 @@ test('/quarterdeck-configure opens a focused picker, and a repeat closes it', as
 test('the picker pane draws 4 buttons and the sample follows the focus ring', async ($, on) => {
   world(on, { now: NOW })
   await $.session.start(START)
-  await $.command.run(CONFIGURE)
+  await $.command.run(SETTINGS)
   let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   expect((await ui.findAll({ type: 'Button' })).length).toBe(4)
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeDefined()
   await ui.unmount()
-  await $.ui.focus({ requestId: CONFIGURE_PANE, key: 'preset:monochrome' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
   ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /sample: monochrome/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeUndefined()
@@ -158,7 +158,7 @@ test('the picker pane draws 4 buttons and the sample follows the focus ring', as
 test('Enter on a preset saves it in the store, closes the picker and recolours the live pane', async ($, on) => {
   const { journal, clock, stored } = world(on, { now: NOW })
   await $.session.start(START)
-  await $.command.run(CONFIGURE)
+  await $.command.run(SETTINGS)
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   await ui.press({ key: 'preset:high-contrast' })
   await ui.unmount()
@@ -172,14 +172,14 @@ test('Enter on a preset saves it in the store, closes the picker and recolours t
   expect(tree).not.toContain('"color":"green"')
 })
 
-test('/quarterdeck-configure <name> sets a preset at once, and a wrong name changes nothing', async ($, on) => {
+test('/quarterdeck-settings <name> sets a preset at once, and a wrong name changes nothing', async ($, on) => {
   const { journal, stored } = world(on, { now: NOW })
   await $.session.start(START)
-  expect((await $.command.run({ ...CONFIGURE, args: 'colour-blind' })).text).toBe('quarterdeck: colours set to colour-blind safe')
+  expect((await $.command.run({ ...SETTINGS, args: 'colour-blind' })).text).toBe('quarterdeck: colours set to colour-blind safe')
   expect(stored.colours).toBe('colour-blind')
-  expect((await $.command.run({ ...CONFIGURE, args: 'Monochrome' })).text).toMatch(/monochrome/)
-  const bad = await $.command.run({ ...CONFIGURE, args: 'neon' })
-  expect(bad.text).toBe('usage: /quarterdeck-configure [default|high-contrast|colour-blind|monochrome]')
+  expect((await $.command.run({ ...SETTINGS, args: 'Monochrome' })).text).toMatch(/monochrome/)
+  const bad = await $.command.run({ ...SETTINGS, args: 'neon' })
+  expect(bad.text).toBe('usage: /quarterdeck-settings [default|high-contrast|colour-blind|monochrome]')
   expect(stored.colours).toBe('monochrome')
   expect(journal.opened).toBe(0) // a name never opens the picker
   expect(journal.writes).toBe(0)
@@ -193,7 +193,7 @@ test('the choice survives a restart: a new session draws the stored preset', asy
   const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
   expect(tree).toContain(`"color":"${hexOf(PRESETS.monochrome.working.rgb)}"`)
   expect(tree).not.toContain('"color":"green"')
-  await $.command.run({ ...CONFIGURE, args: 'high-contrast' })
+  await $.command.run({ ...SETTINGS, args: 'high-contrast' })
   await $.command.run(COMMAND) // close
   await $.session.start(START) // a restart reads the store again
   await $.command.run(COMMAND)
@@ -228,7 +228,7 @@ test('a flight in the air takes the new colour at the next frame', async ($, on)
   await clock.advance(500) // the first instruction is sent at 0.5 s and its flight starts
   await clock.advance(FRAME_MS * 3) // it is 3 cells along its 5-cell path
   const before = journal.blits.length
-  await $.command.run({ ...CONFIGURE, args: 'monochrome' })
+  await $.command.run({ ...SETTINGS, args: 'monochrome' })
   await clock.advance(FRAME_MS)
   const after = journal.blits.slice(before)
   expect(after.length).toBeGreaterThan(0) // the flight was alive and drew a frame
@@ -240,7 +240,7 @@ test('a flight in the air takes the new colour at the next frame', async ($, on)
 test('the mod stays view only while the picker runs', async ($, on) => {
   const { journal, calls } = world(on, { now: NOW })
   await $.session.start(START)
-  await $.command.run(CONFIGURE)
+  await $.command.run(SETTINGS)
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   await ui.press({ key: 'preset:colour-blind' })
   await ui.unmount()
@@ -253,12 +253,12 @@ test('extra words in a name change nothing, an alias works, and a name while the
   const { journal, stored } = world(on, { now: NOW })
   await $.session.start(START)
   for (const args of ['high contrast', 'monochrome now', 'default high-contrast']) {
-    expect((await $.command.run({ ...CONFIGURE, args })).text).toMatch(/^usage: /)
+    expect((await $.command.run({ ...SETTINGS, args })).text).toMatch(/^usage: /)
   }
   expect(stored.colours).toBeUndefined()
   expect(journal.opened).toBe(0)
-  await $.command.run(CONFIGURE) // open the picker
-  expect((await $.command.run({ ...CONFIGURE, args: 'mono' })).text).toBe('quarterdeck: colours set to monochrome')
+  await $.command.run(SETTINGS) // open the picker
+  expect((await $.command.run({ ...SETTINGS, args: 'mono' })).text).toBe('quarterdeck: colours set to monochrome')
   expect(stored.colours).toBe('monochrome')
   expect(journal.opened).toBe(1)
   expect(journal.closed).toBe(0) // the picker stays open
@@ -271,9 +271,9 @@ for (const how of ['escape', 'repeat', 'enter'] as const) {
   test(`after the picker closes by ${how}, nothing draws, reads or polls`, async ($, on) => {
     const w = world(on, { now: NOW })
     await $.session.start(START)
-    await $.command.run(CONFIGURE)
-    if (how === 'escape') w.escape(CONFIGURE_PANE)
-    if (how === 'repeat') await $.command.run(CONFIGURE)
+    await $.command.run(SETTINGS)
+    if (how === 'escape') w.escape(SETTINGS_PANE)
+    if (how === 'repeat') await $.command.run(SETTINGS)
     if (how === 'enter') {
       const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
       await ui.press({ key: 'preset:default' })
@@ -288,7 +288,7 @@ for (const how of ['escape', 'repeat', 'enter'] as const) {
 test('a second Enter on the same preset does not crash and stores it once', async ($, on) => {
   const { journal, stored } = world(on, { now: NOW })
   await $.session.start(START)
-  await $.command.run(CONFIGURE)
+  await $.command.run(SETTINGS)
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   await ui.press({ key: 'preset:default' })
   await ui.press({ key: 'preset:default' }) // a second Enter lands on a closed picker or the same press: no crash

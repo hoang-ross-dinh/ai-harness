@@ -1,6 +1,6 @@
-// The legend under the sample of /quarterdeck-configure: one row per symbol, in the colours of the highlighted preset.
+// The legend under the sample of /quarterdeck-settings: one row per symbol, in the colours of the highlighted preset.
 import { expect, test } from 'claude-code/testing'
-import { CONFIGURE_PANE, Legend, PICKER_ROWS, configurePane } from '../hooks/configure.js'
+import { SETTINGS_PANE, Legend, PICKER_ROWS, settingsPane } from '../hooks/settings.js'
 import { PRESETS, PRESET_NAMES } from '../hooks/theme.js'
 import { width } from '../hooks/layout.js'
 import { COMMAND, RENDER, START, world } from './support.ts'
@@ -61,7 +61,7 @@ test('every legend row fits the pane at 50, 45, 30 and 24 columns', () => {
 })
 
 test('the legend comes after the preset list and the sample, and the pane has rows for it', () => {
-  const tree: any = configurePane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
+  const tree: any = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
   const kids = tree.children
   const at = (pred: (n: any) => boolean) => kids.findIndex(pred)
   const last = at((n: any) => n.type === 'Button' && n.props.key === 'preset:monochrome')
@@ -76,13 +76,13 @@ test('the legend comes after the preset list and the sample, and the pane has ro
 test('the legend in the open picker follows the focus ring and uses invented text only', async ($, on) => {
   world(on, { now: 0 })
   await $.session.start(START)
-  await $.command.run({ ...COMMAND, command: 'quarterdeck-configure' })
-  const props = { ...RENDER, requestId: CONFIGURE_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
+  const props = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
   let ui = await $.ui.mount({ ...props, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /name colour = its deck/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /no colour of its own/ })).toBeUndefined()
   await ui.unmount()
-  await $.ui.focus({ requestId: CONFIGURE_PANE, key: 'preset:monochrome' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
   ui = await $.ui.mount({ ...props, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /no colour of its own/ })).toBeDefined() // the legend changed with the preset
   await ui.unmount()

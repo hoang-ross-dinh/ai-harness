@@ -246,10 +246,10 @@ The mod SHALL offer 4 colour presets: `default`, `high-contrast`, `colour-blind`
 - **THEN** the pane draws working in green, idle in gray, waiting in yellow, stopped in red, instructions in blue and reports in green
 
 ### Requirement: Colour picker command
-WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-configure`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-configure` with no argument and the picker is closed, the mod SHALL open a small focused pane that lists the 4 presets and draws a sample of the highlighted preset: the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction. WHEN the arrow keys move the highlight, the sample SHALL follow it. WHEN the captain presses Enter on a preset, the mod SHALL store the preset, redraw in it and close the picker. WHEN the picker is open and the captain runs the command with no argument, or presses Escape, the picker SHALL close and change nothing.
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the picker is closed, the mod SHALL open a small focused pane that lists the 4 presets and draws a sample of the highlighted preset: the real quarterdeck drawing of an invented crew, with every state mark, both direction marks, the lanes and one flight of each direction. WHEN the arrow keys move the highlight, the sample SHALL follow it. WHEN the captain presses Enter on a preset, the mod SHALL store the preset, redraw in it and close the picker. WHEN the picker is open and the captain runs the command with no argument, or presses Escape, the picker SHALL close and change nothing.
 
 #### Scenario: Pick a preset
-- **WHEN** the captain runs `/quarterdeck-configure`, moves to `monochrome` and presses Enter
+- **WHEN** the captain runs `/quarterdeck-settings`, moves to `monochrome` and presses Enter
 - **THEN** the store holds `monochrome`, the picker is closed and the quarterdeck draws in `monochrome` from then on
 
 #### Scenario: Sample follows the highlight
@@ -268,11 +268,11 @@ The picker pane SHALL show a legend of every symbol under the live sample, drawn
 - **THEN** the legend shows 12 rows below a `── legend` rule, from `⎈  firstmate` to `alpha-mate  name colour = its deck`
 
 ### Requirement: Set a preset by name
-WHEN the captain runs `/quarterdeck-configure <name>` with the name of a preset (any letter case, and the aliases `colour-blind-safe`, `color-blind` and `mono`), the mod SHALL store it, redraw in it at once and answer `quarterdeck: colours set to <label>`. IF the name names no preset, THEN the mod SHALL answer with the usage line and SHALL change nothing, and SHALL NOT open the picker.
+WHEN the captain runs `/quarterdeck-settings <name>` with the name of a preset (any letter case, and the aliases `colour-blind-safe`, `color-blind` and `mono`), the mod SHALL store it, redraw in it at once and answer `quarterdeck: colours set to <label>`. IF the name names no preset, THEN the mod SHALL answer with the usage line and SHALL change nothing, and SHALL NOT open the picker.
 
 #### Scenario: Wrong name
-- **WHEN** the captain runs `/quarterdeck-configure neon`
-- **THEN** the answer is `usage: /quarterdeck-configure [default|high-contrast|colour-blind|monochrome]` and the stored choice is the same as before
+- **WHEN** the captain runs `/quarterdeck-settings neon`
+- **THEN** the answer is `usage: /quarterdeck-settings [default|high-contrast|colour-blind|monochrome]` and the stored choice is the same as before
 
 ### Requirement: The choice is kept per user
 The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entry `colours` SHALL be the only thing the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.

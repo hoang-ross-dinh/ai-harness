@@ -259,10 +259,10 @@ test('the log shows 5 rows newest first, and a line when it is empty', () => {
   expect(lines(drawn(crewOf([1]), []).tree)).toContain(NO_MESSAGES)
 })
 
-test('/quarterdeck, /quarterdeck-demo and /quarterdeck-configure register as immediate commands', async ($, on) => {
+test('/quarterdeck, /quarterdeck-demo and /quarterdeck-settings register as immediate commands', async ($, on) => {
   const { journal } = realWorld(on)
   await $.session.start(START)
-  expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }, { name: 'quarterdeck-demo', immediate: true }, { name: 'quarterdeck-configure', immediate: true }])
+  expect(journal.registered).toEqual([{ name: 'quarterdeck', immediate: true }, { name: 'quarterdeck-demo', immediate: true }, { name: 'quarterdeck-settings', immediate: true }])
 })
 
 test('the pane draws the live crew, the lanes and the message log', async ($, on) => {
