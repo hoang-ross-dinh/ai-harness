@@ -107,6 +107,10 @@ Each second mate SHALL have an identity colour, taken in the order of the decks 
 - **WHEN** a blue dot crosses the junction of a magenta second mate
 - **THEN** the dot on that cell is blue, and its trail fades into the magenta, and the cell is magenta again after the trail has left
 
+#### Scenario: Quiet deck
+- **WHEN** a deck is collapsed to one line
+- **THEN** the second mate name in that line keeps its identity colour, as when the deck is open
+
 #### Scenario: Monochrome
 - **WHEN** the `monochrome` preset draws second mates
 - **THEN** no second mate has a colour of its own

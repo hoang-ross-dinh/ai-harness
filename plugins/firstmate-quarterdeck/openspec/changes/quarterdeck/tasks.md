@@ -128,3 +128,10 @@ Group 6: demo and live run.
 - [x] 11.16 Run the real pane, `/quarterdeck-demo` and `/quarterdeck-configure` in a real Claude Code session, with frames about every 47 ms, and record the result in design.md ("Round 2 live result"): a green report crossing a mate junction with no pause, the `┬` glyph, the blue and green dots, the legend, the identity colours and the picker legend.
 - [x] 11.17 Rebase onto `origin/master` after `git fetch origin` (4b3287f, no change), run `claude plugin validate` and `claude plugin test`, and leave the branch clean.
 
+Fix of the group 4 to 6 review.
+
+- [x] 11.18 Pick a `colour-blind` identity palette that stays 17 (CIELAB) from its own state, direction and lane colours and from itself for normal vision, protanopia and deuteranopia, and test it from the hex values (F1). Hold `high-contrast` to 30 for normal vision and correct its comment (F3).
+- [x] 11.19 Keep the identity colour on the name of a collapsed deck, with a test (F2).
+- [x] 11.20 Make the two empty identity tests assert the trail fade and the colour after a flight, and add the sixth-junction repeat (F4).
+- [x] 11.21 Correct the live-run text (screen coordinates, first-seen gaps) and run the short-pane picker and the collapsed deck in the live run (F5).
+

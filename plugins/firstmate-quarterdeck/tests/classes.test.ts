@@ -31,7 +31,7 @@ test('a Station draws one line with the mark in its state colour', () => {
 test('a Deck draws its mate line and one line per worker, or one collapsed line', () => {
   const p = plan(crew as never, { mode: 'cap', now: 0 })
   expect(new Deck(p.decks[0], 0).draw(ui, 50, p.gutter).map(text)).toEqual(['● alpha-mate  1m  ok', ' ○ w1  1m  ok', ' ◆ w2  1m  ok'])
-  expect(new Deck({ collapsed: true, text: 'alpha-mate ▸ 2 workers · quiet' }, 0).draw(ui, 50, 5).map(text)).toEqual(['alpha-mate ▸ 2 workers · quiet'])
+  expect(new Deck({ collapsed: true, deck: { mate: st('alpha-mate') }, text: 'alpha-mate ▸ 2 workers · quiet' }, 0).draw(ui, 50, 5).map(text)).toEqual(['alpha-mate ▸ 2 workers · quiet'])
 })
 
 test('a LogRow draws time, names, direction mark and text, and a Pane draws everything and equals quarterdeck()', () => {

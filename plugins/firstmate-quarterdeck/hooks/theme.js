@@ -23,7 +23,8 @@ export const PRESETS = {
     label: 'high-contrast',
     working: c(0x00ff00), idle: c(0xffffff), waiting: c(0xffff00), stopped: c(0xff0000),
     down: c(0x87d7ff), up: c(0xff00ff), lane: c(0xc0c0c0),
-    // amber, purple, pink, aqua, sand: bright, and apart from the state and direction colours
+    // amber, purple, pink, aqua, sand: bright, and apart from the state and direction colours for normal vision
+    // (the colour-blind preset is the one that holds for colour blindness)
     identity: palette(0xffaf00, 0xaf5fff, 0xff5faf, 0x5fffd7, 0xd7af5f),
   },
   // Okabe-Ito: blue, orange, reddish purple, yellow and sky blue stay apart for red-green and blue-yellow colour blindness.
@@ -31,8 +32,9 @@ export const PRESETS = {
     label: 'colour-blind safe',
     working: c(0x56b4e9), idle: c(0x999999), waiting: c(0xe69f00), stopped: c(0xcc79a7),
     down: c(0xf0e442), up: c(0x009e73), lane: c(LINE_COLOR),
-    // vermillion, lavender, sand, blue, grey-teal: they differ by blue-yellow hue and lightness, with no red-green pair
-    identity: palette(0xd55e00, 0xb8a4f0, 0xe8d3a8, 0x3d7fd9, 0x7fc8c0),
+    // blue, burnt orange, mint, lime, aqua: apart from each other and from this preset's state and direction colours
+    // for normal vision, protanopia and deuteranopia (a test simulates the three and checks the distances)
+    identity: palette(0x3070f0, 0xc06000, 0x70e0a0, 0xa0f070, 0x00f0f0),
   },
   // Shades of gray only: the shape of each mark carries the meaning, and the ▼ ▲ of the log carry the direction.
 // The presets assume a dark terminal background: the whites and yellows fade on a light one.

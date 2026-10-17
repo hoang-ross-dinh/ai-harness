@@ -1,10 +1,10 @@
 // The identity colour of each second mate: the palettes, the name, the junction and the branch lines, nothing else.
 import { expect, test } from 'claude-code/testing'
 import { Pane } from '../hooks/draw.js'
-import { paintTriplets, makeFlight, flightPath } from '../hooks/anim.js'
+import { paintTriplets, makeFlight, flightPath, mixColours } from '../hooks/anim.js'
 import { plan } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, identityOf } from '../hooks/theme.js'
-import { COMMAND, START, world } from './support.ts'
+import { COMMAND, START, VIEWS, dE, world } from './support.ts'
 
 const ui = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
@@ -83,21 +83,69 @@ test('the junction and the branch lines of a deck take its identity colour, the 
   expect(fg(p.decks[0].mateRow, 2)).toBe(0x808080) // the corner of the first lane
 })
 
-test('monochrome draws no identity colour, a flight keeps its colour over an identity cell and its trail fades into it', () => {
+test('monochrome draws no identity colour', () => {
   const mono = walk(new Pane({ crew: crewOf(3), log: [], now: 0, mode: 'collapse', theme: PRESETS.monochrome }).draw(ui))
+  expect(mono.filter((n) => n.type === 'Text' && n.props.bold && /-mate$/.test(text(n)))).toHaveLength(3)
   expect(mono.filter((n) => n.type === 'Text' && n.props.bold && /-mate$/.test(text(n))).every((n) => n.props.color === undefined)).toBe(true)
+  const p = plan(crewOf(3) as never, { now: 0 })
+  expect(p.graph.colours(PRESETS.monochrome).flat().every((c: number) => c === PRESETS.monochrome.lane.rgb)).toBe(true) // every cell is the lane colour
+})
+
+test('a dot keeps its colour on an identity junction, its trail fades into the identity colour, and the cell is back after it', () => {
   const p = plan(crewOf(2) as never, { now: 0 })
   const m = { from: 'firstmate', to: 'm0-mate', dir: 'down' }
-  const f = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: p.graph.route(m).cells.length - 1 }) // the head on the junction
+  const route = p.graph.route(m).cells // the last cell is the junction
   const colours = p.graph.colours(PRESETS.default)
-  const w = paintTriplets(p.lanes, 'lanes', [f], 0x808080, colours)
-  const [r, c] = f.cells[f.pos]
-  const at = (rr: number, cc: number) => w[(rr * p.gutter + cc) * 3 + 1]
-  expect(at(r, c)).toBe(0x5f87ff) // the dot is blue on the junction
-  const [r1, c1] = f.cells[f.pos - 1]
-  expect(at(r1, c1)).not.toBe(0x5f87ff) // the trail fades towards the lane
-  const plain = paintTriplets(p.lanes, 'lanes', [], 0x808080, colours)
-  expect(plain[(r * p.gutter + c) * 3 + 1]).toBe(0xff8700 === 0 ? 0 : colours[r][c]) // after the flight the cell is the identity colour again
+  const [jr, jc] = route.at(-1)
+  expect(colours[jr][jc]).toBe(0xd75fd7)
+  const fg = (w: number[], r: number, c: number) => w[(r * p.gutter + c) * 3 + 1]
+  const onJunction = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length - 1 })
+  expect(fg(paintTriplets(p.lanes, 'lanes', [onJunction], 0x808080, colours), jr, jc)).toBe(0x5f87ff) // the head is blue
+  const pastIt = Object.assign(makeFlight(flightPath(p, m)!, m, PRESETS.default), { pos: route.length }) // the head is one cell on: the junction is trail 1
+  const w = paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours)
+  expect(fg(w, jr, jc)).toBe(mixColours(0x5f87ff, 0xd75fd7, 3 / 4)) // a mix of the blue and the magenta, not the lane gray
+  expect(fg(w, jr, jc)).not.toBe(0x808080)
+  const [br, bc] = route.at(-2) // the lane cell before it fades into the lane gray
+  expect(fg(paintTriplets(p.lanes, 'lanes', [pastIt], 0x808080, colours), br, bc)).toBe(mixColours(0x5f87ff, 0x808080, 2 / 4))
+  const after = paintTriplets(p.lanes, 'lanes', [], 0x808080, colours)
+  expect(fg(after, jr, jc)).toBe(0xd75fd7) // after the flight the cell is the identity colour again
+  const six = plan(crewOf(6) as never, { now: 0 })
+  const sixColours = six.graph.colours(PRESETS.default)
+  expect(six.decks.map((d: any) => sixColours[d.mateRow][six.gutter - 3])).toEqual([0xd75fd7, 0xff8700, 0xaf87ff, 0xff5f87, 0xd7af87, 0xd75fd7]) // the 6th junction repeats the 1st
+})
+
+test('the colour-blind palette stays apart from its own roles and itself for normal vision, protanopia and deuteranopia', () => {
+  const t: any = PRESETS['colour-blind']
+  const roles = [t.working, t.idle, t.waiting, t.stopped, t.down, t.up, t.lane].map((c: any) => c.rgb)
+  const ids = t.identity.map((c: any) => c.rgb)
+  for (const view of VIEWS) {
+    for (const id of ids) for (const r of roles) expect(dE(id, r, view)).toBeGreaterThanOrEqual(17)
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) expect(dE(ids[i], ids[j], view)).toBeGreaterThanOrEqual(17)
+  }
+})
+
+test('the high-contrast palette stays apart from its own roles and itself for normal vision', () => {
+  const t: any = PRESETS['high-contrast']
+  const roles = [t.working, t.idle, t.waiting, t.stopped, t.down, t.up, t.lane].map((c: any) => c.rgb)
+  const ids = t.identity.map((c: any) => c.rgb)
+  for (const id of ids) for (const r of roles) expect(dE(id, r)).toBeGreaterThanOrEqual(30)
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) expect(dE(ids[i], ids[j])).toBeGreaterThanOrEqual(30)
+})
+
+test('a quiet deck keeps the identity colour of its name, bold, and the rest of its line stays dim', () => {
+  const quiet = crewOf(2)
+  quiet.decks[1] = { ...quiet.decks[1], lastAt: -99 * 60000, workers: quiet.decks[1].workers.map((w: any) => ({ ...w, state: 'idle' })), mate: { ...quiet.decks[1].mate, state: 'idle' } }
+  const open = (theme: any, mode = 'collapse') => walk(new Pane({ crew: quiet, log: [], now: 0, mode, theme }).draw(ui))
+  const nameOf = (nodes: any[]) => nodes.find((n) => n.type === 'Text' && n.props.bold && text(n) === 'm1-mate')
+  const collapsed = open(PRESETS.default)
+  expect(collapsed.some((n) => n.type === 'Text' && /^m1-mate ▸ 2 workers/.test(text(n)))).toBe(true) // it is the one-line deck
+  expect(nameOf(collapsed).props.color).toBe('#ff8700') // the colour of deck 1, as when it is open
+  expect(nameOf(open(PRESETS.default, 'cap')).props.color).toBe('#ff8700')
+  const rest = collapsed.find((n) => n.type === 'Text' && /^ ▸ 2 workers/.test(text(n)))
+  expect(rest.props.dimColor).toBe(true)
+  const mono = open(PRESETS.monochrome)
+  expect(nameOf(mono)).toBeUndefined() // monochrome keeps the old whole dim line
+  expect(mono.find((n) => n.type === 'Text' && /^m1-mate ▸/.test(text(n))).props.dimColor).toBe(true)
 })
 
 test('the demo draws the identity colours on its junctions through the mod', async ($, on) => {

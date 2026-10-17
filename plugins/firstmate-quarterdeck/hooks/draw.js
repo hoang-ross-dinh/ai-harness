@@ -3,7 +3,7 @@
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
 import { DEFAULT_THEME, identityOf } from './theme.js'
-import { COLUMNS, DIR, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
+import { COLUMNS, DIR, clean, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
 const WRAP = 'truncate-end'
@@ -37,10 +37,20 @@ export class Deck {
     this.theme = theme
   }
 
+  // A quiet deck is one dim line. Its name keeps the identity colour, so the name and the junction still agree.
+  collapsedLine(ui, d, i) {
+    const { Text } = ui
+    const id = identityOf(this.theme ?? DEFAULT_THEME, i)
+    const name = clean(d.deck.mate.name)
+    const key = 'deck-' + i
+    if (!id || !d.text.startsWith(name)) return Text({ key, wrap: WRAP, dimColor: true, children: [d.text] }) // no colour, or a cut inside the name
+    return Text({ key, wrap: WRAP, children: [Text({ bold: true, color: id.text, children: [name] }), Text({ dimColor: true, children: [d.text.slice(name.length)] })] })
+  }
+
   draw(ui, cols, gutter) {
     const { Text } = ui
     const { d, i, theme } = this
-    if (d.collapsed) return [Text({ key: 'deck-' + i, wrap: WRAP, dimColor: true, children: [d.text] })]
+    if (d.collapsed) return [this.collapsedLine(ui, d, i)]
     return d.lines.map((l, j) => {
       const key = `st-${i}-${j}`
       if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i) }).draw(ui, key, cols - gutter)
