@@ -497,7 +497,7 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, pickedRefresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, pickedRefresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)

@@ -6,7 +6,7 @@ import { FRAME_MS } from '../hooks/anim.js'
 import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/blink.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/theme.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
-import { SETTINGS_PANE, settingsPane } from '../hooks/settings.js'
+import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/settings.js'
 import { width } from '../hooks/layout.js'
 import { COMMAND, RENDER, START, world } from './support.ts'
 
@@ -38,18 +38,33 @@ const note = async ($: any) => texts(await render($)).find((l) => l.startsWith('
 
 // --- the hint says what the keys do ---
 
-test('the hint names the keys the ring really takes: arrows and Tab move, Enter saves, Esc closes, and no separate Left, Right or Tab', () => {
+test('the hint names the keys the ring really takes: Up, Down and Tab move, Enter saves, Esc closes, and no Left or Right', () => {
   const at = (cols: number) => texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {} })).slice(1, 3)
-  expect(at(50)).toEqual(['↑↓←→ Tab move · Enter save · Esc close', expect.stringMatching(/^── Colours/)])
-  expect(at(50).join(' ')).not.toMatch(/section|choice|row/i) // it does not promise a section jump or a row move of its own
+  expect(at(50)).toEqual(['↑↓ Tab move · Enter save · Esc close', expect.stringMatching(/^── Colours/)])
+  expect(at(50).join(' ')).not.toMatch(/section|choice|row|←|→/i) // it does not promise a section jump or a row move of its own
   for (const cols of [24, 37, 38, 77, 140]) {
     const hint = texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {} })).filter((l) => /Enter/.test(l) || /↑↓/.test(l))
-    expect(hint.join(' ')).toContain('↑↓←→ Tab move')
+    expect(hint.join(' ')).toContain('↑↓ Tab move')
     expect(hint.join(' ')).toContain('Enter save')
     expect(hint.join(' ')).toContain('Esc close')
     for (const l of hint) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  expect(texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols: 24, press: () => {} })).slice(1, 3)).toEqual(['↑↓←→ Tab move', 'Enter save · Esc close']) // two lines when narrow
+  expect(texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols: 24, press: () => {} })).slice(1, 3)).toEqual(['↑↓ Tab move', 'Enter save · Esc close']) // two lines when narrow
+})
+
+test('the hint says the arrows scroll while the pane is taller than its window, and that they walk when it fits', async ($, on) => {
+  const base = { saved: 'default', picked: 'default', cols: 50, press: () => {} }
+  expect(treeRows(settingsPane(table as never, base))).toBe(PICKER_ROWS)
+  const hint = (bodyRows?: number) => texts(settingsPane(table as never, { ...base, bodyRows } as never))[1]
+  expect(hint(PICKER_ROWS)).toBe('↑↓ Tab move · Enter save · Esc close') // it fits: the arrows walk
+  expect(hint(undefined)).toBe('↑↓ Tab move · Enter save · Esc close')
+  expect(hint(PICKER_ROWS - 1)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close') // one row short: the arrows scroll
+  expect(hint(16)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
+  for (const cols of [24, 37, 50, 140]) for (const bodyRows of [10, 200]) for (const l of texts(settingsPane(table as never, { ...base, cols, bodyRows } as never))) expect(width(l)).toBeLessThanOrEqual(cols)
+  await opened($, on) // through the mod: the window the host reports is `scroll.bodyRows`
+  const at = async (bodyRows: number) => texts(await $.ui.render({ ...PICKER, props: { ...PICKER.props, scroll: { offset: 0, bodyRows } } } as never))[1]
+  expect(await at(16)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
+  expect(await at(60)).toBe('↑↓ Tab move · Enter save · Esc close')
 })
 
 // --- the order of the ring ---
@@ -90,6 +105,7 @@ test('the sample shows each focused choice at once: colours, blink time, speed, 
 test('a row that the ring leaves without Enter goes back to its saved value, and so does the sample', async ($, on) => {
   await opened($, on, { colours: 'high-contrast', blink: '3s', blinkSpeed: '1000', blinkStyle: 'dim', refresh: '5s' })
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim') // the saved values at the opening
+  for (const cols of [24, 50, 140]) expect(width(texts(await render($, cols)).find((l) => l.startsWith('── sample: '))!)).toBe(cols) // the title fills the line exactly
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
   expect(await sampleTitle($)).toContain('sample: monochrome · blink 3s 1000ms dim')
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:1s' }) // leaves the preset row: back to high-contrast
