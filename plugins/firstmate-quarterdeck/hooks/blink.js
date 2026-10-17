@@ -25,7 +25,7 @@ export function speedName(text) {
 export const speedMs = (text) => SPEED_CHOICES[speedName(text) ?? DEFAULT_SPEED]
 
 // The style: how the name looks while the blink is on.
-export const STYLE_LABELS = { reverse: 'reverse', pulse: 'colour pulse', bold: 'bold+underline', dim: 'dim' }
+export const STYLE_LABELS = { reverse: 'reverse', pulse: 'colour pulse', bold: 'underline', dim: 'dim' }
 export const STYLE_NAMES = Object.keys(STYLE_LABELS)
 export const DEFAULT_STYLE = 'pulse'
 export function styleName(text) {

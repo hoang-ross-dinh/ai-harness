@@ -31,7 +31,7 @@ test('the speeds are 250, 500 and 1000 ms and 500 is the default; the styles are
   for (const bad of ['', '300', 'fast', undefined, null, '__proto__']) expect(speedName(bad as never)).toBeNull()
   expect(speedMs('junk')).toBe(500) // an invalid stored value is the default
   expect(STYLE_NAMES).toEqual(['reverse', 'pulse', 'bold', 'dim'])
-  expect(STYLE_LABELS).toEqual({ reverse: 'reverse', pulse: 'colour pulse', bold: 'bold+underline', dim: 'dim' })
+  expect(STYLE_LABELS).toEqual({ reverse: 'reverse', pulse: 'colour pulse', bold: 'underline', dim: 'dim' })
   expect(DEFAULT_STYLE).toBe('pulse')
   expect(styleName(' DIM ')).toBe('dim')
   for (const bad of ['', 'blink', 'colour pulse', undefined, null, '__proto__']) expect(styleName(bad as never)).toBeNull()
@@ -108,6 +108,8 @@ test('each style draws the name only, and the normal name is the same in every s
   expect(nameOf({ style: 'pulse', dir: 'up' }).props.color).toBe(PRESETS.default.up.text) // a report: the up colour
   expect(nameOf({ style: 'pulse', dir: 'down' }).props.inverse).toBeUndefined() // no reverse video
   expect(nameOf({ style: 'bold', dir: 'up' }).props).toMatchObject({ bold: true, underline: true, color: '#d75fd7' }) // same colour
+  expect(nameOf(false).props).toMatchObject({ bold: true }) // F2: the name is bold at rest ...
+  expect(nameOf(false).props.underline).toBeUndefined() // ... so the blink shows as the underline, and still keeps the bold
   expect(nameOf({ style: 'dim', dir: 'up' }).props).toMatchObject({ dimColor: true, color: '#d75fd7' })
   for (const style of STYLE_NAMES) {
     const t: any = new Station(mate, { theme: PRESETS.default, identity: PRESETS.default.identity[0], reversed: { style, dir: 'down' } }).draw(table as never, 'k', 50)
@@ -186,10 +188,16 @@ test('the pulse takes the colour of the arriving arrow: a report is green and an
   await clock.advance(500)
   expect((await nameProps($, 'alpha-mate')).color).toBe('#d75fd7') // off step: the identity colour again
   fs.set(`${MATE_HOME}/state/alpha-sample.inbox/001.msg`, `schema=fm-task-inbox.v1\nat=${new Date(NOW + 5000).toISOString().replace('.000Z', 'Z')}\n--\ngo on\n`)
-  await clock.advance(5000)
-  await clock.advance(FRAME_MS * 6)
-  const worker = walk(await $.ui.render({ ...RENDER } as never)).filter((n) => n.type === 'Text' && n.props.bold && textOf(n) === 'alpha-sample')
-  expect(worker.length).toBe(1)
+  await clock.advance(500) // the report's blink is over
+  const seen: unknown[] = []
+  for (let f = 0; f < 2000 / FRAME_MS + 8; f++) { // the instruction flies down to the worker, then its name pulses
+    await clock.advance(FRAME_MS)
+    seen.push(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color)
+  }
+  expect(seen).toContain(PRESETS.default.down.text) // an instruction: the down colour, not the report colour
+  expect(seen).not.toContain(PRESETS.default.up.text)
+  await clock.advance(1000)
+  expect(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color).not.toBe(PRESETS.default.down.text) // the off step: plain again
 })
 
 test('a pulse in monochrome shows bold and underline', async ($, on) => {
@@ -207,7 +215,7 @@ test('the Motion section has the Speed row and the Style row after Blink and bef
   expect(rows).toEqual(['blink:row', 'speed:row', 'style:row', 'style:row-1', 'refresh:row']) // the Style row wraps at 50 columns
   const labels = (prefix: string) => walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith(prefix)).map((b) => b.props.label)
   expect(labels(SPEED_KEY)).toEqual(['250 ms', '500 ms', '1000 ms (saved)'])
-  expect(labels(STYLE_KEY)).toEqual(['reverse', 'colour pulse', 'bold+underline (saved)', 'dim'])
+  expect(labels(STYLE_KEY)).toEqual(['reverse', 'colour pulse', 'underline (saved)', 'dim'])
   const lines = walk(tree).filter((n) => n.type === 'Text').map(textOf)
   expect(lines.some((l) => l.trim().startsWith('Speed'))).toBe(true)
   expect(lines.some((l) => l.trim().startsWith('Style'))).toBe(true)

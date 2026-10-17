@@ -73,6 +73,17 @@ test('the phases reach the pane: quiet collapse, cap mode with +2 more, collapse
   expect(await find($, /gamma-mate ▸ 2 workers · quiet/)).toBeDefined()
 })
 
+test('the demo log carries the role tags of the sender and the receiver: fm, sm and w', async ($, on) => {
+  const { clock } = await started($, on)
+  const wanted = [/\[fm\] firstmate ▼ \[sm\] \S+-mate/, /\[sm\] \S+-mate ▼ \[w\] /, /\[w\] \S+ ▲ \[sm\] /] // an instruction, a hop to a worker, a report
+  const seen = new Set<number>()
+  for (let t = 0; t < 40; t++) { // the log keeps the newest lines only: look at each second of the script
+    await clock.advance(SEC)
+    for (const [i, re] of wanted.entries()) if (await find($, re)) seen.add(i)
+  }
+  expect([...seen].sort()).toEqual([0, 1, 2])
+})
+
 test('a repeat /quarterdeck-demo closes the pane and no timer remains', async ($, on) => {
   const { clock, journal } = await started($, on)
   await clock.advance(10 * SEC)

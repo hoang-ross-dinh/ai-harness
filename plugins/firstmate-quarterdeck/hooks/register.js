@@ -15,7 +15,10 @@ import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 }
 const PANE = 'quarterdeck'
 // The width the pane draws to: the body width the host reports, at least MIN_COLS and with no upper limit. COLUMNS (50) is
 // only the width asked at open.
-const bodyCols = (e) => Math.max(MIN_COLS, Math.floor(e.props?.bodyColumns ?? COLUMNS))
+const bodyCols = (e) => {
+  const w = Math.floor(e.props?.bodyColumns ?? NaN)
+  return Number.isFinite(w) ? Math.max(MIN_COLS, w) : COLUMNS
+}
 
 const BUSY_MS = 10000 // a poll running longer than this is treated as hung
 const DEMO_MS = 100 // the demo refresh: fixed, the Refresh setting is for the live pane
@@ -37,6 +40,7 @@ let colours = DEFAULT_PRESET // the saved colour preset name; stored with $.stor
 let theme = DEFAULT_THEME // the preset the drawing and the flights use
 let picked = DEFAULT_PRESET // the preset the picker has highlighted
 let demo = false // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
+let paneCols = COLUMNS // the body width the pane last drew with: the flight plan uses it, so flights agree with the drawn lanes
 let lastPlan = null // the plan of the current drawing: flight paths and blits use its rows
 let flights = [] // active flights: Flight instances (see anim.js)
 let frameTimer // the frame timer; runs only while a flight is active
@@ -174,7 +178,7 @@ function ingest(next, now, viewMode) {
   const d = diffMessages(crew, next, now)
   crew = next
   shown = { crew: next, log: d.log, now, mode: viewMode }
-  lastPlan = plan(next, { mode: viewMode, now })
+  lastPlan = plan(next, { mode: viewMode, now, cols: paneCols })
   // The layout may have changed: a flight moves to its hop's new cells, and one whose hop is not drawn any more is dropped.
   flights = flights.map((f) => f.follow(lastPlan)).filter(Boolean)
   // One flight per hop and direction (d.flights is newest first), and at most MAX_FLIGHTS alive, the newest winning.
@@ -291,7 +295,7 @@ function applyMode($, next) {
   stopFlights()
   if (shown?.crew) {
     shown = { ...shown, mode }
-    lastPlan = plan(shown.crew, { mode, now: shown.now })
+    lastPlan = plan(shown.crew, { mode, now: shown.now, cols: paneCols })
   }
   $.ui.invalidate('ui.render')
 }
@@ -507,6 +511,11 @@ export function register(on) {
     if (!shown.crew) return line(shown.error)
     // Draw to the body width the host reports, so no line depends on the host's cut.
     const cols = bodyCols(e)
+    if (cols !== paneCols) {
+      paneCols = cols
+      lastPlan = plan(shown.crew, { mode: shown.mode, now: shown.now, cols })
+      flights = flights.map((f) => f.follow(lastPlan)).filter(Boolean)
+    }
     return quarterdeck(ui, { ...shown, paint, cols, theme, reversed: (id) => live.look(id, style, theme) })
   })
 }

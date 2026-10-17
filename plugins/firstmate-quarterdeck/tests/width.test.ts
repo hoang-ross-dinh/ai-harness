@@ -8,7 +8,8 @@ import { PRESETS } from '../hooks/theme.js'
 import { SETTINGS_PANE, sampleView, settingsPane } from '../hooks/settings.js'
 import { BLINK_NAMES } from '../hooks/blink.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
-import { COMMAND, RENDER, START, world } from './support.ts'
+import { FRAME_MS } from '../hooks/anim.js'
+import { COMMAND, MSG, RENDER, START, world } from './support.ts'
 
 const WIDTHS = [24, 50, 77, 140] // the minimum, the width asked at open, an odd width and a wide one
 const table = {
@@ -98,7 +99,7 @@ test('the sample and the settings pane fit every width, with no row wider than t
       for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(cols)
       for (const b of walk(tree).filter((n) => n.type === 'Button')) expect(width(b.props.label)).toBeLessThanOrEqual(cols)
       // a row of choices is no wider than the pane, and wraps in more rows when it does not fit
-      for (const row of walk(tree).filter((n) => n.type === 'Box' && /^(blink|refresh):row/.test(n.props.key ?? ''))) expect(width(textOf(row))).toBeLessThanOrEqual(cols)
+      for (const row of walk(tree).filter((n) => n.type === 'Box' && /^(blink|speed|style|refresh):row/.test(n.props.key ?? ''))) expect(width(textOf(row))).toBeLessThanOrEqual(cols)
       const keys = walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)
       expect(keys.filter((k: string) => k.startsWith('blink:'))).toEqual(BLINK_NAMES.map((n) => 'blink:' + n)) // every choice is still there
       expect(keys.filter((k: string) => k.startsWith('refresh:'))).toEqual(REFRESH_NAMES.map((n) => 'refresh:' + n))
@@ -125,5 +126,70 @@ test('the pane through the mod draws to the body width it reports, 24 and up wit
     const tree = await $.ui.render({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } } as never)
     for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(bodyColumns)
     expect(width(texts(tree).find((l) => l.startsWith('── legend'))!)).toBe(bodyColumns)
+  }
+})
+
+// F1 of the round 4 review: the flight plan uses the width the pane draws with, so a flight is blitted only where lanes are drawn.
+const manyMates = (n: number) => {
+  const fs = new Map<string, string>([
+    ['/fm/bin/fm-session-start.sh', '#!/usr/bin/env bash\n'],
+    ['/fm/AGENTS.md', '# a firstmate home\n'],
+  ])
+  let list = ''
+  for (let i = 0; i < n; i++) {
+    const home = `/mates/m${i}`
+    list += `- m${i}-mate - Owns m${i}. (home: ${home}; scope: m${i}; projects: none; added 2026-01-01)\n`
+    fs.set(`${home}/bin/fm-session-start.sh`, '#!/usr/bin/env bash\n')
+    fs.set(`${home}/AGENTS.md`, '# a second mate home\n')
+    fs.set(`/fm/state/m${i}-mate.meta`, `window=sess:fm-m${i}\nkind=secondmate\n`)
+    fs.set(`/fm/state/m${i}-mate.status`, 'working [at=1767344400]: hello\n')
+  }
+  fs.set('/fm/data/secondmates.md', list)
+  return fs
+}
+const drawnLanes = (tree: any) => walk(tree).filter((n) => n.type === 'Raster').length
+for (const [mates, cols, lanes] of [[9, 24, false], [9, 50, true], [40, 50, false], [40, 140, true]] as const) {
+  test(`${mates} mates at ${cols} columns: a flight is blitted when and only when the lanes are drawn`, async ($, on) => {
+    const { clock, fs, journal } = world(on, { now: 1767344400000, fs: manyMates(mates) })
+    await $.session.start(START)
+    await $.command.run(COMMAND)
+    await clock.advance(0)
+    const render = () => $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns: cols } } as never)
+    expect(drawnLanes(await render()) > 0).toBe(lanes)
+    fs.set('/fm/state/m0-mate.inbox/001.msg', MSG('2026-01-02T09:00:00Z', 'go'))
+    await clock.advance(2000)
+    await render()
+    const n = journal.blits.length
+    await clock.advance(FRAME_MS * 2)
+    expect(journal.blits.length > n).toBe(lanes) // a lane-less pane has no Raster to blit to and no arrival blink
+  })
+}
+
+test('a width change in the air moves the flight onto the new lanes', async ($, on) => {
+  const { clock, fs, journal } = world(on, { now: 1767344400000, fs: manyMates(9) })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(0)
+  const render = (bodyColumns: number) => $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
+  await render(50)
+  fs.set('/fm/state/m0-mate.inbox/001.msg', MSG('2026-01-02T09:00:00Z', 'go'))
+  await clock.advance(2000)
+  await render(50)
+  await clock.advance(FRAME_MS)
+  const n = journal.blits.length
+  expect(n).toBeGreaterThan(0) // in the air at 50 columns
+  await render(24) // the lanes are gone: the flight is dropped, not drawn on a missing Raster
+  await clock.advance(FRAME_MS * 3)
+  expect(journal.blits.length).toBe(n)
+})
+
+test('a body width that is not a finite number falls back to the open width', async ($, on) => {
+  const { clock } = world(on, { now: 0 })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await clock.advance(0)
+  for (const bodyColumns of [NaN, Infinity, -Infinity, undefined, null, 'wide']) {
+    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
+    expect(width(texts(tree).find((l) => l.startsWith('── messages'))!)).toBe(50)
   }
 })
