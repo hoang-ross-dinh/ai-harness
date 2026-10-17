@@ -148,3 +148,11 @@ Group 8 (round 3): blink engine and receiver rule.
 - [x] 13.4 Add `tests/blink.test.ts`: the pure state, the name only, the timing at 250 ms for 1s, 2s and 5s, off, the three receiver kinds, restart, and the close.
 - [x] 13.5 Fix the group 1 review: restore the old name in the dated history, and test that `/quarterdeck-configure` is inert.
 
+Group 9 (round 3): state of each agent (captain bug).
+
+- [x] 14.1 Read `state/<id>.busy-state` in every home (`reader.js`, no process, no write) and parse it in `feed.js` (`parseBusyState`).
+- [x] 14.2 Take the activity from it (busy, idle, session-end is stopped) with the status-log fallback when it is missing or unknown.
+- [x] 14.3 Make `◆` mean only an open `needs-decision`: `blocked` opens nothing, `done`, `failed` and `cancelled` close every key.
+- [x] 14.4 Remove the copy of a worker's `◆` to its second mate. Precedence: stopped, waiting, working, idle.
+- [x] 14.5 Change the legend row to `waiting for your answer`, and add `tests/state.test.ts` with the four cases as fixtures, the precedence table, and the reader and pane on a synthetic home with busy-state files.
+

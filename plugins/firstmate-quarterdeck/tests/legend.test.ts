@@ -17,7 +17,7 @@ const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name
 const colourOf = (row: any, i: number) => row.children[i].props.color
 
 const MEANINGS = [
-  '⎈  firstmate', '●  working', '○  idle', '◆  waiting on the captain', '✖  stopped', '▼  instruction (log)', '▲  report (log)',
+  '⎈  firstmate', '●  working', '○  idle', '◆  waiting for your answer', '✖  stopped', '▼  instruction (log)', '▲  report (log)',
   '●•∙·  instruction, moving down', '●•∙·  report, moving up', '┬─  second mate junction', '│  lane',
 ]
 

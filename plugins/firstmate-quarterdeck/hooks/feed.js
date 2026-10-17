@@ -76,20 +76,35 @@ export function ageText(ageMs) {
   return Math.floor(min / 1440) + 'd'
 }
 
-// Statuses of one agent, oldest first. Returns the base state, the open decision keys and the newest line.
+// The activity of one agent from its `state/<id>.busy-state` record (one line, written by firstmate):
+//   v1 gen=<token> seq=<n> state=busy|idle|unknown source=<token> event=<token> ts=<epoch>
+// Returns 'busy', 'idle' or 'ended' (event=session-end), or null for a missing, torn or unknown record.
+// The mod reads the state and the event only: it does not check gen or seq, and it writes nothing.
+export function parseBusyState(text) {
+  const [line = ''] = String(text ?? '').trim().split('\n')
+  const [ver, ...fields] = line.trim().split(/\s+/)
+  if (ver !== 'v1') return null
+  const f = Object.fromEntries(fields.map((p) => [p.slice(0, p.indexOf('=')), p.slice(p.indexOf('=') + 1)]))
+  if (f.event === 'session-end') return 'ended'
+  return f.state === 'busy' || f.state === 'idle' ? f.state : null
+}
+
+// The status log of one agent, oldest first. It is a sparse event log, not the current state, so it gives only what
+// the log itself can say: the open decisions (a question for the captain), and the activity as a fallback when the agent
+// has no busy-state record. `blocked` is work for the firstmate, not a question for the captain, and opens nothing.
+// A `done`, `failed` or `cancelled` line closes every open key of the agent.
 function readStatus(text) {
   const lines = String(text ?? '').split('\n').map(parseStatusLine).filter(Boolean)
   const open = new Set()
   for (const l of lines) {
     // firstmate gives a keyless decision the key `default`, and a keyless `resolved` closes only that key
-    if (l.state === 'blocked' || l.state === 'needs-decision') open.add(l.key ?? 'default')
+    if (l.state === 'needs-decision') open.add(l.key ?? 'default')
     else if (l.state === 'resolved') open.delete(l.key ?? 'default')
+    else if (['done', 'failed', 'cancelled'].includes(l.state)) open.clear()
   }
   const last = lines[lines.length - 1]
-  let state = 'idle'
-  if (last) state = { working: 'working', paused: 'working', resolved: 'working', failed: 'waiting' }[last.state] ?? 'idle'
-  if (open.size) state = 'waiting'
-  return { lines, state, last }
+  const activity = last && ['working', 'paused', 'resolved'].includes(last.state) ? 'working' : 'idle'
+  return { lines, open: open.size > 0, activity, last }
 }
 
 // The time of the newest message that touches a deck, or null. `messages` is newest first.
@@ -111,7 +126,7 @@ export function firstmateOf(messages, now) {
 }
 
 // files: { secondmates: text, windows: string[] | null,
-//          homes: { [homeId]: { meta: {id: text}, status: {id: text}, inbox: {id: {file: text}} } } }
+//          homes: { [homeId]: { meta: {id: text}, status: {id: text}, busy: {id: text}, inbox: {id: {file: text}} } } }
 // homeId is 'firstmate' for the main home and the second mate's id for its home.
 // inbox[id] holds both `*.msg` and `handled/*.msg` (an acknowledged steer moves to handled/ within seconds).
 // Sequence numbers are never reused, so a file keeps its message id when it moves into handled/.
@@ -125,8 +140,12 @@ export function buildCrew(files = {}, now = Date.now()) {
     const home = files.homes?.[homeId] ?? {}
     const st = readStatus(home.status?.[id])
     const meta = parseMeta(home.meta?.[id])
-    let state = st.state
-    if (windows && meta.window && !windows.has(meta.window)) state = 'stopped'
+    // One mark, in this order: stopped, then waiting (an open decision), then working, then idle.
+    // Activity comes from the busy-state record, and from the status log only when there is none.
+    const busy = parseBusyState(home.busy?.[id])
+    const gone = busy === 'ended' || (windows && meta.window && !windows.has(meta.window))
+    const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
+    const state = gone ? 'stopped' : st.open ? 'waiting' : activity
     const parent = homeId
     st.lines.forEach((l, i) => {
       if (l.at !== null) messages.push({ id: `${homeId}/${id}/status/${i}/${l.at}/${l.state}/${l.key ?? ''}`, at: l.at, from: id, to: parent, dir: 'up', text: l.text })
@@ -144,7 +163,7 @@ export function buildCrew(files = {}, now = Date.now()) {
       kind,
       name: shortName(id),
       state,
-      open: st.state === 'waiting',
+      open: st.open,
       age: st.last?.at != null ? ageText(now - st.last.at) : '',
       last: st.last?.text ?? '',
     }
@@ -161,8 +180,6 @@ export function buildCrew(files = {}, now = Date.now()) {
     const workers = Object.keys(wHome.meta ?? {})
       .filter((id) => ['ship', 'scout'].includes(parseMeta(wHome.meta[id]).kind))
       .map((id) => station(route.id, id, parseMeta(wHome.meta[id]).kind))
-    // A second mate waits when one of its own agents has an open decision.
-    if (mate.state !== 'stopped' && workers.some((w) => w.open)) mate.state = 'waiting'
     decks.push({ mate, workers })
   }
 

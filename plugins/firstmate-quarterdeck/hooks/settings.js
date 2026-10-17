@@ -53,7 +53,7 @@ export class Legend {
     const row = (marks, meaning) => [...marks, { text: '  ' + meaning, dim: true }]
     return [
       row([{ text: FIRSTMATE_MARK, color: t.working.text }], 'firstmate'),
-      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting on the captain', stopped: 'stopped' }).map(([k, m]) => row([{ text: STATE[k].mark, color: t[k].text }], m)),
+      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped' }).map(([k, m]) => row([{ text: STATE[k].mark, color: t[k].text }], m)),
       row([{ text: DIR.down.mark, color: t.down.text }], 'instruction (log)'),
       row([{ text: DIR.up.mark, color: t.up.text }], 'report (log)'),
       row(dots('down'), 'instruction, moving down'),

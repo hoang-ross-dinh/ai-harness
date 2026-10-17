@@ -53,7 +53,7 @@ async function readInbox($, cache, state, id) {
   return inbox
 }
 
-// One home: meta and status per id, and the inbox of every id (`*.msg` and `handled/*.msg`).
+// One home: meta, status and busy-state per id, and the inbox of every id (`*.msg` and `handled/*.msg`).
 async function readHome($, cache, root, only) {
   const state = root + '/state'
   const listed = await names($, cache, state, '.meta')
@@ -61,11 +61,12 @@ async function readHome($, cache, root, only) {
   let ids = listed.map((n) => n.slice(0, -5))
   if (only) ids = ids.filter((id) => only.has(id))
   // null-prototype maps: an id like `__proto__` is a plain key
-  const out = { meta: Object.create(null), status: Object.create(null), inbox: Object.create(null) }
+  const out = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), inbox: Object.create(null) }
   await Promise.all(
     ids.map(async (id) => {
       out.meta[id] = (await text($, cache, `${state}/${id}.meta`)) ?? ''
       out.status[id] = (await text($, cache, `${state}/${id}.status`)) ?? ''
+      out.busy[id] = (await text($, cache, `${state}/${id}.busy-state`)) ?? ''
       out.inbox[id] = await readInbox($, cache, state, id)
     }),
   )
@@ -105,7 +106,7 @@ export async function readFiles($, cache, root) {
   homes.firstmate = main
   await Promise.all(
     routes.filter((r) => !r.remote && safeHome(r.home)).map(async (r) => {
-      homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, inbox: {} }
+      homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, busy: {}, inbox: {} }
     }),
   )
   return { secondmates, windows: await readWindows($), homes }

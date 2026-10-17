@@ -122,12 +122,12 @@ test('a resolved decision closes the waiting state', () => {
   expect(buildCrew(f, NOW).decks[1].mate.state).toBe('working')
 })
 
-test('a second mate waits when one of its workers has an open decision', () => {
+test('a second mate keeps its own state when one of its workers has an open decision', () => {
   const f = files()
-  f.homes['alpha-mate'].status['cod-alpha-sample'] += `blocked [key=need-x] [at=${epoch('2026-01-02T09:58:30Z')}]: need X\n`
+  f.homes['alpha-mate'].status['cod-alpha-sample'] += `needs-decision [key=need-x] [at=${epoch('2026-01-02T09:58:30Z')}]: need X\n`
   const crew = buildCrew(f, NOW)
   expect(crew.decks[0].workers[0].state).toBe('waiting')
-  expect(crew.decks[0].mate.state).toBe('waiting')
+  expect(crew.decks[0].mate.state).toBe('working') // the question is the worker's: the mate line stays its own
 })
 
 test('buildCrew lists every message once, newest first, one hop each', () => {
@@ -174,9 +174,9 @@ test('decisions follow the real key rules', () => {
   expect(waitingAfter(`needs-decision ${T}: pick`, `resolved ${T}: ok`)).toBe('working')
 })
 
-test('status mapping: paused and resolved work, failed waits, done is idle', () => {
+test('status mapping: paused and resolved work, failed and done are idle', () => {
   expect(waitingAfter(`paused ${T}: waiting for a job`)).toBe('working')
-  expect(waitingAfter(`failed ${T}: broke`)).toBe('waiting')
+  expect(waitingAfter(`failed ${T}: broke`)).toBe('idle')
   expect(waitingAfter(`done ${T}: finished`)).toBe('idle')
 })
 

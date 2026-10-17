@@ -63,7 +63,7 @@ WHEN an agent name starts with `cod-`, the mod SHALL remove that prefix. WHEN th
 - **THEN** the station shows `sample-endpoint…`
 
 ### Requirement: State marks and colors
-Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` for working, `○` for idle, `◆` for waiting on the captain, `✖` for stopped, `▼` for an instruction, `▲` for a report. In the default colour preset these are green, gray, yellow, red, blue (`#5f87ff`) and green, and the lane is thin gray. The header legend `▼ instruction ▲ report` SHALL be drawn in the colours of the instruction and report marks of the active preset (the `▼` and `instruction` in the instruction colour, the `▲` and `report` in the report colour), so it explains the log arrows and the colours of the flight dots.
+Every mark SHALL be one terminal column wide. The mod SHALL use: `⎈` for firstmate, `●` for working, `○` for idle, `◆` for waiting for your answer, `✖` for stopped, `▼` for an instruction, `▲` for a report. In the default colour preset these are green, gray, yellow, red, blue (`#5f87ff`) and green, and the lane is thin gray. The header legend `▼ instruction ▲ report` SHALL be drawn in the colours of the instruction and report marks of the active preset (the `▼` and `instruction` in the instruction colour, the `▲` and `report` in the report colour), so it explains the log arrows and the colours of the flight dots.
 
 #### Scenario: Header legend
 - **WHEN** the pane draws in the `default` preset
@@ -238,6 +238,21 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 - **WHEN** the demo stops and the captain runs `/quarterdeck`
 - **THEN** the live pane draws the stored mode, not the last mode of the script
 
+### Requirement: State of each agent
+The mod SHALL derive the mark of each agent (firstmate excepted) from its own records and never from the sparse status log alone. The activity SHALL come from `state/<id>.busy-state`, one line `v1 gen=<token> seq=<n> state=busy|idle|unknown source=<token> event=<token> ts=<epoch>`, read in every home like the other state files, with no process and no write: `state=busy` is working, `state=idle` is idle, and `event=session-end` or a missing tmux window is stopped. IF the file is missing, empty, unreadable or its state is `unknown`, THEN the mod SHALL take the activity from the last status line (`working`, `paused` and `resolved` are working, every other line is idle). The mark `◆` SHALL mean an open `needs-decision` and nothing else: a `blocked` line is work for the firstmate and SHALL NOT open a decision, a keyless `needs-decision` has the key `default`, a `resolved` line closes its key, and a `done`, `failed` or `cancelled` line closes every open key of that agent. The one mark SHALL follow the order stopped, waiting, working, idle. A busy agent with an open decision SHALL show `◆` only. A second mate SHALL show its own state and SHALL NOT take the `◆` of a worker.
+
+#### Scenario: Done closes the decisions
+- **WHEN** a worker's log holds an old `blocked` line and an open `needs-decision`, and its last line is `done`
+- **THEN** its mark is `○` (or `●` while its busy-state is busy), never `◆`
+
+#### Scenario: A mate does not copy its worker's question
+- **WHEN** a worker has an open `needs-decision` and its second mate is idle, then busy on a steer
+- **THEN** the worker shows `◆` and the second mate shows `○`, then `●`
+
+#### Scenario: Busy with a question
+- **WHEN** a worker has an open `needs-decision` and its busy-state says `busy`
+- **THEN** its mark is `◆`
+
 ### Requirement: Receiver blink
 WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself, with reverse video, and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between reverse video and normal every 250 ms, starting with reverse video at the arrival. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
 
@@ -268,7 +283,7 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **THEN** the sample line reads `sample: high-contrast` and every mark and the lane of the sample use that preset's colours
 
 ### Requirement: Legend of the symbols in the picker
-The picker pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting on the captain, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane (50 columns). The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
+The picker pane SHALL show a legend of every symbol under the live sample, drawn in the colours of the highlighted preset, so that it changes when the highlight moves. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (log), `▲` report (log), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane (50 columns). The legend SHALL come after the preset list and the sample, so a pane that is too short cuts it from the bottom. The legend SHALL use invented text only.
 
 #### Scenario: Legend follows the highlight
 - **WHEN** the highlight moves from `default` to `monochrome`
