@@ -188,7 +188,7 @@ function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = 
       Text({ bold: true, wrap: WRAP, children: [fit('⎈ QUARTERDECK SETTINGS', cols)] }),
       ...hint(ui, cols, scrolls),
       head('Colours'),
-      ...choiceRows(ui, { label: 'Preset', prefix: PRESET_KEY, names: PRESET_NAMES, saved, press, cols, focused, shown: (n) => PRESET_ROW[n], autoFocus: saved }),
+      ...choiceRows(ui, { label: 'Preset', prefix: PRESET_KEY, names: PRESET_NAMES, saved, press, cols, focused, shown: (n) => PRESET_ROW[n], autoFocus: focused === LEGEND_KEY ? undefined : saved }), // of several autoFocus elements the first drawn wins, so back from the legend only the Legend… button has it
       head('Motion'),
       ...choiceRows(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink, cols, focused }),
       ...choiceRows(ui, { label: 'Speed', prefix: SPEED_KEY, names: SPEED_NAMES, saved: speed, press: pressSpeed, cols, focused, shown: (n) => n + ' ms' }),

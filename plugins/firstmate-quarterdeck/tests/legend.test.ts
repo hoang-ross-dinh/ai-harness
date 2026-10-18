@@ -83,6 +83,13 @@ test('Enter on Legend… calls pressLegend, and the button holds the ring at onc
   expect(at('legend').props.autoFocus).toBe(true) // the pane that comes back from the legend puts the ring on the button
 })
 
+test('exactly one element holds the ring at the opening: the saved preset, or Legend… when the pane comes back from the legend', () => {
+  const autos = (focused: string) => walk(settingsPane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {}, focused } as never)).filter((n: any) => n.type === 'Button' && n.props.autoFocus).map((n: any) => n.props.key)
+  expect(autos('')).toEqual(['preset:monochrome'])
+  expect(autos('preset:monochrome')).toEqual(['preset:monochrome'])
+  expect(autos('legend')).toEqual(['legend']) // the live run showed the preset winning when both had it
+})
+
 test('the legend pane has a title, a hint, the 12 rows and a Back button, in the colours of the preset, at every width', () => {
   for (const name of PRESET_NAMES) for (const cols of [24, 50, 140]) {
     const tree: any = legendPane(table as never, { theme: (PRESETS as any)[name], cols })

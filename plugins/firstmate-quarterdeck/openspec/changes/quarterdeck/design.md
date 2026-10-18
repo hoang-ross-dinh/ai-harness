@@ -446,3 +446,40 @@ Aim: the settings pane draws about 15 rows, so that the host's window of about 1
 - Rows after group 3: 15 at 50 columns and wider, 17 at 40 to 48 and 24 at 24 columns (the Preset and Style rows wrap, and the labels take their own lines).
 - The test engine cannot raise a close by the person (`$.ui` has no `close`, and `press` needs a Button), so the Esc path is tested by running `backFromLegend` with a recording `$`, and the real Esc is in the live run.
 
+## Round 5 live result
+
+Run in real Claude Code 2.1.302 (`claude --plugin-dir`, `FM_QUARTERDECK=1`, a private `tmux -L` server, the pane captured after each key with its SGR codes) from an empty directory, at the head of this branch. The settings pane works in any directory, so no firstmate home, record or real name was read. Counts and anonymised frames only.
+
+Window (the aim): at 100 columns by 55 rows the pane drew all 15 rows and the hint read `↑↓ Tab move · Enter save · Esc close` (the whole pane in view, so the arrows walk). At 100 by 30 the window showed 8 rows and the hint read `Tab move · ↑↓ scroll · Enter save · Esc close`, so the hint still follows the window. Round 4 saw the 39-row pane scroll with the arrows at 55 rows.
+
+Up and Down walk every row (100 by 55): 21 Down presses from the saved preset visited the 21 choices in the order of the pane and wrapped to the first, the title stayed in view on every step, and the sample title and the `▸` marker followed each step:
+```
+Preset  default ✓  contrast  colour-blind  mono     (4)
+Blink   off  1s  2s ✓  3s  5s                       (5)
+Speed   250 ms  500 ms ✓  1000 ms                   (3)
+Style   reverse  colour pulse ✓  underline  dim     (4)
+Refresh 1s  2s ✓  5s  10s                           (4)
+Legend…                                             (1)
+```
+Up walked back one choice at a time, and Up from the first choice went to `Legend…`. The pane at the opening (anonymised, 15 rows):
+```
+⎈ QUARTERDECK SETTINGS
+↑↓ Tab move · Enter save · Esc close
+── Colours ─────────────────────────────
+▸ Preset  default ✓  contrast  colour-blind  mono
+── Motion ──────────────────────────────
+  Blink   off  1s  2s ✓  3s  5s
+  Speed   250 ms  500 ms ✓  1000 ms
+  Style   reverse  colour pulse ✓  underline  dim
+  Refresh 1s  2s ✓  5s  10s
+── sample: default · blink 2s 500ms pulse ──
+∙    ⎈ firstmate  now
+•●┬─ ● alpha-mate  1m  on track
+  ●•  ◆ alpha-worker-1  1m  need a call
+08:00 [fm] firstmate ▼ [sm] alpha-mate  new task
+Legend…
+```
+Legend (100 columns): Enter on `Legend…` closed the settings pane and opened the legend pane (15 rows: title, hint, 12 rows, `← Back`) placed, shown and focused, with the ring on `← Back`. Up and Down moved nothing else (one button). Enter on `← Back` brought the settings pane back with the ring on `Legend…` (after the fix below), and a Down from there wrapped to the first preset. Esc on the legend at 100 columns closed the whole pane (the host did not place the returning pane, as the probe had shown) and one `/quarterdeck-settings` after it opened the pane at once: no hidden pane was left. At 124 columns (docked) Esc on the legend brought the settings pane back with the keyboard in it (a Down moved the ring on from `Legend…` to the first preset) and a second Esc closed it. Nothing was saved by these round trips.
+
+What the live run found that the reviews and the tests missed: (1) the ring did not return to `Legend…`. The saved preset and the `Legend…` button both had `autoFocus` after the return, and the first drawn wins, so the ring landed on the Preset row. The unit tests checked the button's prop and not the whole pane. Fixed: only `Legend…` has `autoFocus` on the way back, and a test counts the `autoFocus` elements. (2) My own stray Enter on a Refresh choice saved `10s` (the run's own mistake, as in round 4): it was put back to `2s`, so the store holds `refresh: 2s`, the default. The Low-tier reviews found F1 to F6 (the unchecked legend placement and wording), and the live run found only (1).
+
