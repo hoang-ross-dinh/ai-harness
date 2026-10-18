@@ -33,6 +33,14 @@ printf '{"session_id":"s1"}' | clear_; ok "clear of a missing marker exits 0 and
 note s1 permission_prompt x | set_ >/dev/null
 printf '{"session_id":"s1"}' | clear_; ok "clear reads input with no newline" "$(files)" ""
 
+# a subagent prompt: written with the agent, cleared by the same agent only
+printf '{"session_id":"s1","agent_id":"a1","notification_type":"permission_prompt","message":"sub"}\n' | set_ >/dev/null; ok "set writes the agent" "$(val agent)" "a1"
+printf '{"session_id":"s1"}\n' | clear_; ok "a clear of the parent leaves a subagent marker" "$(files)" "w1.inbox.attention"
+printf '{"session_id":"s1","agent_id":"a2"}\n' | clear_; ok "a clear of another subagent leaves it" "$(files)" "w1.inbox.attention"
+printf '{"session_id":"s1","agent_id":"a1"}\n' | clear_; ok "a clear of the same subagent removes it" "$(files)" ""
+note s1 permission_prompt x | set_ >/dev/null; ok "a prompt of the main agent has an empty agent" "$(val agent)" ""
+printf '{"session_id":"s1"}\n' | clear_
+
 # not a firstmate launch, or an unusable path: nothing is written, not even in the current directory
 note s1 permission_prompt x | env -u FM_TASK_INBOX sh "$script" set; ok "set without FM_TASK_INBOX exits 0" "$?" "0"
 printf '{"session_id":"s1"}' | env -u FM_TASK_INBOX sh "$script" clear; ok "clear without FM_TASK_INBOX exits 0" "$?" "0"
@@ -54,6 +62,7 @@ printf '{"session_id":"s9"}\n' | clear_
 # message handling
 printf '{"session_id":"s1","notification_type":"permission_prompt","message":"Allow \\"ls\\" now"}\n' | set_ >/dev/null; ok "an escaped quote stays in the message" "$(val message)" 'Allow "ls" now'
 printf '{"session_id":"s1","notification_type":"permission_prompt","message":"a\\nb"}\n' | set_ >/dev/null; ok "an escaped newline makes one line" "$(val message)" "a b"
+printf '{"session_id":"s1","notification_type":"permission_prompt","message":"C:\\\\new"}\n' | set_ >/dev/null; ok "a doubled backslash before a letter stays a backslash" "$(val message)" 'C:\new'
 printf '{"message":"first","session_id":"s1","notification_type":"permission_prompt"}\n' | set_ >/dev/null; ok "the key order does not matter" "$(val message)" "first"
 long=$(printf 'x%.0s' $(seq 1 500)); note s1 permission_prompt "$long" | set_ >/dev/null; ok "the message is cut at 200 characters" "$(val message | tr -d '\n' | wc -c | tr -d ' ')" "200"
 note s1 permission_prompt "" | set_ >/dev/null; ok "an empty message gets a default text" "$(val message)" "permission needed"
@@ -64,6 +73,15 @@ printf '{"session_id":"s1"}\n' | clear_
 chmod 555 "$dir/ro"
 out=$(note s1 permission_prompt x | FM_TASK_INBOX="$dir/ro/w1.inbox" sh "$script" set 2>&1); ok "an unwritable directory exits 0 with no output" "$?:$out" "0:"
 chmod 755 "$dir/ro"
+
+# hooks.json: one line per event; every end of a wait clears, and only the permission_prompt notification sets
+hooks="$here/../hooks/hooks.json"
+for e in PostToolUse PostToolUseFailure PermissionDenied UserPromptSubmit Stop StopFailure SessionEnd; do
+  ok "hooks.json runs clear on $e" "$(grep "^    \"$e\": " "$hooks" | grep -c 'attention.sh.. clear')" "1"
+done
+ok "hooks.json runs set on the permission_prompt notification only" "$(grep '^    "Notification": ' "$hooks" | grep '"matcher": "permission_prompt"' | grep -c 'attention.sh.. set')" "1"
+ok "hooks.json runs set once, and no other event" "$(grep -c 'attention.sh.. set' "$hooks"):$(grep -c '^    "' "$hooks")" "1:8"
+ok "hooks.json keeps the modules entry" "$(grep -c '"modules": \["./register.js"\]' "$hooks")" "1"
 
 echo "$n checks, $fails failed"
 [ "$fails" = 0 ]

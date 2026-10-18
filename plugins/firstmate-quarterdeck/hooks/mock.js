@@ -24,8 +24,8 @@ export function play(scenario, baseMs, elapsedMs) {
   const ages = events.filter((e) => e.deck)
   // what `deckOf(id)` wrote or received at second `t` reads as older by the ages that came after it
   const at = (id, t) => base + t - 60 * ages.filter((a) => a.deck === deckOf(id) && a.t > t).reduce((n, a) => n + a.minutes, 0)
-  const out = { firstmate: { meta: {}, status: {}, busy: {}, inbox: {} } }
-  for (const mate of Object.keys(scenario.decks)) out[mate] = { meta: {}, status: {}, busy: {}, inbox: {} }
+  const out = { firstmate: { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} } }
+  for (const mate of Object.keys(scenario.decks)) out[mate] = { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} }
   const homeOf = (id) => out[parent[id]]
   let i = 0
   for (const id of Object.keys(parent)) {

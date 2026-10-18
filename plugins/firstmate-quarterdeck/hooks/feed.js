@@ -109,6 +109,7 @@ export function parseBusyRecord(text, armed) {
   if (!token(f.gen) || !token(f.source) || !token(f.event) || !/^\d+$/.test(f.seq ?? '') || !/^\d+$/.test(f.ts ?? '')) return null
   if (!['busy', 'idle', 'unknown'].includes(f.state)) return null
   if (armed && f.gen !== armed) return null // a record of another incarnation
+  if (!Number.isSafeInteger(Number(f.ts) * 1000)) return null
   return { state: f.state, event: f.event, ts: Number(f.ts) * 1000 }
 }
 
@@ -116,8 +117,10 @@ export function parseBusyRecord(text, armed) {
 // `at=<epoch>`, `session=<id>`, `message=<one line>`. Returns { at in ms, message }, or null without a numeric `at`.
 export function parseAttention(text) {
   const m = parseMeta(text)
-  if (!/^\d+$/.test(m.at ?? '')) return null
-  return { at: Number(m.at) * 1000, message: m.message || 'permission needed' }
+  if (!/^\d+$/.test(m.at ?? '') || !Number.isSafeInteger(Number(m.at) * 1000)) return null
+  // The row reads `permission: Bash`: the usual lead of the message is dropped, and a long message is cut.
+  const message = (m.message ?? '').replace(/^Claude needs your permission to use /, '').slice(0, 200)
+  return { at: Number(m.at) * 1000, message: message || 'permission needed' }
 }
 
 // The status log of one agent, oldest first. It is a sparse event log, not the current state, so it gives only what
@@ -193,8 +196,9 @@ export function buildCrew(files = {}, now = Date.now()) {
     // A permission prompt leaves no firstmate record, so scripts/attention.sh writes a marker. It counts only when it is
     // not older than the last activity of the agent (the newest of the busy-state record and the status log).
     const marker = parseAttention(home.attention?.[id])
-    const activeAt = Math.max(parseBusyRecord(home.busy?.[id], meta.busy_gen)?.ts ?? 0, st.last?.at ?? 0)
-    const permission = marker && marker.at >= activeAt ? marker : null
+    // The newest time over all status lines counts, and an agent whose last line is done, failed or cancelled asks nothing.
+    const activeAt = Math.max(parseBusyRecord(home.busy?.[id], meta.busy_gen)?.ts ?? 0, ...st.lines.map((l) => l.at ?? 0))
+    const permission = marker && marker.at >= activeAt && !['done', 'failed', 'cancelled'].includes(st.last?.state) ? marker : null
     const gone = busy === 'ended' || (windows && meta.window && !windows.has(meta.window))
     const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
     const state = gone ? 'stopped' : st.open || permission ? 'waiting' : activity

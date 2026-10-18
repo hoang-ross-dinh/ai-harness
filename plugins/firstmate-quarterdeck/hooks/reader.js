@@ -14,8 +14,8 @@ export function createCache() {
 }
 
 // `fresh` is for a record that firstmate deletes on purpose (a retired agent's busy-state): a file that is not there reads
-// as missing, and the last text is dropped. Only a read that fails keeps the last text, as for every other file.
-async function text($, cache, path, fresh = false) {
+// as missing, and the last text is dropped. Only a read that fails keeps the last text, except for the permission marker (`dropOnFail`): a marker is deleted by a hook, and a stale yellow `◆` is worse than a missed one.
+async function text($, cache, path, fresh = false, dropOnFail = false) {
   try {
     if (!(await $.fs.exists(path))) {
       if (fresh) cache.last.delete(path)
@@ -25,7 +25,8 @@ async function text($, cache, path, fresh = false) {
     cache.last.set(path, t)
     return t
   } catch {
-    return cache.last.get(path)
+    if (dropOnFail) cache.last.delete(path)
+    return dropOnFail ? undefined : cache.last.get(path)
   }
 }
 
@@ -72,7 +73,7 @@ async function readHome($, cache, root, only) {
       out.meta[id] = (await text($, cache, `${state}/${id}.meta`)) ?? ''
       out.status[id] = (await text($, cache, `${state}/${id}.status`)) ?? ''
       out.busy[id] = (await text($, cache, `${state}/${id}.busy-state`, true)) ?? ''
-      out.attention[id] = (await text($, cache, `${state}/${id}.inbox.attention`, true)) ?? '' // deleted on purpose, like busy-state
+      out.attention[id] = (await text($, cache, `${state}/${id}.inbox.attention`, true, true)) ?? ''
       out.inbox[id] = await readInbox($, cache, state, id)
     }),
   )
@@ -126,7 +127,7 @@ export async function readFiles($, cache, root) {
   main.busy.firstmate = (await text($, cache, root + '/state/firstmate.busy-state', true)) ?? '' // the firstmate's own record, if it has one
   await Promise.all(
     routes.filter((r) => !r.remote && safeHome(r.home)).map(async (r) => {
-      homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, busy: {}, inbox: {} }
+      homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} }
     }),
   )
   return { secondmates, windows: await readWindows($), homes }

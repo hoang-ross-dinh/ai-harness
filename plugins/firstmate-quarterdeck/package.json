@@ -1,5 +1,7 @@
 {
   "name": "firstmate-quarterdeck",
   "private": true,
-  "scripts": { "test": "claude plugin test . && sh tests/attention.test.sh" }
+  "scripts": {
+    "test": "claude plugin test .; a=$?; sh tests/attention.test.sh; b=$?; [ $a -eq 0 ] && [ $b -eq 0 ]"
+  }
 }

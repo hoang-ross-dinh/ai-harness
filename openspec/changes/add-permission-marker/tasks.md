@@ -8,7 +8,7 @@
 
 - [x] 2.1 Read `state/<id>.inbox.attention` in the reader and parse it in the feed.
 - [x] 2.2 Show `◆` with reason `permission` unless the marker is older than the last activity. Add tests.
-
+- [x] 2.3 Review fixes of group 2: agent-keyed clear, newest status time, safe integers, marker dropped on a failed read, more tests, row text `permission: Bash`.
 ## 3. Delivery and docs
 
 - [ ] 3.1 Document the user-level setting in the README and design.
