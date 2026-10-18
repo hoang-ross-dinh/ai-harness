@@ -2,6 +2,7 @@
 
 - [x] 1.1 Add `scripts/attention.sh` (`set`, `clear`) and register it in `hooks/hooks.json` for Notification `permission_prompt`, PostToolUse, UserPromptSubmit and Stop.
 - [x] 1.2 Add `tests/attention.test.sh`: set, clear, no-op without `FM_TASK_INBOX`, other notification type, missing directory, bad input.
+- [x] 1.3 Review fixes F1 to F9: session-keyed clear, more clear events, escaped quotes, absolute path only, quiet stderr, temp file and rename, full test guards, `npm test` runs both tests, no spawn on a clear with no marker.
 
 ## 2. Feed and waiting diamond
 

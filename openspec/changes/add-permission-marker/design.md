@@ -6,11 +6,14 @@
 ## Decisions
 
 1. **Marker path**: `"$FM_TASK_INBOX.attention"`, that is `state/<id>.inbox.attention`. It sits beside the inbox directory, in the home of the agent that owns the inbox, so the reader finds it by the same id as `<id>.meta`.
-2. **Marker format**: two `key=value` lines, `at=<epoch seconds>` and `message=<one line, at most 200 characters>`. A marker with no numeric `at` is ignored.
-3. **Hook script**: POSIX `sh`, no `jq`. It matches `notification_type` itself, so a wrong matcher cannot write a marker. It writes in place (no temp file), so the only file it ever creates is the marker. A half-written marker has no `at` and is ignored.
+2. **Marker format**: three `key=value` lines, `at=<epoch seconds>`, `session=<session_id>` and `message=<one line, at most 200 characters, JSON escapes decoded>`. A marker with no numeric `at` is ignored.
+3. **Hook script**: POSIX `sh`, no `jq`. It matches `notification_type` itself, so a wrong matcher cannot write a marker. It writes a temp file `<marker>.<pid>` beside the marker and renames it over the marker, so a reader never sees a short write. It acts only on an absolute `FM_TASK_INBOX`, prints nothing (stderr included) and exits 0. The usual clear, with no marker, spawns no process.
 4. **Staleness**: the reader ignores a marker whose `at` is older than the last activity of the agent, the newest of the busy-state `ts` and the last status line `at`. A clear hook that failed cannot leave a permanent `◆`, because the next prompt or status line is newer.
 5. **Row**: the agent gets `reason: 'permission'`, the age of the marker, and the text `permission: <message>`. An open `needs-decision` keeps the reason `decision` and its own text.
 6. **Order of the mark** is unchanged: stopped, waiting, working, idle.
+
+7. **Who clears (review F1)**: `clear` removes the marker only when the `session_id` of the hook equals the `session=` line of the marker, and never for a hook input with `agent_id` (a subagent). A tool, subagent or nested session of another session cannot remove a live prompt. Accepted residual: a parallel tool of the same session that finishes while a second prompt waits clears the marker early. The next `Notification` of that session writes it again.
+8. **Denied or failed prompt (review F2)**: the hooks `PostToolUseFailure`, `PermissionDenied`, `StopFailure` and `SessionEnd` also run `clear`, beside `PostToolUse`, `UserPromptSubmit` and `Stop`. The reader's age rule (decision 4) is the backstop for any path that fires none of them. The live run probes a denial.
 
 ## Delivery findings (Claude Code docs, fetched 2026-10-18)
 
@@ -23,4 +26,4 @@
 
 ## Risks
 
-- `claude plugin test` cannot spawn a process, so the script test is a shell file, `tests/attention.test.sh`, run by hand.
+- `claude plugin test` cannot spawn a process, so the script test is a shell file, `tests/attention.test.sh`. `npm test` in the plugin directory runs both.

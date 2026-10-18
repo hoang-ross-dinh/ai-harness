@@ -1,0 +1,5 @@
+{
+  "name": "firstmate-quarterdeck",
+  "private": true,
+  "scripts": { "test": "claude plugin test . && sh tests/attention.test.sh" }
+}
