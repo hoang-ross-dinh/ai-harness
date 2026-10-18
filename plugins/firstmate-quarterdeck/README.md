@@ -16,4 +16,19 @@ In any other directory the live `/quarterdeck` stays off. A toast says so once p
 - `/quarterdeck-demo` runs an invented crew. It reads no record and works in any directory.
 - `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
 
-The mod only reads. Its one write is the saved settings in the Claude Code plugin store.
+## Permission prompts
+
+A Claude Code permission prompt leaves no firstmate record, so the pane could not see it. The plugin carries a small hook script, `scripts/attention.sh`, for this:
+
+- `Notification` with the matcher `permission_prompt` writes the marker `$FM_TASK_INBOX.attention` (`state/<id>.inbox.attention`), with the time, the session, the agent and the message.
+- `PostToolUse`, `PostToolUseFailure`, `PermissionDenied`, `UserPromptSubmit`, `Stop`, `StopFailure` and `SessionEnd` remove it, only for the same session and agent that wrote it.
+- The pane shows the yellow `◆` for that agent with the row text `permission: <tool>`. A marker older than the last activity of the agent is ignored.
+- Without `FM_TASK_INBOX` (every firstmate launch exports it, second mates too) the script does nothing and exits 0. It writes only the marker file.
+
+The hook runs in the sessions of the workers, not only in the firstmate home, so enable the plugin at user level: add `"firstmate-quarterdeck@hoang-ai-skills": true` to the `enabledPlugins` block of `~/.claude/settings.json`. This is safe: the pane stays off without `FM_QUARTERDECK=1` and outside a firstmate home, and the hook does nothing without `FM_TASK_INBOX`.
+
+## Tests
+
+`npm test` in this directory runs `claude plugin test .` (the `.test.ts` files) and `sh tests/attention.test.sh` (the hook script, which the plugin test sandbox cannot spawn), and fails when either fails.
+
+The mod only reads. Its one write is the saved settings in the Claude Code plugin store. The hook script writes only the marker file.

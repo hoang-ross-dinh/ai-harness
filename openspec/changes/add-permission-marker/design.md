@@ -22,7 +22,8 @@
 - A hook process inherits the parent environment, so `FM_TASK_INBOX` exported by the launch reaches the hook.
 - A plugin enabled in `~/.claude/settings.json` runs its hooks in every session. A project can override the user value (user `false`, project local `true`).
 - Enabling at user level is safe for the pane: the mod stays gated by `FM_QUARTERDECK=1` and the firstmate-home rule, and the hook script does nothing without `FM_TASK_INBOX`.
-- Open: probe in the live run that the hook fires in a worker session and that the env reaches it.
+- The captain's `~/.claude/settings.json` already registers the marketplace `hoang-ai-skills` (git, `git@gitlab.com:ross-dinh/ai-skills.git`) and has `teams@hoang-ai-skills: true`. The one-line setting is `"firstmate-quarterdeck@hoang-ai-skills": true` in `enabledPlugins`. The installed copy is version 0.1.0 and the cache is keyed by version, so `plugin.json` is now 0.2.0 (the marketplace entry carries no version). The hook only runs after this branch reaches the remote the marketplace clones and the plugin updates.
+- Open: probe in the live run that the hook fires in a worker session, that the env reaches it, and one subagent prompt.
 
 ## Risks
 
