@@ -8,8 +8,9 @@ The plugin SHALL carry a command hook script, `scripts/attention.sh`, registered
 - **THEN** the marker exists while the prompt shows and is removed after the tool runs
 
 #### Scenario: Denied prompt
-- **WHEN** the captain denies the prompt and the tool fails or does not run
+- **WHEN** the captain denies the prompt and the tool fails, or a stop or an error ends the turn
 - **THEN** a `PostToolUseFailure`, `PermissionDenied`, `Stop` or `StopFailure` hook of the same session removes the marker
+- **AND** WHEN the captain denies the prompt and Claude Code only interrupts the turn (no clear event fires), the marker stays until the next `UserPromptSubmit` of the session
 
 #### Scenario: Another session or agent
 - **WHEN** a hook of another session, or of another agent (a subagent against the parent, or the reverse), fires while the marker waits

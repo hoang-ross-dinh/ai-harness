@@ -118,9 +118,10 @@ export function parseBusyRecord(text, armed) {
 export function parseAttention(text) {
   const m = parseMeta(text)
   if (!/^\d+$/.test(m.at ?? '') || !Number.isSafeInteger(Number(m.at) * 1000)) return null
-  // The row reads `permission: Bash`: the usual lead of the message is dropped, and a long message is cut.
-  const message = (m.message ?? '').replace(/^Claude needs your permission to use /, '').slice(0, 200)
-  return { at: Number(m.at) * 1000, message: message || 'permission needed' }
+  // The row reads `permission: Bash`, or `permission` when the message says no more: the usual lead of the message
+  // (`Claude needs your permission`, as the live Claude Code sends it) and the script's own default are dropped.
+  const message = (m.message ?? '').slice(0, 200).replace(/^Claude needs your permission( to use )?/, '').trim()
+  return { at: Number(m.at) * 1000, message: message === 'permission needed' ? '' : message }
 }
 
 // The status log of one agent, oldest first. It is a sparse event log, not the current state, so it gives only what
@@ -225,7 +226,7 @@ export function buildCrew(files = {}, now = Date.now()) {
       open: st.open,
       reason: state !== 'waiting' ? null : asking ? 'permission' : 'decision',
       age: asking ? ageText(now - permission.at) : st.last?.at != null ? ageText(now - st.last.at) : '',
-      last: asking ? 'permission: ' + permission.message : st.last?.text ?? '',
+      last: asking ? 'permission' + (permission.message ? ': ' + permission.message : '') : st.last?.text ?? '',
     }
   }
 

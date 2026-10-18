@@ -17,4 +17,4 @@
 
 ## 4. Live run
 
-- [ ] 4.1 Trigger a real permission prompt in a throwaway session with `FM_TASK_INBOX` set and show the diamond.
+- [x] 4.1 Trigger a real permission prompt in a throwaway session with `FM_TASK_INBOX` set and show the diamond. Done: see the live-run notes in design.md.

@@ -36,7 +36,9 @@ test('parseAttention reads the time and the message, and answers null without a 
   expect(parseAttention('at=1767344400\nsession=s1\nmessage=Allow it?\n')).toEqual({ at: 1767344400000, message: 'Allow it?' })
   expect(parseAttention('at=1767344400\nmessage=Claude needs your permission to use Bash\n')?.message).toBe('Bash')
   expect(parseAttention('at=1767344400\nmessage=' + 'x'.repeat(5000) + '\n')?.message).toHaveLength(200)
-  expect(parseAttention('at=1767344400\n')).toEqual({ at: 1767344400000, message: 'permission needed' })
+  expect(parseAttention('at=1767344400\n')).toEqual({ at: 1767344400000, message: '' })
+  expect(parseAttention('at=1767344400\nmessage=Claude needs your permission\n')?.message).toBe('')
+  expect(parseAttention('at=1767344400\nmessage=permission needed\n')?.message).toBe('')
   for (const bad of ['', undefined, 'at=\nmessage=x\n', 'at=12ab\n', 'message=x\n']) expect(parseAttention(bad as never)).toBeNull()
 })
 
@@ -44,6 +46,10 @@ test('parseBusyRecord gives the time of a valid record, and null for an invalid 
   expect(parseBusyRecord(busy('idle', 'stop'))).toEqual({ state: 'idle', event: 'stop', ts: 1767344400000 })
   expect(parseBusyRecord(busy('unknown'))?.ts).toBe(1767344400000)
   expect(parseBusyRecord('garbage')).toBeNull()
+})
+
+test('a message with no tool name gives the row `permission`', () => {
+  expect(crewOf({ busy: busy(), attention: marker('2026-01-02T09:50:00Z', 'Claude needs your permission') }).last).toBe('permission')
 })
 
 test('a busy worker with a fresh marker shows ◆ with the reason permission, the marker age and its message', () => {
