@@ -14,6 +14,6 @@ In any other directory the live `/quarterdeck` stays off. A toast says so once p
 
 - `/quarterdeck` opens or closes the live pane. `/quarterdeck cap` and `/quarterdeck collapse` set the layout mode.
 - `/quarterdeck-demo` runs an invented crew. It reads no record and works in any directory.
-- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, then the blink time, speed and style, and the refresh interval, with a sample and a legend). The saved choice of a row is marked `✓`. It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
+- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
 
 The mod only reads. Its one write is the saved settings in the Claude Code plugin store.

@@ -124,7 +124,7 @@ test('the pane through the mod draws to the body width it reports, 24 and up wit
   for (const bodyColumns of [24, 50, 77, 140]) {
     const tree = await $.ui.render({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } } as never)
     for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(bodyColumns)
-    expect(width(texts(tree).find((l) => l.startsWith('── legend'))!)).toBe(bodyColumns)
+    expect(width(texts(tree).find((l) => l.startsWith('── sample'))!)).toBe(bodyColumns)
   }
 })
 

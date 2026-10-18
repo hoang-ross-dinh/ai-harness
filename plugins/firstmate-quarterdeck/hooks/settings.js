@@ -15,8 +15,12 @@ export const BLINK_KEY = 'blink:'
 export const REFRESH_KEY = 'refresh:'
 export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
+export const LEGEND_KEY = 'legend' // the Legend… button
+export const LEGEND_PANE = 'quarterdeck-legend' // the pane of its own that the button opens
+export const BACK_KEY = 'back' // the ← Back button of the legend pane
+export const LEGEND_ROWS = 15 // the rows of the legend pane: title and hint (2), the 12 legend rows and the Back button
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
-export const PICKER_ROWS = 27 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the legend (rule and 12 rows: 13). A test counts the drawn rows.
+export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {
@@ -86,10 +90,10 @@ export class Legend {
     ]
   }
 
-  draw(ui, cols) {
+  draw(ui, cols, { rule = true } = {}) {
     const { Text } = ui
     return [
-      Text({ dimColor: true, wrap: WRAP, key: 'legend-rule', children: ['── legend ' + '─'.repeat(Math.max(0, cols - 10))] }),
+      ...(rule ? [Text({ dimColor: true, wrap: WRAP, key: 'legend-rule', children: ['── legend ' + '─'.repeat(Math.max(0, cols - 10))] })] : []),
       ...this.rows().map((segs, i) => {
         const cut = fitSegments(segs.map((s) => s.text), cols)
         return Text({ key: 'legend-' + i, wrap: WRAP, children: cut.map((text, j) => Text({ color: segs[j].color, bold: segs[j].bold, dimColor: segs[j].dim, children: [text] })) })
@@ -174,7 +178,7 @@ export function settingsPane(ui, opts) {
   return opts.bodyRows !== undefined && treeRows(whole) > opts.bodyRows ? settingsBody(ui, opts, true) : whole
 }
 
-function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, reversed, focused = '', cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {} }, scrolls) {
+function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, reversed, focused = '', cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {}, pressLegend = () => {} }, scrolls) {
   const { Box, Text, Button } = ui
   const head = (title) => Text({ dimColor: true, wrap: WRAP, children: [rule(title, cols)] })
   const sampleTitle = '── sample: ' + PRESETS[picked].label + ' · blink ' + pickedBlink + ' ' + pickedSpeed + 'ms ' + pickedStyle + ' '
@@ -192,7 +196,23 @@ function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = 
       ...choiceRows(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh, cols, focused }),
       Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle.trimEnd() + (sampleTitle.length < cols ? ' ' + '─'.repeat(Math.max(0, cols - sampleTitle.length)) : ''), cols)] }),
       ...sampleLines(ui, themeOf(picked), cols, reversed),
-      ...new Legend(themeOf(picked)).draw(ui, cols),
+      Button({ key: LEGEND_KEY, label: 'Legend…', plain: true, ...(focused === LEGEND_KEY ? { autoFocus: true } : {}), onPress: pressLegend }),
+    ],
+  })
+}
+
+// The legend in a pane of its own, in the colours of `theme`: a title, a hint, one row per symbol and a Back button. Esc and
+// Enter on Back close it and the settings pane comes back (see the ui.close hook and `backFromLegend` in register.js). The
+// button works at any width: the host places an open that answers a press, but not one that answers Esc below 110 columns.
+export function legendPane(ui, { theme, cols = COLUMNS, pressBack = () => {} }) {
+  const { Box, Text, Button } = ui
+  return Box({
+    flexDirection: 'column',
+    children: [
+      Text({ bold: true, wrap: WRAP, children: [fit('⎈ QUARTERDECK LEGEND', cols)] }),
+      Text({ dimColor: true, wrap: WRAP, key: 'legend-hint', children: [fit('Enter or Esc: back to the settings', cols)] }),
+      ...new Legend(theme).draw(ui, cols, { rule: false }),
+      Button({ key: BACK_KEY, label: '← Back', plain: true, autoFocus: true, onPress: pressBack }),
     ],
   })
 }

@@ -22,7 +22,7 @@ const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? [
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const pickerAt = (bodyColumns: number) => ({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } })
 const PICKER = pickerAt(50)
-const ORDER = [...PRESET_NAMES.map((n) => 'preset:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...SPEED_NAMES.map((n) => 'speed:' + n), ...STYLE_NAMES.map((n) => 'style:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n)]
+const ORDER = [...PRESET_NAMES.map((n) => 'preset:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...SPEED_NAMES.map((n) => 'speed:' + n), ...STYLE_NAMES.map((n) => 'style:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n), 'legend']
 const texts = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
 
 async function opened($: any, on: any, store: Record<string, unknown> = {}) {
@@ -57,18 +57,20 @@ test('the hint says the arrows scroll while the pane is taller than its window, 
   const hint = (bodyRows?: number) => texts(settingsPane(table as never, { ...base, bodyRows } as never))[1]
   expect(hint(PICKER_ROWS)).toBe('↑↓ Tab move · Enter save · Esc close') // it fits: the arrows walk
   expect(hint(undefined)).toBe('↑↓ Tab move · Enter save · Esc close')
+  expect(hint(16)).toBe('↑↓ Tab move · Enter save · Esc close') // the usual window of about 16 rows holds the whole pane
   expect(hint(PICKER_ROWS - 1)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close') // one row short: the arrows scroll
-  expect(hint(16)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
+  expect(hint(10)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
   for (const cols of [24, 37, 50, 140]) for (const bodyRows of [10, 200]) for (const l of texts(settingsPane(table as never, { ...base, cols, bodyRows } as never))) expect(width(l)).toBeLessThanOrEqual(cols)
   await opened($, on) // through the mod: the window the host reports is `scroll.bodyRows`
   const at = async (bodyRows: number) => texts(await $.ui.render({ ...PICKER, props: { ...PICKER.props, scroll: { offset: 0, bodyRows } } } as never))[1]
-  expect(await at(16)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
+  expect(await at(10)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
+  expect(await at(16)).toBe('↑↓ Tab move · Enter save · Esc close')
   expect(await at(60)).toBe('↑↓ Tab move · Enter save · Esc close')
 })
 
 // --- the order of the ring ---
 
-test('the ring walks every choice in the order of the pane: presets, then the Blink, Speed, Style and Refresh rows, at every width', () => {
+test('the ring walks every choice in the order of the pane: the Preset row, the Blink, Speed, Style and Refresh rows, then the Legend… button, at every width', () => {
   for (const cols of [24, 50, 77, 140]) {
     const tree = settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {} })
     expect(walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)).toEqual(ORDER) // wrapped rows keep the order
@@ -111,6 +113,9 @@ test('a row that the ring leaves without Enter goes back to its saved value, and
   expect(await sampleTitle($)).toContain('blink 3s 1000ms reverse')
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:1s' }) // leaves the Style row: back to dim
   expect(await sampleTitle($)).toContain('blink 3s 1000ms dim')
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:1s' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' }) // the Legend… button is no row of choices: every row is saved again
+  expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim')
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'close' }) // one of the engine's own stops (its close mark): every row is saved again
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim')
 })
@@ -187,6 +192,8 @@ test('a marker ▸ shows the row that holds the ring, and moves with it', async 
   }
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
   expect((await marked()).map((l) => l.trim())).toEqual(['▸ Preset'])
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' })
+  expect(await marked()).toEqual([]) // the Legend… button has no row marker
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' })
   expect((await marked(24)).map((l) => l.trim())).toEqual(['▸ Speed']) // narrow: the label has its own line
   expect((await marked(140)).map((l) => l.trim())).toEqual(['▸ Speed'])

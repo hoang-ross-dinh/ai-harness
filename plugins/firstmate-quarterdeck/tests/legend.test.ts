@@ -1,6 +1,7 @@
 // The legend under the sample of /quarterdeck-settings: one row per symbol, in the colours of the highlighted preset.
 import { expect, test } from 'claude-code/testing'
-import { SETTINGS_PANE, Legend, PICKER_ROWS, settingsPane } from '../hooks/settings.js'
+import { backFromLegend } from '../hooks/register.js'
+import { LEGEND_PANE, LEGEND_ROWS, SETTINGS_PANE, Legend, PICKER_ROWS, legendPane, settingsPane, treeRows } from '../hooks/settings.js'
 import { PRESETS, PRESET_NAMES } from '../hooks/theme.js'
 import { width } from '../hooks/layout.js'
 import { COMMAND, RENDER, START, world } from './support.ts'
@@ -9,8 +10,9 @@ const table = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
   Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
   Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p }),
+  Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
 }
+const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
 const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name]).draw(table as never, cols).slice(1) as any[]
@@ -60,40 +62,152 @@ test('every legend row fits the pane at 50, 45, 30 and 24 columns', () => {
   }
 })
 
-test('the legend comes after the preset list and the sample, and the pane has rows for it', () => {
+test('the settings pane ends with a Legend… button after the sample, and its rows are PICKER_ROWS', () => {
   const tree: any = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
   const kids = tree.children
-  const at = (pred: (n: any) => boolean) => kids.findIndex(pred)
-  const last = at((n: any) => n.type === 'Button' && n.props.key === 'preset:monochrome')
-  const sample = at((n: any) => /^── sample:/.test(textOf(n)))
-  const legend = at((n: any) => /^── legend/.test(textOf(n)))
-  expect(last).toBeLessThan(sample)
-  expect(sample).toBeLessThan(legend)
-  expect(kids.slice(legend)).toHaveLength(13) // the rule and the 12 rows are the last children, so a short pane cuts from the bottom
-  // the rows the pane draws: a Text or Button is 1 row, a Raster its `rows`, a row Box its tallest child, a column Box the sum
-  const height = (n: any): number => {
-    if (typeof n === 'string') return 0
-    if (n.type === 'Raster') return n.props.rows
-    if (n.type === 'Box') {
-      const hs = (n.children ?? []).map(height)
-      return n.props.flexDirection === 'row' ? Math.max(1, ...hs) : hs.reduce((a: number, b: number) => a + b, 0)
-    }
-    return 1
-  }
-  expect(PICKER_ROWS).toBe(kids.map(height).reduce((a: number, b: number) => a + b, 0)) // equal, not a floor
+  const last = kids.at(-1)
+  expect(last.type).toBe('Button')
+  expect(last.props).toMatchObject({ key: 'legend', label: 'Legend…', plain: true })
+  expect(kids.findIndex((n: any) => /^── sample:/.test(textOf(n)))).toBeLessThan(kids.length - 1)
+  expect(treeRows(tree)).toBe(PICKER_ROWS) // equal, not a floor
+  expect(PICKER_ROWS).toBe(15)
+  expect(walk(tree).some((n: any) => /^── legend/.test(textOf(n)))).toBe(false)
 })
 
-test('the legend in the open picker follows the focus ring and uses invented text only', async ($, on) => {
-  world(on, { now: 0 })
+test('Enter on Legend… calls pressLegend, and the button holds the ring at once when the ring is on it', () => {
+  let pressed = 0
+  const at = (focused: string) => walk(settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {}, pressLegend: () => pressed++, focused } as never)).find((n: any) => n.type === 'Button' && n.props.key === 'legend')
+  at('').props.onPress()
+  expect(pressed).toBe(1)
+  expect(at('').props.autoFocus).toBeUndefined()
+  expect(at('legend').props.autoFocus).toBe(true) // the pane that comes back from the legend puts the ring on the button
+})
+
+test('the legend pane has a title, a hint, the 12 rows and a Back button, in the colours of the preset, at every width', () => {
+  for (const name of PRESET_NAMES) for (const cols of [24, 50, 140]) {
+    const tree: any = legendPane(table as never, { theme: (PRESETS as any)[name], cols })
+    const lines = tree.children.map(textOf)
+    expect(lines[0]).toBe(width('⎈ QUARTERDECK LEGEND') <= cols ? '⎈ QUARTERDECK LEGEND' : lines[0])
+    expect(lines[1].startsWith('Enter or Esc')).toBe(true)
+    expect(tree.children).toHaveLength(LEGEND_ROWS)
+    expect(tree.children.at(-1).props).toMatchObject({ key: 'back', label: '← Back', autoFocus: true })
+    for (const l of lines) expect(width(l)).toBeLessThanOrEqual(cols)
+  }
+  const rows = (legendPane(table as never, { theme: PRESETS.monochrome, cols: 50 }) as any).children.slice(2, 14).map(textOf)
+  expect(rows[11]).toBe('alpha-mate  no colour of its own here') // monochrome has no identity colour
+  expect(rows[0]).toBe('⎈  firstmate')
+})
+
+// --- the legend in its own pane: Enter opens it, Esc comes back ---
+
+const PICK = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
+const LEG = { ...RENDER, requestId: LEGEND_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
+const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
+
+test('Enter on Legend… opens the legend pane focused and closes the settings pane, started together', async ($, on) => {
+  const w = world(on, { now: 0 })
   await $.session.start(START)
-  await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
-  const props = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
-  let ui = await $.ui.mount({ ...props, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /name colour = its deck/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /no colour of its own/ })).toBeUndefined()
+  await $.command.run(SETTINGS)
+  const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  await ui.press({ key: 'legend' })
   await ui.unmount()
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
-  ui = await $.ui.mount({ ...props, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /no colour of its own/ })).toBeDefined() // the legend changed with the preset
+  expect(w.journal.opens.map((o) => o.id)).toEqual([SETTINGS_PANE, LEGEND_PANE])
+  expect(w.journal.opens[1]).toMatchObject({ focus: true, closeOnEscape: true, rows: LEGEND_ROWS })
+  expect(w.pane.ups.has(LEGEND_PANE)).toBe(true)
+  expect(w.pane.ups.has(SETTINGS_PANE)).toBe(false)
+  expect(w.stored).toEqual({}) // nothing is saved
+  expect(w.journal.writes).toBe(0)
+  const lv = await $.ui.mount({ ...LEG, surface: 'terminal' })
+  expect(await lv.find({ type: 'Text', text: /name colour = its deck/ })).toBeDefined()
+  await lv.unmount()
+})
+
+test('the legend pane is drawn in the saved preset, not the one the ring left', async ($, on) => {
+  world(on, { now: 0, store: { colours: 'monochrome' } })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:high-contrast' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' }) // leaving the Preset row puts the preview back to saved
+  const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  await ui.press({ key: 'legend' })
   await ui.unmount()
+  const lv = await $.ui.mount({ ...LEG, surface: 'terminal' })
+  expect(await lv.find({ type: 'Text', text: /no colour of its own here/ })).toBeDefined()
+  await lv.unmount()
+})
+
+async function inLegend($: any, on: any) {
+  const w = world(on, { now: 0 })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  await ui.press({ key: 'legend' })
+  await ui.unmount()
+  return w
+}
+
+test('Enter on ← Back closes the legend and brings the settings pane back focused, with the ring on Legend…', async ($, on) => {
+  const w = await inLegend($, on)
+  const lv = await $.ui.mount({ ...LEG, surface: 'terminal' })
+  expect((await lv.find({ type: 'Button', key: 'back' }))?.props.autoFocus).toBe(true) // Back holds the ring at once: Enter goes back
+  await lv.press({ key: 'back' })
+  await lv.unmount()
+  expect(w.pane.ups.has(LEGEND_PANE)).toBe(false)
+  expect(w.pane.ups.has(SETTINGS_PANE)).toBe(true)
+  expect(w.journal.opens.at(-1)).toMatchObject({ id: SETTINGS_PANE, focus: true, closeOnEscape: true, rows: PICKER_ROWS })
+  const back = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  expect((await back.find({ type: 'Button', key: 'legend' }))?.props.autoFocus).toBe(true)
+  await back.unmount()
+  w.escape(SETTINGS_PANE) // a second Esc closes the settings pane for good
+  expect(w.pane.ups.size).toBe(0)
+  expect(w.stored).toEqual({}) // nothing is saved on the round trip
+})
+
+test('IF the host does not place the settings pane on the way back, THEN it is closed again and nothing hidden is left', async ($, on) => {
+  const w = await inLegend($, on)
+  w.refuse.add(SETTINGS_PANE)
+  const lv = await $.ui.mount({ ...LEG, surface: 'terminal' })
+  await lv.press({ key: 'back' })
+  await lv.unmount()
+  expect(w.pane.ups.size).toBe(0) // the legend is gone and so is the unplaced settings pane
+  await w.clock.advance(10_000)
+  expect(w.pane.ups.size).toBe(0)
+})
+
+// The Esc path: the ui.close hook calls backFromLegend with the close it started. The test engine cannot raise a close by the
+// person, so the function is run with a recording `$`; the live run covers the real Esc.
+function recorder(placed: boolean) {
+  const calls: string[] = []
+  const $: any = {
+    ui: { open: async (a: any) => (calls.push('open ' + a.id), { isPlaced: placed }), close: async (a: any) => void calls.push('close ' + a.id), invalidate: () => {} },
+    clock: { now: async () => 0, after: () => ({ cancel() {} }) },
+  }
+  return { $, calls }
+}
+
+test('Esc on the legend: the settings pane is opened in the same tick as the close is waited for, and kept when placed', async () => {
+  const { $, calls } = recorder(true)
+  const closing = Promise.resolve().then(() => void calls.push('legend closed'))
+  const done = backFromLegend($, closing)
+  expect(calls).toEqual(['open quarterdeck-settings']) // started before any await
+  await done
+  expect(calls).toEqual(['open quarterdeck-settings', 'legend closed'])
+})
+
+test('Esc on the legend: IF the settings pane is not placed (below 110 columns), THEN it is closed again', async () => {
+  const { $, calls } = recorder(false)
+  await backFromLegend($, Promise.resolve())
+  expect(calls).toEqual(['open quarterdeck-settings', 'close quarterdeck-settings'])
+})
+
+test('the command while the legend is open closes it and does not bring the settings pane back', async ($, on) => {
+  const w = world(on, { now: 0 })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  await ui.press({ key: 'legend' })
+  await ui.unmount()
+  await $.command.run(SETTINGS)
+  expect(w.pane.ups.size).toBe(0)
+  expect(w.journal.opens.map((o) => o.id)).toEqual([SETTINGS_PANE, LEGEND_PANE])
 })

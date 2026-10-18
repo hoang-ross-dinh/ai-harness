@@ -89,6 +89,7 @@ export function world(
   const fs = over.fs ?? tree()
   const { $: fake$, calls } = fake(fs, over)
   const pane = { ups: new Set<string>() }
+  const refuse = new Set<string>() // ids the host will not place: the open answers isPlaced false (a pane below the width floor), and the pane waits undrawn
   const journal = { blits: [] as { key: string; cells: string; columns?: number; rows?: number }[], panesCalls: 0, opened: 0, closed: 0, invalidations: 0, writes: 0, registered: [] as { name: string; immediate?: boolean }[], toasts: [] as string[], opens: [] as { id: string; title?: string; focus?: boolean; closeOnEscape?: boolean; rows?: number }[] }
   on('ui.toast', async (_$, e) => {
     journal.toasts.push((e as any).text)
@@ -108,7 +109,7 @@ export function world(
     journal.opened += 1
     journal.opens.push(e as never)
     pane.ups.add(e.id)
-    return { value: { isPlaced: true } }
+    return { value: refuse.has(e.id) ? { isPlaced: false, reason: 'below 110 columns' } : { isPlaced: true } } as never
   })
   on('ui.close', async (_$, e) => {
     journal.closed += 1
@@ -149,7 +150,7 @@ export function world(
   const escape = (id = 'quarterdeck') => {
     pane.ups.delete(id)
   }
-  return { clock, calls, journal, fs, escape, stored }
+  return { clock, calls, journal, fs, escape, stored, pane, refuse }
 }
 
 

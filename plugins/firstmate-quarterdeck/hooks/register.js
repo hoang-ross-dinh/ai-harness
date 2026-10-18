@@ -6,7 +6,7 @@ import { quarterdeck } from './draw.js'
 import { MockDataSource } from './mock.js'
 import { TOUR } from './scenario.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
-import { BLINK_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, SPEED_KEY, STYLE_KEY, settingsPane } from './settings.js'
+import { BLINK_KEY, LEGEND_KEY, LEGEND_PANE, LEGEND_ROWS, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, SPEED_KEY, STYLE_KEY, legendPane, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
 import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './blink.js'
@@ -363,6 +363,38 @@ async function chooseRefresh($, name) {
   }
 }
 
+// Enter on the Legend… button: the legend opens in a pane of its own and the settings pane closes. The close and the open are
+// started together, with no await before either: the open then answers the person's press (placed at any width), and the
+// new pane gets the keyboard because the old one no longer holds it (checked live: opened after the close was awaited, the
+// legend was placed but had no keyboard). Esc on the legend brings the settings pane back (see the ui.close hook).
+async function openLegend($) {
+  sample.stop()
+  try {
+    await Promise.all([$.ui.close({ id: SETTINGS_PANE }), $.ui.open({ id: LEGEND_PANE, title: 'Quarterdeck legend', focus: true, closeOnEscape: true, rows: LEGEND_ROWS, columns: COLUMNS })])
+  } catch {
+    // a refused open or close: nothing more to do
+  }
+}
+
+// Back from the legend, by Esc or by the Back button: the settings pane opens with the ring on Legend…, started in the same tick
+// as the close of the legend (`closing`, a promise). The host places an open that answers a press at any width and one that
+// answers Esc only from 110 columns (checked live), so IF the pane is not placed, THEN it is closed again: the person is left
+// with no pane and no hidden one. Exported for the test.
+export async function backFromLegend($, closing) {
+  focused = LEGEND_KEY
+  const opening = openSettings($)
+  try {
+    const opened = await opening
+    await closing
+    if (opened.isPlaced) await restartSample($)
+    else await $.ui.close({ id: SETTINGS_PANE })
+  } catch {
+    // a refused open or close: nothing more to do
+  }
+}
+
+const openSettings = ($) => $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
+
 // Enter on a preset: save it, apply it and close the picker. This is the mod's only write, and it writes the choice only.
 async function choose($, name) {
   try {
@@ -447,9 +479,11 @@ export function register(on) {
       applyColours($, name)
       return { text: 'quarterdeck: colours set to ' + PRESETS[name].label }
     }
-    if (await paneUp($, SETTINGS_PANE)) {
+    const [legendUp, settingsUp] = [await paneUp($, LEGEND_PANE), await paneUp($, SETTINGS_PANE)]
+    if (legendUp || settingsUp) {
       sample.stop()
-      await $.ui.close({ id: SETTINGS_PANE })
+      if (legendUp) await $.ui.close({ id: LEGEND_PANE }) // a close by the plugin: the settings pane does not come back
+      if (settingsUp) await $.ui.close({ id: SETTINGS_PANE })
       return {}
     }
     picked = colours
@@ -457,7 +491,7 @@ export function register(on) {
     pickedSpeed = speed
     pickedStyle = style
     focused = PRESET_KEY + colours // the saved preset holds the ring at the opening
-    await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
+    await openSettings($)
     await restartSample($)
     return {}
   })
@@ -485,6 +519,12 @@ export function register(on) {
   })
 
   on('ui.close', async ($, e, next) => {
+    // Esc on the legend (a close by the person): the settings pane comes back (backFromLegend)
+    if (active && e.id === LEGEND_PANE && e.origin?.kind === 'person') {
+      const closing = next(e)
+      await backFromLegend($, closing)
+      return closing
+    }
     if (active && e.id === SETTINGS_PANE) sample.stop() // Escape or a close from outside: the sample blink ends with its pane
     if (!active || e.id !== PANE) return next(e)
     try {
@@ -497,8 +537,9 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, name), pressLegend: () => void openLegend($), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
+    if (active && e.requestId === LEGEND_PANE) return legendPane($.ui.resolve(e), { theme: themeOf(colours), cols: bodyCols(e), pressBack: () => void backFromLegend($, $.ui.close({ id: LEGEND_PANE })) })
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
     const line = (text, dim) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] })
