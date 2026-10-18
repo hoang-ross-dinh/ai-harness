@@ -50,7 +50,7 @@ export const PRESET_NAMES = Object.keys(PRESETS)
 export const DEFAULT_PRESET = 'default'
 export const DEFAULT_THEME = PRESETS[DEFAULT_PRESET]
 
-const ALIASES = { 'colour-blind-safe': 'colour-blind', 'color-blind': 'colour-blind', 'color-blind-safe': 'colour-blind', colourblind: 'colour-blind', highcontrast: 'high-contrast', mono: 'monochrome' }
+const ALIASES = { 'colour-blind-safe': 'colour-blind', 'color-blind': 'colour-blind', 'color-blind-safe': 'colour-blind', colourblind: 'colour-blind', highcontrast: 'high-contrast', contrast: 'high-contrast', mono: 'monochrome' }
 
 // A preset name from user text or the store, or null when it names none.
 export function presetName(text) {

@@ -61,6 +61,10 @@ test('monochrome is gray only and keeps the two flight directions a clear shade 
   expect(Math.abs((m.up.rgb & 255) - (m.lane.rgb & 255))).toBeGreaterThanOrEqual(24) // a report is not lost on the lane
 })
 
+test('the row words of the Preset row are names the command accepts', () => {
+  expect(['default', 'contrast', 'colour-blind', 'mono'].map((w) => presetName(w))).toEqual(PRESET_NAMES)
+})
+
 test('names resolve with aliases, and an unknown name or a bad stored value gives the default', () => {
   expect(presetName('High-Contrast')).toBe('high-contrast')
   expect(presetName(' colour-blind-safe ')).toBe('colour-blind')

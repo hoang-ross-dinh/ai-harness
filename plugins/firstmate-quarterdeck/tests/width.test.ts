@@ -95,7 +95,7 @@ test('a crew too long for the lanes draws no lanes at any width: the gutter leav
 test('the sample and the settings pane fit every width, with no row wider than the pane', () => {
   for (const cols of WIDTHS) {
     for (const name of Object.keys(PRESETS)) {
-      const tree = settingsPane(table as never, { saved: 'default', picked: name, blink: '5s', pickedBlink: '5s', refresh: '10s', pickedRefresh: '10s', cols, press: () => {} })
+      const tree = settingsPane(table as never, { saved: 'default', picked: name, blink: '5s', pickedBlink: '5s', refresh: '10s', cols, press: () => {} })
       for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(cols)
       for (const b of walk(tree).filter((n) => n.type === 'Button')) expect(width(b.props.label)).toBeLessThanOrEqual(cols)
       // a row of choices is no wider than the pane, and wraps in more rows when it does not fit
