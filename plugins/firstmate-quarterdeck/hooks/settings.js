@@ -64,7 +64,7 @@ export const PRESET_ROW = { default: 'default', 'high-contrast': 'contrast', 'co
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const WRAP = 'truncate-end'
 
-// The legend of every symbol, in the colours of the highlighted preset: one row per symbol, mark then meaning.
+// The legend of every symbol, in the colours of the saved preset (the pane draws it so): one row per symbol, mark then meaning.
 // A row is a list of segments { text, color?, dim? }. It is cut to the pane width like every other line.
 // Synthetic text only.
 export class Legend {

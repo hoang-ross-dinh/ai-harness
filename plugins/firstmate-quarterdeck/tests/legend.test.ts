@@ -1,4 +1,4 @@
-// The legend under the sample of /quarterdeck-settings: one row per symbol, in the colours of the highlighted preset.
+// The legend under the sample of /quarterdeck-settings: one row per symbol, in the colours of the saved preset.
 import { expect, test } from 'claude-code/testing'
 import { backFromLegend } from '../hooks/register.js'
 import { LEGEND_PANE, LEGEND_ROWS, SETTINGS_PANE, Legend, PICKER_ROWS, legendPane, settingsPane, treeRows } from '../hooks/settings.js'
@@ -89,7 +89,7 @@ test('the legend pane has a title, a hint, the 12 rows and a Back button, in the
     const lines = tree.children.map(textOf)
     expect(lines[0]).toBe(width('⎈ QUARTERDECK LEGEND') <= cols ? '⎈ QUARTERDECK LEGEND' : lines[0])
     expect(lines[1].startsWith('Enter or Esc')).toBe(true)
-    expect(tree.children).toHaveLength(LEGEND_ROWS)
+    expect(treeRows(tree)).toBe(LEGEND_ROWS) // the rows drawn, not the children
     expect(tree.children.at(-1).props).toMatchObject({ key: 'back', label: '← Back', autoFocus: true })
     for (const l of lines) expect(width(l)).toBeLessThanOrEqual(cols)
   }
@@ -198,6 +198,30 @@ test('Esc on the legend: IF the settings pane is not placed (below 110 columns),
   const { $, calls } = recorder(false)
   await backFromLegend($, Promise.resolve())
   expect(calls).toEqual(['open quarterdeck-settings', 'close quarterdeck-settings'])
+})
+
+test('IF the host does not place the legend, THEN it is closed and the settings pane comes back, with no hidden pane', async ($, on) => {
+  const w = world(on, { now: 0 })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  w.refuse.add(LEGEND_PANE)
+  const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  await ui.press({ key: 'legend' })
+  await ui.unmount()
+  expect([...w.pane.ups]).toEqual([SETTINGS_PANE]) // the legend is gone and the settings pane is open
+  expect(w.journal.opens.map((o) => o.id)).toEqual([SETTINGS_PANE, LEGEND_PANE, SETTINGS_PANE])
+  await $.command.run(SETTINGS) // the next command closes the settings pane: one command, not two
+  expect(w.pane.ups.size).toBe(0)
+})
+
+test('a refused close of the legend while the settings pane opens is not an unhandled rejection', async () => {
+  const $: any = {
+    ui: { open: async () => { throw new Error('refused') }, close: async () => {}, invalidate: () => {} },
+    clock: { now: async () => 0, after: () => ({ cancel() {} }) },
+  }
+  const closing = Promise.reject(new Error('close refused'))
+  await backFromLegend($, closing) // the open fails first: the close rejection must be handled
+  await new Promise((r) => setTimeout(r, 0)) // a rejection nobody handles would fail the run here
 })
 
 test('the command while the legend is open closes it and does not bring the settings pane back', async ($, on) => {

@@ -370,7 +370,12 @@ async function chooseRefresh($, name) {
 async function openLegend($) {
   sample.stop()
   try {
-    await Promise.all([$.ui.close({ id: SETTINGS_PANE }), $.ui.open({ id: LEGEND_PANE, title: 'Quarterdeck legend', focus: true, closeOnEscape: true, rows: LEGEND_ROWS, columns: COLUMNS })])
+    const [, opened] = await Promise.all([$.ui.close({ id: SETTINGS_PANE }), $.ui.open({ id: LEGEND_PANE, title: 'Quarterdeck legend', focus: true, closeOnEscape: true, rows: LEGEND_ROWS, columns: COLUMNS })])
+    // IF the host does not place the legend, THEN no pane is left hidden: it is closed and the settings pane comes back.
+    if (!opened?.isPlaced) {
+      await $.ui.close({ id: LEGEND_PANE })
+      if ((await openSettings($)).isPlaced) await restartSample($)
+    }
   } catch {
     // a refused open or close: nothing more to do
   }
@@ -383,6 +388,7 @@ async function openLegend($) {
 export async function backFromLegend($, closing) {
   focused = LEGEND_KEY
   const opening = openSettings($)
+  closing.catch(() => {}) // a refused close is seen below, and must not be an unhandled rejection when the open fails first
   try {
     const opened = await opening
     await closing
