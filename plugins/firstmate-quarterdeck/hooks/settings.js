@@ -1,7 +1,8 @@
 // quarterdeck settings pane: a pure drawing from the saved settings and the highlighted ones to an element tree.
-// It takes the element table `ui` and never `$`. The sample is the real quarterdeck drawing of an invented crew,
-// painted in the highlighted preset, so it shows every mark, the lanes and both flight colours.
-import { quarterdeck } from './draw.js'
+// It takes the element table `ui` and never `$`. The sample is 4 lines of the real quarterdeck drawing of an invented crew
+// (the firstmate, one second mate, one worker and one log line), painted in the highlighted preset: the lanes with a flight
+// of each colour, and the name of the second mate that blinks.
+import { Deck, LogRow, Station } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
@@ -15,34 +16,44 @@ export const REFRESH_KEY = 'refresh:'
 export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
-export const PICKER_ROWS = 34 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 11 lines: 12), the legend (rule and 12 rows: 13). A test counts the drawn rows.
+export const PICKER_ROWS = 27 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the legend (rule and 12 rows: 13). A test counts the drawn rows.
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {
   firstmate: { ...st('firstmate', 'working'), age: 'now' },
-  decks: [
-    { lastAt: 0, mate: { ...st('alpha-mate', 'working', 'on track'), kind: 'secondmate' }, workers: [st('alpha-worker-1', 'waiting', 'need a call'), st('alpha-worker-2', 'stopped', 'window closed')] },
-    { lastAt: 0, mate: { ...st('beta-mate', 'idle', 'all done'), kind: 'secondmate' }, workers: [st('beta-worker-1', 'idle', 'all done')] },
-  ],
+  decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working', 'on track'), kind: 'secondmate' }, workers: [st('alpha-worker-1', 'waiting', 'need a call')] }],
   messages: [],
 }
-const SAMPLE_LOG = [
-  { at: 60000, from: 'firstmate', to: 'alpha-mate', dir: 'down', text: 'sample instruction' },
-  { at: 0, from: 'alpha-worker-1', to: 'alpha-mate', dir: 'up', text: 'sample report' },
-]
+const SAMPLE_MESSAGE = { at: 0, from: 'firstmate', fromRole: 'fm', to: 'alpha-mate', toRole: 'sm', dir: 'down', text: 'new task' }
 // One instruction and one report frozen mid-flight, so the sample shows both colours and a trail.
 const FLIGHTS = [
   [{ from: 'firstmate', to: 'alpha-mate', dir: 'down' }, 2],
   [{ from: 'alpha-worker-1', to: 'alpha-mate', dir: 'up' }, 1],
 ]
 
-export function sampleView(theme, cols, reversed) {
+// The 4 lines of the sample: the lanes Raster (3 rows) beside the firstmate, the second mate and its worker, then one log line.
+// The firstmate line sits on the fan-out row of the lanes, which is how 3 lane rows serve 3 lines.
+export function sampleLines(ui, theme, cols, reversed = () => false) {
+  const { Box, Raster } = ui
   const p = plan(SAMPLE, { now: 0, cols })
   const flights = FLIGHTS.map(([m, pos]) => Object.assign(makeFlight(flightPath(p, m), m, theme), { pos }))
-  return { crew: SAMPLE, log: SAMPLE_LOG, now: 0, mode: 'collapse', theme, cols, reversed, paint: (key, rows, colours) => toBase64(paintTriplets(rows, key, flights, theme.lane.rgb, colours)) }
+  const cells = toBase64(paintTriplets(p.lanes, 'lanes', flights, theme.lane.rgb, p.graph.colours(theme)))
+  return [
+    Box({
+      flexDirection: 'row',
+      children: [
+        Raster({ key: 'lanes', columns: p.gutter, rows: p.lanes.length, cells }),
+        Box({
+          flexDirection: 'column',
+          flexGrow: 1,
+          children: [new Station(SAMPLE.firstmate, { firstmate: true, theme, reversed: reversed('firstmate') }).draw(ui, 'fm', cols - p.gutter), ...new Deck(p.decks[0], 0, theme, reversed).draw(ui, cols, p.gutter)],
+        }),
+      ],
+    }),
+    new LogRow(SAMPLE_MESSAGE, 0, theme).draw(ui, cols),
+  ]
 }
 
-// The short text of a preset in its row of choices (the full label is in the sample title and in the command answer).
 // Every row text is also a name or alias that presetName accepts (a test checks it), and a new preset needs an entry here.
 const PRESET_ROW = { default: 'default', 'high-contrast': 'contrast', 'colour-blind': 'colour-blind', monochrome: 'mono' }
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
@@ -179,7 +190,7 @@ function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = 
       ...choiceRows(ui, { label: 'Style', prefix: STYLE_KEY, names: STYLE_NAMES, saved: style, press: pressStyle, cols, focused, shown: (n) => STYLE_LABELS[n] }),
       ...choiceRows(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh, cols, focused }),
       Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle.trimEnd() + (sampleTitle.length < cols ? ' ' + '─'.repeat(Math.max(0, cols - sampleTitle.length)) : ''), cols)] }),
-      quarterdeck(ui, sampleView(themeOf(picked), cols, reversed)),
+      ...sampleLines(ui, themeOf(picked), cols, reversed),
       ...new Legend(themeOf(picked)).draw(ui, cols),
     ],
   })

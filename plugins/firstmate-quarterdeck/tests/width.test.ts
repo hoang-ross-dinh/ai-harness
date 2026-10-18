@@ -5,7 +5,7 @@ import { flightPath } from '../hooks/anim.js'
 import { shortName } from '../hooks/feed.js'
 import { MIN_COLS, MIN_TEXT, logString, plan, stationParts, width } from '../hooks/layout.js'
 import { PRESETS } from '../hooks/theme.js'
-import { SETTINGS_PANE, sampleView, settingsPane } from '../hooks/settings.js'
+import { SETTINGS_PANE, sampleLines, settingsPane } from '../hooks/settings.js'
 import { BLINK_NAMES } from '../hooks/blink.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
 import { FRAME_MS } from '../hooks/anim.js'
@@ -104,8 +104,7 @@ test('the sample and the settings pane fit every width, with no row wider than t
       expect(keys.filter((k: string) => k.startsWith('blink:'))).toEqual(BLINK_NAMES.map((n) => 'blink:' + n)) // every choice is still there
       expect(keys.filter((k: string) => k.startsWith('refresh:'))).toEqual(REFRESH_NAMES.map((n) => 'refresh:' + n))
     }
-    const sample = sampleView(PRESETS.default, cols)
-    for (const l of texts(quarterdeck(table, sample))) expect(width(l)).toBeLessThanOrEqual(cols)
+    for (const l of sampleLines(table as never, PRESETS.default, cols).flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
   }
 })
 

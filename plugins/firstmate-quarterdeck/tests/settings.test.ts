@@ -1,9 +1,8 @@
 // /quarterdeck-settings: the presets, the picker drawing, the command, the stored choice.
 import { expect, test } from 'claude-code/testing'
-import { SETTINGS_PANE, settingsPane, sampleView } from '../hooks/settings.js'
-import { quarterdeck } from '../hooks/draw.js'
+import { SETTINGS_PANE, settingsPane, sampleLines, treeRows } from '../hooks/settings.js'
 import { FRAME_MS } from '../hooks/anim.js'
-import { DIR, STATE } from '../hooks/layout.js'
+import { DIR, STATE, width } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/theme.js'
 import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/blink.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
@@ -104,33 +103,37 @@ test('the picker lists the 4 presets as buttons, and the saved one holds the foc
   expect(buttons.map((b) => b.props.label)).toEqual(['default', 'contrast', 'colour-blind', 'mono ✓'])
 })
 
-test('the sample draws every mark and the lanes in the highlighted preset, and nothing in another', () => {
+test('the sample draws its marks and the lanes in the highlighted preset, and nothing in another', () => {
   for (const name of PRESET_NAMES) {
     const theme = (PRESETS as any)[name]
     const tree = settingsPane(table as never, { saved: 'default', picked: name, cols: 50, press: () => {} })
     const nodes = walk(tree)
-    const text = nodes.filter((n) => n.type === 'Text').map(textOf).join('\n')
-    for (const mark of ['⎈', '●', '○', '◆', '✖', '▼', '▲']) expect(text).toContain(mark)
-    const colours = new Set(nodes.filter((n) => n.type === 'Text' && n.props.color).map((n) => n.props.color))
-    for (const role of ['working', 'idle', 'waiting', 'stopped', 'down', 'up']) expect(colours.has(theme[role].text)).toBe(true)
+    const sample = sampleLines(table as never, theme, 50)
+    const text = sample.flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf).join('\n')
+    for (const mark of ['⎈', '●', '◆', '▼']) expect(text).toContain(mark) // firstmate, working, waiting, instruction
+    const colours = new Set(sample.flatMap((n) => walk(n)).filter((n) => n.type === 'Text' && n.props.color).map((n) => n.props.color))
+    for (const role of ['working', 'waiting', 'down']) expect(colours.has(theme[role].text)).toBe(true)
     const lanes = nodes.find((n) => n.type === 'Raster')!
     const fg = new Set(Array.from(cellsOf(lanes.props.cells)).filter((_, i) => i % 3 === 1))
     expect(fg.has(theme.lane.rgb)).toBe(true) // the lane
     expect(fg.has(theme.down.rgb)).toBe(true) // a flight down
     expect(fg.has(theme.up.rgb)).toBe(true) // a flight up
-    expect(text).toContain('sample: ' + theme.label)
+    expect(nodes.filter((n) => n.type === 'Text').map(textOf).join('\n')).toContain('sample: ' + theme.label)
   }
 })
 
-test('the sample is a real quarterdeck drawing: lanes, a turn at each mate, and it fits the pane', () => {
-  for (const cols of [50, 45, 30]) {
-    const v = sampleView(PRESETS.default, cols)
-    const tree = quarterdeck(table as never, v)
-    const lines = walk(tree).filter((n) => n.type === 'Text').map(textOf)
-    for (const l of lines) expect([...l].length).toBeLessThanOrEqual(cols)
+test('the sample is 4 lines: the firstmate, a second mate, a worker and a log line, and it fits the pane', () => {
+  for (const cols of [50, 45, 30, 24]) {
+    const lines = sampleLines(table as never, PRESETS.default, cols)
+    expect(lines.reduce((n, l) => n + treeRows(l), 0)).toBe(4)
+    for (const l of lines.flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  const rows = (walk(quarterdeck(table as never, sampleView(PRESETS.default, 50))).find((n) => n.type === 'Raster')!).props.rows
-  expect(rows).toBe(1 + 3 + 2) // fan-out, alpha-mate and its 2 workers, beta-mate and its worker
+  const [deck, log] = sampleLines(table as never, PRESETS.default, 50)
+  const stations = walk(deck).filter((n) => n.type === 'Text' && (n.props.key === 'fm' || /^st-/.test(n.props.key ?? ''))).map(textOf)
+  expect(stations).toHaveLength(3)
+  expect(stations.map((t) => /(firstmate|alpha-mate|alpha-worker-1)/.exec(t)![1])).toEqual(['firstmate', 'alpha-mate', 'alpha-worker-1'])
+  expect(walk(deck).find((n) => n.type === 'Raster')!.props.rows).toBe(3) // fan-out row (beside the firstmate), the mate row, the worker row
+  expect(textOf(log)).toMatch(/\[fm\] firstmate ▼ \[sm\] alpha-mate  new task/)
 })
 
 // --- the command and the pane ---

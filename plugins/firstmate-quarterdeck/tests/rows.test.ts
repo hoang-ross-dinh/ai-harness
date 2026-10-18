@@ -3,6 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { PICKER_ROWS, settingsPane, treeRows } from '../hooks/settings.js'
 import { width } from '../hooks/layout.js'
+import { PRESETS, PRESET_NAMES } from '../hooks/theme.js'
 
 const table = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
@@ -14,8 +15,8 @@ const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : 
 const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 const draw = (cols: number, over: Record<string, unknown> = {}) => settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {}, ...over })
 // Pinned counts, a change of wording or of a width breaks them on purpose: 24 columns has 5 labels on their own lines, wrapped choices and a 2-line hint; 40 to 48 columns wrap the Preset and Style rows.
-const NARROW_ROWS = 43
-const MID_ROWS = 36
+const NARROW_ROWS = 36
+const MID_ROWS = 29
 
 test('PICKER_ROWS is the drawn row count at 50 columns and at any wider width', () => {
   for (const cols of [50, 77, 140]) expect(treeRows(draw(cols))).toBe(PICKER_ROWS)
@@ -48,5 +49,19 @@ test('the pane has no wait note and the Colours section is one Preset row', () =
   expect(lines[at + 1].trim()).toBe('Preset')
   const next = lines.findIndex((l, i) => i > at && /^── /.test(l))
   expect(lines.slice(at + 1, next).map((l) => l.trim()).filter(Boolean)).toEqual(['Preset']) // only the label sits between the rule and the next rule
-  expect(lines.filter((l) => /^── /.test(l)).map((l) => l.split(' ')[1].replace(':', ''))).toEqual(['Colours', 'Motion', 'sample', 'messages', 'legend'])
+  expect(lines.filter((l) => /^── /.test(l)).map((l) => l.split(' ')[1].replace(':', ''))).toEqual(['Colours', 'Motion', 'sample', 'legend'])
+})
+
+// --- the 4-line sample keeps a flight dot and the blink ---
+
+test('the sample shows a flight dot of each direction in the highlighted preset, and blinks the name of its second mate', () => {
+  for (const name of PRESET_NAMES) {
+    const theme = (PRESETS as any)[name]
+    const tree = draw(50, { picked: name, reversed: (id: string) => (id === 'alpha-mate' ? { style: 'reverse', dir: 'down' } : false) })
+    const cells = new Uint32Array(Uint8Array.from(atob(walk(tree).find((n) => n.type === 'Raster')!.props.cells), (c) => c.charCodeAt(0)).buffer)
+    const heads = (rgb: number) => Array.from({ length: cells.length / 3 }, (_, i) => [cells[i * 3], cells[i * 3 + 1]]).filter(([cp, fg]) => cp === 0x25cf && fg === rgb)
+    expect(heads(theme.down.rgb)).toHaveLength(1) // the instruction dot (head of the trail) in the preset's colour
+    expect(heads(theme.up.rgb)).toHaveLength(1) // the report dot
+    expect(walk(tree).filter((n) => n.props?.inverse).map(textOf)).toEqual(['alpha-mate']) // the blink
+  }
 })
