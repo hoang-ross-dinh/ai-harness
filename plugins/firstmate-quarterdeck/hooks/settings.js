@@ -5,7 +5,7 @@ import { quarterdeck } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
-import { DEFAULT_REFRESH, REFRESH_NAMES, longestWait } from './refresh.js'
+import { DEFAULT_REFRESH, REFRESH_NAMES } from './refresh.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
@@ -15,7 +15,7 @@ export const REFRESH_KEY = 'refresh:'
 export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
-export const PICKER_ROWS = 39 // the rows the pane draws at 50 columns: title and hint (2), Colours (header and 4 presets: 5), Motion (header, Blink, Speed, Style (2 rows), Refresh and its note: 7), the sample (divider and 11 lines: 12), the legend (rule and 12 rows: 13). A test counts the drawn rows.
+export const PICKER_ROWS = 34 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 11 lines: 12), the legend (rule and 12 rows: 13). A test counts the drawn rows.
 
 const st = (id, state, last = '') => ({ id, name: id, kind: 'ship', state, age: '1m', last })
 const SAMPLE = {
@@ -42,6 +42,8 @@ export function sampleView(theme, cols, reversed) {
   return { crew: SAMPLE, log: SAMPLE_LOG, now: 0, mode: 'collapse', theme, cols, reversed, paint: (key, rows, colours) => toBase64(paintTriplets(rows, key, flights, theme.lane.rgb, colours)) }
 }
 
+// The short text of a preset in its row of choices (the full label is in the sample title and in the command answer).
+const PRESET_ROW = { default: 'default', 'high-contrast': 'contrast', 'colour-blind': 'colour-blind', monochrome: 'mono' }
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const WRAP = 'truncate-end'
 
@@ -98,16 +100,17 @@ function hint(ui, cols, scrolls) {
 // A section header: a dim rule with the title in it, as wide as the pane.
 const rule = (title, cols) => '── ' + title + ' ' + '─'.repeat(Math.max(0, cols - title.length - 4))
 
-// The rows of choices: a label, then one Button per choice, the saved one marked. Enter on a choice calls `press(name)`.
+// The rows of choices: a label, then one Button per choice, the saved one marked with ✓. Enter on a choice calls `press(name)`.
 // A row that is wider than the pane goes on in a second row under the first choice, so no row is wider than `cols`.
-// `shown(name)` is the text of a choice when it is not its name. WHERE the pane is narrower than NARROW, the label has a
+// `shown(name)` is the text of a choice when it is not its name. `autoFocus` is the name of the choice that holds the ring at
+// the opening. WHERE the pane is narrower than NARROW, the label has a
 // line of its own and the choices have the whole width.
 const LABEL = 10 // a marker column (`▸ ` or two blanks), the label and a blank
 export const MARKER = '▸'
 const NARROW = 40
-function choiceRows(ui, { label, prefix, names, saved, press, cols, focused = '', shown = (n) => n }) {
+function choiceRows(ui, { label, prefix, names, saved, press, cols, focused = '', shown = (n) => n, autoFocus }) {
   const { Box, Text, Button } = ui
-  const text = (name) => shown(name) + (name === saved ? ' (saved)' : '')
+  const text = (name) => shown(name) + (name === saved ? ' ✓' : '')
   const gutter = cols >= NARROW ? LABEL : 0
   const tag = (focused.startsWith(prefix) ? MARKER : ' ') + ' ' + label // the row that holds the focus ring is marked
   const lines = [[]]
@@ -129,7 +132,7 @@ function choiceRows(ui, { label, prefix, names, saved, press, cols, focused = ''
         ...(gutter ? [Text({ dimColor: true, children: [(n ? '' : tag).padEnd(gutter)] })] : []),
         ...line.flatMap((name, i) => [
           ...(i ? [Text({ key: prefix + 'gap-' + name, children: ['  '] })] : []),
-          Button({ key: prefix + name, label: text(name), plain: true, onPress: () => press(name) }),
+          Button({ key: prefix + name, label: text(name), plain: true, ...(name === autoFocus ? { autoFocus: true } : {}), onPress: () => press(name) }),
         ]),
       ],
     }),
@@ -137,8 +140,8 @@ function choiceRows(ui, { label, prefix, names, saved, press, cols, focused = ''
   return gutter ? rows : [Text({ key: prefix + 'label', dimColor: true, children: [tag] }), ...rows]
 }
 
-// The settings pane, in sections: Colours (the presets) and Motion (the blink time, speed and style, and the refresh interval), then the sample and the legend.
-// state: { saved, picked } are preset names, { blink, pickedBlink } blink names and { refresh, pickedRefresh } refresh names. `press(name)` is what Enter on a
+// The settings pane, in sections: Colours (one row of presets) and Motion (the blink time, speed and style, and the refresh interval), then the sample and the legend.
+// state: { saved, picked } are preset names, { blink, pickedBlink } blink names and { refresh } a refresh name. `press(name)` is what Enter on a
 // preset does and `pressBlink(name)` what Enter on a blink time does. `reversed(id)` tells the sample which name is in
 // reverse video (the sample blinks its receiver for the highlighted blink time).
 // The rows a drawn tree takes: a Text or Button is 1 row, a Raster its `rows`, a row Box its tallest child, a column Box the sum.
@@ -158,7 +161,7 @@ export function settingsPane(ui, opts) {
   return opts.bodyRows !== undefined && treeRows(whole) > opts.bodyRows ? settingsBody(ui, opts, true) : whole
 }
 
-function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, pickedRefresh = refresh, reversed, focused = '', cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {} }, scrolls) {
+function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, reversed, focused = '', cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {} }, scrolls) {
   const { Box, Text, Button } = ui
   const head = (title) => Text({ dimColor: true, wrap: WRAP, children: [rule(title, cols)] })
   const sampleTitle = '── sample: ' + PRESETS[picked].label + ' · blink ' + pickedBlink + ' ' + pickedSpeed + 'ms ' + pickedStyle + ' '
@@ -168,21 +171,12 @@ function settingsBody(ui, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = 
       Text({ bold: true, wrap: WRAP, children: [fit('⎈ QUARTERDECK SETTINGS', cols)] }),
       ...hint(ui, cols, scrolls),
       head('Colours'),
-      ...PRESET_NAMES.map((name) =>
-        Button({
-          key: PRESET_KEY + name,
-          label: fit(PRESETS[name].label + (name === saved ? '  (saved)' : ''), cols),
-          plain: true,
-          ...(name === saved ? { autoFocus: true } : {}),
-          onPress: () => press(name),
-        }),
-      ),
+      ...choiceRows(ui, { label: 'Preset', prefix: PRESET_KEY, names: PRESET_NAMES, saved, press, cols, focused, shown: (n) => PRESET_ROW[n], autoFocus: saved }),
       head('Motion'),
       ...choiceRows(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink, cols, focused }),
       ...choiceRows(ui, { label: 'Speed', prefix: SPEED_KEY, names: SPEED_NAMES, saved: speed, press: pressSpeed, cols, focused, shown: (n) => n + ' ms' }),
       ...choiceRows(ui, { label: 'Style', prefix: STYLE_KEY, names: STYLE_NAMES, saved: style, press: pressStyle, cols, focused, shown: (n) => STYLE_LABELS[n] }),
       ...choiceRows(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh, cols, focused }),
-      Text({ dimColor: true, wrap: WRAP, children: [fit('longest wait before a change shows: ' + longestWait(pickedRefresh) + 's', cols)] }),
       Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle.trimEnd() + (sampleTitle.length < cols ? ' ' + '─'.repeat(Math.max(0, cols - sampleTitle.length)) : ''), cols)] }),
       quarterdeck(ui, sampleView(themeOf(picked), cols, reversed)),
       ...new Legend(themeOf(picked)).draw(ui, cols),

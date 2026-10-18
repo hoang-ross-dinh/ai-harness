@@ -34,7 +34,6 @@ async function opened($: any, on: any, store: Record<string, unknown> = {}) {
 const render = ($: any, cols = 50) => $.ui.render(pickerAt(cols) as never)
 const sampleTitle = async ($: any) => texts(await render($)).find((l) => l.startsWith('── sample: '))!
 const sampleName = async ($: any) => walk(await render($)).find((n) => n.type === 'Text' && n.props?.bold && textOf(n) === 'alpha-mate')?.props
-const note = async ($: any) => texts(await render($)).find((l) => l.startsWith('longest wait'))!
 
 // --- the hint says what the keys do ---
 
@@ -78,7 +77,7 @@ test('the ring walks every choice in the order of the pane: presets, then the Bl
 
 // --- the preview follows the focus ---
 
-test('the sample shows each focused choice at once: colours, blink time, speed, style and refresh wait', async ($, on) => {
+test('the sample shows each focused choice at once: colours, blink time, speed and style', async ($, on) => {
   await opened($, on)
   for (const name of PRESET_NAMES) {
     await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:' + name })
@@ -96,10 +95,6 @@ test('the sample shows each focused choice at once: colours, blink time, speed, 
     await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:' + name })
     expect(await sampleTitle($)).toContain('ms ' + name + ' ')
   }
-  for (const [name, wait] of [['1s', '1'], ['2s', '2'], ['5s', '5'], ['10s', '10']]) {
-    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:' + name })
-    expect(await note($)).toBe(`longest wait before a change shows: ${wait}s`)
-  }
 })
 
 test('a row that the ring leaves without Enter goes back to its saved value, and so does the sample', async ($, on) => {
@@ -116,9 +111,6 @@ test('a row that the ring leaves without Enter goes back to its saved value, and
   expect(await sampleTitle($)).toContain('blink 3s 1000ms reverse')
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:1s' }) // leaves the Style row: back to dim
   expect(await sampleTitle($)).toContain('blink 3s 1000ms dim')
-  expect(await note($)).toBe('longest wait before a change shows: 1s')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:default' }) // leaves the Refresh row: back to 5s
-  expect(await note($)).toBe('longest wait before a change shows: 5s')
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'close' }) // one of the engine's own stops (its close mark): every row is saved again
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim')
 })
@@ -188,13 +180,13 @@ test('a focus event in the middle of a blink restarts the sample blink in the fo
 test('a marker ▸ shows the row that holds the ring, and moves with it', async ($, on) => {
   await opened($, on)
   const marked = async (cols = 50) => walk(await render($, cols)).filter((n) => n.type === 'Text' && /^▸ /.test(textOf(n))).map(textOf)
-  expect(await marked()).toEqual([]) // the ring is on a preset at the opening: a preset is its own row
+  expect((await marked()).map((l) => l.trim())).toEqual(['▸ Preset']) // the ring is on the saved preset at the opening
   for (const [key, label] of [['blink:2s', 'Blink'], ['speed:500', 'Speed'], ['style:pulse', 'Style'], ['refresh:2s', 'Refresh']]) {
     await $.ui.focus({ requestId: SETTINGS_PANE, key })
     expect((await marked()).map((l) => l.trim())).toEqual(['▸ ' + label]) // one marker, on that row
   }
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:default' })
-  expect(await marked()).toEqual([])
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
+  expect((await marked()).map((l) => l.trim())).toEqual(['▸ Preset'])
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' })
   expect((await marked(24)).map((l) => l.trim())).toEqual(['▸ Speed']) // narrow: the label has its own line
   expect((await marked(140)).map((l) => l.trim())).toEqual(['▸ Speed'])

@@ -1,7 +1,7 @@
 // The Refresh setting: the interval of the record read, from the store, applied at the next refresh with no reopen.
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS } from '../hooks/anim.js'
-import { DEFAULT_REFRESH, REFRESH_CHOICES, REFRESH_NAMES, longestWait, refreshMs, refreshName } from '../hooks/refresh.js'
+import { DEFAULT_REFRESH, REFRESH_CHOICES, REFRESH_NAMES, refreshMs, refreshName } from '../hooks/refresh.js'
 import { SETTINGS_PANE, settingsPane } from '../hooks/settings.js'
 import { COMMAND, MATE_HOME, RENDER, ROOT, START, world } from './support.ts'
 
@@ -30,27 +30,24 @@ test('the choices are 1s, 2s, 5s and 10s, 2s is the default, and a value that na
     expect(refreshMs(bad as never)).toBe(2000)
   }
   expect([refreshMs('1s'), refreshMs('5s'), refreshMs('10s')]).toEqual([1000, 5000, 10000])
-  expect(longestWait('10s')).toBe(10)
-  expect(longestWait('junk')).toBe(2)
 })
 
 // --- the pane row ---
 
-test('the Refresh row sits under Motion after the Blink row, marks the saved one and the line under it names the highlighted wait', () => {
+test('the Refresh row sits under Motion after the Blink row, marks the saved one and has no note under it', () => {
   const pressed: string[] = []
-  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', refresh: '5s', pickedRefresh: '10s', cols: 50, press: () => {}, pressRefresh: (n: string) => pressed.push(n) })
+  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', refresh: '5s', cols: 50, press: () => {}, pressRefresh: (n: string) => pressed.push(n) })
   const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('refresh:'))
-  expect(buttons.map((b) => b.props.label)).toEqual(['1s', '2s', '5s (saved)', '10s'])
+  expect(buttons.map((b) => b.props.label)).toEqual(['1s', '2s', '5s ✓', '10s'])
   buttons[3].props.onPress()
   expect(pressed).toEqual(['10s'])
   const l = walk(tree).filter((n) => n.type === 'Text').map(textOf)
   const at = (re: RegExp) => l.findIndex((x) => re.test(x))
-  const [motion, blink, refresh, note, sample] = [at(/^── Motion /), at(/^[▸ ] Blink/), at(/^[▸ ] Refresh/), at(/^longest wait/), at(/^── sample/)]
+  const [motion, blink, refresh, sample] = [at(/^── Motion /), at(/^[▸ ] Blink/), at(/^[▸ ] Refresh/), at(/^── sample/)]
   expect(motion).toBeLessThan(blink)
   expect(blink).toBeLessThan(refresh)
-  expect(refresh).toBeLessThan(note)
-  expect(note).toBeLessThan(sample)
-  expect(l[note]).toBe('longest wait before a change shows: 10s')
+  expect(refresh).toBeLessThan(sample)
+  expect(l.some((x) => /longest wait/.test(x))).toBe(false)
   for (const x of l) expect([...x].length).toBeLessThanOrEqual(50)
   const row = walk(tree).find((n) => n.props?.key === 'refresh:row')!
   expect(textOf(row).trim().startsWith('Refresh') || textOf(row).startsWith('▸ Refresh')).toBe(true)

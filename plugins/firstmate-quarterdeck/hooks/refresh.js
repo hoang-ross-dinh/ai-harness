@@ -10,5 +10,3 @@ export function refreshName(text) {
   return Object.hasOwn(REFRESH_CHOICES, t) ? t : null
 }
 export const refreshMs = (text) => REFRESH_CHOICES[refreshName(text) ?? DEFAULT_REFRESH]
-// The longest a change in the records waits before the pane shows it, in whole seconds.
-export const longestWait = (text) => refreshMs(text) / 1000

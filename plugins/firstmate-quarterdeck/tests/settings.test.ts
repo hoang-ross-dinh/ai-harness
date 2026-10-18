@@ -97,7 +97,7 @@ test('the picker lists the 4 presets as buttons, and the saved one holds the foc
   const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('preset:'))
   expect(buttons.map((b) => b.props.key)).toEqual(PRESET_NAMES.map((n) => 'preset:' + n))
   expect(buttons.map((b) => b.props.autoFocus)).toEqual([undefined, undefined, undefined, true])
-  expect(buttons.map((b) => b.props.label)).toEqual(['default', 'high-contrast', 'colour-blind safe', 'monochrome  (saved)'])
+  expect(buttons.map((b) => b.props.label)).toEqual(['default', 'contrast', 'colour-blind', 'mono ✓'])
 })
 
 test('the sample draws every mark and the lanes in the highlighted preset, and nothing in another', () => {
@@ -265,7 +265,7 @@ test('extra words in a name change nothing, an alias works, and a name while the
   expect(journal.opened).toBe(1)
   expect(journal.closed).toBe(0) // the picker stays open
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Button', text: 'monochrome  (saved)' })).toBeDefined() // its saved label moved
+  expect(await ui.find({ type: 'Button', text: 'mono ✓' })).toBeDefined() // its saved label moved
   await ui.unmount()
 })
 
@@ -327,7 +327,7 @@ test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Ente
   const pressed: string[] = []
   const tree = settingsPane(table as never, { saved: 'default', picked: 'default', blink: '3s', cols: 50, press: () => {}, pressBlink: (n: string) => pressed.push(n) })
   const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('blink:'))
-  expect(buttons.map((b) => b.props.label)).toEqual(['off', '1s', '2s', '3s (saved)', '5s'])
+  expect(buttons.map((b) => b.props.label)).toEqual(['off', '1s', '2s', '3s ✓', '5s'])
   buttons[4].props.onPress()
   expect(pressed).toEqual(['5s'])
   const row = walk(tree).find((n) => n.type === 'Box' && n.props.key === 'blink:row')!
@@ -375,7 +375,7 @@ test('Enter on a blink time saves it under blink, closes the pane and sets the l
   expect(journal.invalidations).toBeGreaterThan(0)
   await $.command.run(SETTINGS) // reopen: the saved one is marked
   ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Button', label: '5s (saved)' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', label: '5s ✓' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -384,7 +384,7 @@ test('a stored blink that names no time falls back to 2s, and closing the pane s
   await $.session.start(START)
   await $.command.run(SETTINGS)
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Button', label: '2s (saved)' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', label: '2s ✓' })).toBeDefined()
   await ui.unmount()
   await $.command.run(SETTINGS) // close
   await clock.advance(0)

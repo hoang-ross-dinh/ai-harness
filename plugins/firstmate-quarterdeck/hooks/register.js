@@ -6,7 +6,7 @@ import { quarterdeck } from './draw.js'
 import { MockDataSource } from './mock.js'
 import { TOUR } from './scenario.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './refresh.js'
-import { BLINK_KEY, REFRESH_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, SPEED_KEY, STYLE_KEY, settingsPane } from './settings.js'
+import { BLINK_KEY, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, SPEED_KEY, STYLE_KEY, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './theme.js'
 import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
 import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './blink.js'
@@ -53,7 +53,6 @@ let style = DEFAULT_STYLE // the saved blink style; stored with $.store under `b
 let pickedStyle = DEFAULT_STYLE
 let focused = '' // the key of the element the ring holds in the settings pane (the row marker follows it)
 let refresh = DEFAULT_REFRESH // the saved record read interval name; stored with $.store under `refresh`
-let pickedRefresh = DEFAULT_REFRESH // the interval the settings pane has highlighted
 let pollMs = 0 // the interval the poll timer runs at now
 const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const PANE_CHECK_FRAMES = 12 // while a flight runs, ask whether the pane is still open about once a second
@@ -457,7 +456,6 @@ export function register(on) {
     pickedBlink = blink
     pickedSpeed = speed
     pickedStyle = style
-    pickedRefresh = refresh
     focused = PRESET_KEY + colours // the saved preset holds the ring at the opening
     await $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
     await restartSample($)
@@ -475,12 +473,10 @@ export function register(on) {
       if (!is(BLINK_KEY)) pickedBlink = blink
       if (!is(SPEED_KEY)) pickedSpeed = speed
       if (!is(STYLE_KEY)) pickedStyle = style
-      if (!is(REFRESH_KEY)) pickedRefresh = refresh
       if (is(PRESET_KEY)) picked = presetName(el.slice(PRESET_KEY.length)) ?? picked
       if (is(BLINK_KEY)) pickedBlink = blinkName(el.slice(BLINK_KEY.length)) ?? pickedBlink
       if (is(SPEED_KEY)) pickedSpeed = speedName(el.slice(SPEED_KEY.length)) ?? pickedSpeed
       if (is(STYLE_KEY)) pickedStyle = styleName(el.slice(STYLE_KEY.length)) ?? pickedStyle
-      if (is(REFRESH_KEY)) pickedRefresh = refreshName(el.slice(REFRESH_KEY.length)) ?? pickedRefresh
       focused = el
       $.ui.invalidate('ui.render')
       await restartSample($) // the sample blinks for the highlighted blink time, speed and style, the saved ones off their rows
@@ -501,7 +497,7 @@ export function register(on) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, pickedRefresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
+      return settingsPane($.ui.resolve(e), { saved: colours, picked, blink, pickedBlink, speed, pickedSpeed, style, pickedStyle, refresh, reversed: (id) => sample.look(id, pickedStyle, themeOf(picked)), focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, name), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) })
     }
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e)
