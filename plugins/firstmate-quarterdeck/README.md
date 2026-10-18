@@ -4,6 +4,12 @@ A live, read-only view of the firstmate, its second mates and their workers, as 
 
 ## Setup
 
+Install the plugin from the marketplace `hoang-ai-skills`:
+
+```
+/plugin install firstmate-quarterdeck --marketplace ross-dinh/ai-skills
+```
+
 1. Enable the plugin `firstmate-quarterdeck` from the marketplace `hoang-ai-skills` in the settings of the firstmate home.
 2. Set `FM_QUARTERDECK=1` in the `env` block of the local settings file (`.claude/settings.local.json`). Without it the mod does nothing.
 3. Start Claude Code in the firstmate home (or a second mate home). The mod takes the session working directory as the home when `bin/fm-session-start.sh` and `AGENTS.md` exist in it. No other variable is needed.
