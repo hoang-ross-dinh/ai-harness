@@ -245,7 +245,7 @@ Group 19 (round 4): feedback of the fourth captain round, one commit per item.
 
 Group 20 (round 5): the settings pane fits about 15 rows, so that Up and Down walk its rows at a usual terminal height.
 
-- [x] 29.1 One row for the presets (`Preset`, with the short texts `default`, `contrast`, `colour-blind` and `mono`), one row for the Style choices (the saved choice is marked `✓` instead of `(saved)`, which is what lets a row fit 50 columns (the rows wrap from 40 to 48 columns: 36 rows)), and no `longest wait before a change shows` note. `PICKER_ROWS` is 34 and `tests/rows.test.ts` counts the drawn rows at 50, 77 and 140 columns and pins the count at 24.
+- [x] 29.1 One row for the presets (`Preset`, with the short texts `default`, `contrast`, `colour-blind` and `mono`), one row for the Style choices (the saved choice is marked `✓` instead of `(saved)`, which is what lets a row fit 50 columns (the rows wrap from 40 to 48 columns: 36 rows)), and no `longest wait before a change shows` note. `PICKER_ROWS` was 34 after group 1 (27 after group 2, see 29.3) and `tests/rows.test.ts` counts the drawn rows at 50, 77 and 140 columns and pins the count at 24.
 - [x] 29.2 Review fixes of group 1 (F1 to F5): the 50-column claim is corrected, `contrast` is an alias, a test pins 36 rows at 40 to 48 columns, a stale design note is marked superseded, a leftover test prop is removed.
 - [x] 29.3 The sample is 4 lines (`sampleLines` in `settings.js`): the lanes Raster of 3 rows beside the firstmate, one second mate and one worker, then one log line, painted in the highlighted preset with a flight of each direction and the blinking name of the second mate. `PICKER_ROWS` is 27. Tests for the 4 lines, the colours, the flight dots, the blink and the widths 24 to 140.
 

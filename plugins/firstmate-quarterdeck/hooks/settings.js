@@ -54,8 +54,9 @@ export function sampleLines(ui, theme, cols, reversed = () => false) {
   ]
 }
 
-// Every row text is also a name or alias that presetName accepts (a test checks it), and a new preset needs an entry here.
-const PRESET_ROW = { default: 'default', 'high-contrast': 'contrast', 'colour-blind': 'colour-blind', monochrome: 'mono' }
+// The short text of a preset in its row of choices (the full label is in the sample title and in the command answer). Every
+// row text is also a name or alias that presetName accepts, and a new preset needs an entry here: a test reads this table.
+export const PRESET_ROW = { default: 'default', 'high-contrast': 'contrast', 'colour-blind': 'colour-blind', monochrome: 'mono' }
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const WRAP = 'truncate-end'
 

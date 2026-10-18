@@ -1,6 +1,6 @@
 // /quarterdeck-settings: the presets, the picker drawing, the command, the stored choice.
 import { expect, test } from 'claude-code/testing'
-import { SETTINGS_PANE, settingsPane, sampleLines, treeRows } from '../hooks/settings.js'
+import { PRESET_ROW, SETTINGS_PANE, settingsPane, sampleLines, treeRows } from '../hooks/settings.js'
 import { FRAME_MS } from '../hooks/anim.js'
 import { DIR, STATE, width } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/theme.js'
@@ -61,7 +61,9 @@ test('monochrome is gray only and keeps the two flight directions a clear shade 
 })
 
 test('the row words of the Preset row are names the command accepts', () => {
-  expect(['default', 'contrast', 'colour-blind', 'mono'].map((w) => presetName(w))).toEqual(PRESET_NAMES)
+  expect(Object.keys(PRESET_ROW)).toEqual(PRESET_NAMES) // a preset without a row text fails here
+  expect(Object.entries(PRESET_ROW).map(([name, word]) => presetName(word as string))).toEqual(PRESET_NAMES) // and each word names its own preset
+  expect(Object.values(PRESET_ROW)).toEqual(['default', 'contrast', 'colour-blind', 'mono'])
 })
 
 test('names resolve with aliases, and an unknown name or a bad stored value gives the default', () => {

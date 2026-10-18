@@ -59,9 +59,9 @@ test('the sample shows a flight dot of each direction in the highlighted preset,
     const theme = (PRESETS as any)[name]
     const tree = draw(50, { picked: name, reversed: (id: string) => (id === 'alpha-mate' ? { style: 'reverse', dir: 'down' } : false) })
     const cells = new Uint32Array(Uint8Array.from(atob(walk(tree).find((n) => n.type === 'Raster')!.props.cells), (c) => c.charCodeAt(0)).buffer)
-    const heads = (rgb: number) => Array.from({ length: cells.length / 3 }, (_, i) => [cells[i * 3], cells[i * 3 + 1]]).filter(([cp, fg]) => cp === 0x25cf && fg === rgb)
-    expect(heads(theme.down.rgb)).toHaveLength(1) // the instruction dot (head of the trail) in the preset's colour
-    expect(heads(theme.up.rgb)).toHaveLength(1) // the report dot
+    const at = (row: number, col: number) => [cells[(row * 5 + col) * 3], cells[(row * 5 + col) * 3 + 1]] // the gutter is 5 columns wide
+    expect(at(1, 1)).toEqual([0x25cf, theme.down.rgb]) // the head of the instruction flight (step 2: row 1, column 1), in the preset's colour
+    expect(at(2, 2)).toEqual([0x25cf, theme.up.rgb]) // the head of the report flight (step 1: row 2, column 2)
     expect(walk(tree).filter((n) => n.props?.inverse).map(textOf)).toEqual(['alpha-mate']) // the blink
   }
 })
