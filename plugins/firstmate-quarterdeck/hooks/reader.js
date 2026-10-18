@@ -58,7 +58,7 @@ async function readInbox($, cache, state, id) {
   return inbox
 }
 
-// One home: meta, status and busy-state per id, and the inbox of every id (`*.msg` and `handled/*.msg`).
+// One home: meta, status, busy-state and permission marker per id, and the inbox of every id (`*.msg` and `handled/*.msg`).
 async function readHome($, cache, root, only) {
   const state = root + '/state'
   const listed = await names($, cache, state, '.meta')
@@ -66,12 +66,13 @@ async function readHome($, cache, root, only) {
   let ids = listed.map((n) => n.slice(0, -5))
   if (only) ids = ids.filter((id) => only.has(id))
   // null-prototype maps: an id like `__proto__` is a plain key
-  const out = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), inbox: Object.create(null) }
+  const out = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), attention: Object.create(null), inbox: Object.create(null) }
   await Promise.all(
     ids.map(async (id) => {
       out.meta[id] = (await text($, cache, `${state}/${id}.meta`)) ?? ''
       out.status[id] = (await text($, cache, `${state}/${id}.status`)) ?? ''
       out.busy[id] = (await text($, cache, `${state}/${id}.busy-state`, true)) ?? ''
+      out.attention[id] = (await text($, cache, `${state}/${id}.inbox.attention`, true)) ?? '' // deleted on purpose, like busy-state
       out.inbox[id] = await readInbox($, cache, state, id)
     }),
   )
@@ -104,7 +105,7 @@ async function readSelf($, cache, root) {
   const home = await readHome($, cache, root)
   if (!home) return null
   const name = root.split('/').filter(Boolean).pop()?.replace(/[^A-Za-z0-9._-]/g, '-') || 'home'
-  const none = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), inbox: Object.create(null) }
+  const none = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), attention: Object.create(null), inbox: Object.create(null) }
   const homes = Object.create(null)
   homes.firstmate = none
   homes[name] = home

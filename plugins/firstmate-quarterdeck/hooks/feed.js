@@ -85,6 +85,15 @@ export function ageText(ageMs) {
 // the armed one (`armed`, the `busy_gen` of the agent's meta; with none given the gen is not checked). A state of
 // `unknown` is null too. The mod does not check the source against the harness table, and it writes nothing.
 export function parseBusyState(text, armed) {
+  const r = parseBusyRecord(text, armed)
+  if (!r) return null
+  if (r.event === 'session-end') return 'ended'
+  return r.state === 'busy' || r.state === 'idle' ? r.state : null
+}
+
+// The fields of a valid busy-state record ({ state, event, ts in ms }, state may be `unknown`), or null. The rules of
+// parseBusyState above decide validity.
+export function parseBusyRecord(text, armed) {
   const lines = String(text ?? '').split('\n')
   if (lines.at(-1) === '') lines.pop() // the one newline that ends the line
   if (lines.length !== 1) return null
@@ -100,8 +109,15 @@ export function parseBusyState(text, armed) {
   if (!token(f.gen) || !token(f.source) || !token(f.event) || !/^\d+$/.test(f.seq ?? '') || !/^\d+$/.test(f.ts ?? '')) return null
   if (!['busy', 'idle', 'unknown'].includes(f.state)) return null
   if (armed && f.gen !== armed) return null // a record of another incarnation
-  if (f.event === 'session-end') return 'ended'
-  return f.state === 'busy' || f.state === 'idle' ? f.state : null
+  return { state: f.state, event: f.event, ts: Number(f.ts) * 1000 }
+}
+
+// The permission marker of one agent, `state/<id>.inbox.attention`, written by scripts/attention.sh:
+// `at=<epoch>`, `session=<id>`, `message=<one line>`. Returns { at in ms, message }, or null without a numeric `at`.
+export function parseAttention(text) {
+  const m = parseMeta(text)
+  if (!/^\d+$/.test(m.at ?? '')) return null
+  return { at: Number(m.at) * 1000, message: m.message || 'permission needed' }
 }
 
 // The status log of one agent, oldest first. It is a sparse event log, not the current state, so it gives only what
@@ -157,7 +173,7 @@ const byDispatch = (meta) => (a, b) => {
 }
 
 // files: { secondmates: text, windows: string[] | null,
-//          homes: { [homeId]: { meta: {id: text}, status: {id: text}, busy: {id: text}, inbox: {id: {file: text}} } } }
+//          homes: { [homeId]: { meta: {id: text}, status: {id: text}, busy: {id: text}, attention: {id: text}, inbox: {id: {file: text}} } } }
 // homeId is 'firstmate' for the main home and the second mate's id for its home.
 // inbox[id] holds both `*.msg` and `handled/*.msg` (an acknowledged steer moves to handled/ within seconds).
 // Sequence numbers are never reused, so a file keeps its message id when it moves into handled/.
@@ -174,9 +190,14 @@ export function buildCrew(files = {}, now = Date.now()) {
     // One mark, in this order: stopped, then waiting (an open decision), then working, then idle.
     // Activity comes from the busy-state record, and from the status log only when there is none.
     const busy = parseBusyState(home.busy?.[id], meta.busy_gen)
+    // A permission prompt leaves no firstmate record, so scripts/attention.sh writes a marker. It counts only when it is
+    // not older than the last activity of the agent (the newest of the busy-state record and the status log).
+    const marker = parseAttention(home.attention?.[id])
+    const activeAt = Math.max(parseBusyRecord(home.busy?.[id], meta.busy_gen)?.ts ?? 0, st.last?.at ?? 0)
+    const permission = marker && marker.at >= activeAt ? marker : null
     const gone = busy === 'ended' || (windows && meta.window && !windows.has(meta.window))
     const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
-    const state = gone ? 'stopped' : st.open ? 'waiting' : activity
+    const state = gone ? 'stopped' : st.open || permission ? 'waiting' : activity
     const parent = homeId
     const role = roleOfKind(kind)
     const parentRole = homeId === KEY ? 'fm' : 'sm'
@@ -191,14 +212,16 @@ export function buildCrew(files = {}, now = Date.now()) {
       const m = parseInboxMessage(text)
       if (m && m.at !== null) messages.push({ id: `${homeId}/${id}/inbox/${base}`, at: m.at, from: parent, to: id, fromRole: parentRole, toRole: role, dir: 'down', text: m.firstLine })
     }
+    const asking = state === 'waiting' && !st.open // a prompt, not a decision: the row says so
     return {
       id,
       kind,
       name: shortName(id),
       state,
       open: st.open,
-      age: st.last?.at != null ? ageText(now - st.last.at) : '',
-      last: st.last?.text ?? '',
+      reason: state !== 'waiting' ? null : asking ? 'permission' : 'decision',
+      age: asking ? ageText(now - permission.at) : st.last?.at != null ? ageText(now - st.last.at) : '',
+      last: asking ? 'permission: ' + permission.message : st.last?.text ?? '',
     }
   }
 

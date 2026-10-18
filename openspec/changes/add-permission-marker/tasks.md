@@ -6,8 +6,8 @@
 
 ## 2. Feed and waiting diamond
 
-- [ ] 2.1 Read `state/<id>.inbox.attention` in the reader and parse it in the feed.
-- [ ] 2.2 Show `◆` with reason `permission` unless the marker is older than the last activity. Add tests.
+- [x] 2.1 Read `state/<id>.inbox.attention` in the reader and parse it in the feed.
+- [x] 2.2 Show `◆` with reason `permission` unless the marker is older than the last activity. Add tests.
 
 ## 3. Delivery and docs
 
