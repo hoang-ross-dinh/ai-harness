@@ -87,13 +87,18 @@ export class Deck {
   // A worker: the line with the mark, the name and the age, and under it, when it has a report, the report indented under the
   // name and cut to the width with an ellipsis.
   worker(ui: Ui, key: string, a: StationData, cols: number) {
-    const { Text } = ui
     const line = new Station({ ...a, last: '' }, { theme: this.theme, reversed: this.reversed(a.id) }).draw(ui, key, cols, ' ')
+    return this.reported(ui, key, a, cols, line, REPORT_INDENT)
+  }
+
+  // A station line and, when the agent has a report, the report row under it. A report that the row cuts has its row in the hover
+  // group of its card (Pane.cards).
+  reported(ui: Ui, key: string, a: StationData, cols: number, line: unknown, indent: string) {
     if (!hasReport(a)) return [line]
-    const { Box } = ui
-    const { shown, cut } = reportLine(a, cols)
-    const row = Text({ key: key + '-report', wrap: WRAP, dimColor: true, children: [REPORT_INDENT + shown] })
-    return [line, cut ? Box({ hover: { scope: tipScope(key) }, children: [row] }) : row] // the card of a cut report shows on hover (Pane.cards)
+    const { Box, Text } = ui
+    const { shown, cut } = reportLine(a, cols, indent)
+    const row = Text({ key: key + '-report', wrap: WRAP, dimColor: true, children: [indent + shown] })
+    return [line, cut ? Box({ hover: { scope: tipScope(key) }, children: [row] }) : row]
   }
 }
 

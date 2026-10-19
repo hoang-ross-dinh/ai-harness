@@ -45,9 +45,9 @@ export function stationParts(a: Pick<Station, 'name' | 'state' | 'age' | 'last'>
 export const REPORT_INDENT = '   ' // the width of ` ` and the mark of the line above
 export const hasReport = (a: Pick<Station, 'last'>) => clean(a.last).trim() !== ''
 // The report of a worker, the part the line shows (`cols` is the width of the line) and whether the line cuts it.
-export function reportLine(a: Pick<Station, 'last'>, cols: number) {
+export function reportLine(a: Pick<Station, 'last'>, cols: number, indent = REPORT_INDENT) {
   const text = clean(a.last).trim()
-  const shown = fit(text, cols - REPORT_INDENT.length)
+  const shown = fit(text, cols - indent.length)
   return { text, shown, cut: shown !== text }
 }
 
