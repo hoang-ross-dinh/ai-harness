@@ -6,7 +6,7 @@ import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatus
 import { collapsedString, plan } from '../hooks/layout.js'
 import { MockDataSource, play } from '../hooks/data/mock.js'
 import { createCache, readFiles } from '../hooks/data/reader.js'
-import { TOUR } from '../hooks/scenario.js'
+import { TOUR } from '../hooks/data/scenario.js'
 import { fake } from './helpers/host.ts'
 
 const BASE = Date.UTC(2026, 0, 2, 10, 0, 0)
