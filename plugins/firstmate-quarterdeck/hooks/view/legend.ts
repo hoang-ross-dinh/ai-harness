@@ -51,7 +51,7 @@ export class Legend {
 }
 
 // The legend in a pane of its own, in the colours of `theme`: a title, a hint, one row per symbol and a Back button. Esc and
-// Enter on Back close it and the settings pane comes back (see the ui.close hook and `backFromLegend` in register.ts). The
+// Enter on Back close it and the settings pane comes back (see the ui.close hook and `backFromLegend` in app/settings.ts). The
 // button works at any width: the host places an open that answers a press, but not one that answers Esc below 110 columns.
 export function legendPane(ui: SettingsUi, { theme, cols = COLUMNS, pressBack = () => {} }: { theme: Theme; cols?: number; pressBack?: () => void }) {
   const { Box, Text, Button } = ui

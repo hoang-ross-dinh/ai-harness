@@ -6,7 +6,7 @@ import { DEFAULT_REFRESH, refreshName } from './model/refresh.js'
 import { BLINK_KEY, LEGEND_PANE, PRESET_KEY, SETTINGS_PANE, settingsPane, SPEED_KEY, STYLE_KEY } from './view/settings-pane.js'
 import { legendPane } from './view/legend.js'
 import { DEFAULT_PRESET, presetName, themeOf } from './view/theme.js'
-import { COLUMNS, MIN_COLS, noHome, READING } from './view/text.js'
+import { COLUMNS, MIN_COLS, noHome, READING, WRAP } from './view/text.js'
 import { fit } from './view/width.js'
 import { plan } from './view/plan.js'
 import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
@@ -25,8 +25,6 @@ const bodyCols = (e: { props?: { bodyColumns?: number } }) => {
   const w = Math.floor(e.props?.bodyColumns ?? NaN)
   return Number.isFinite(w) ? Math.max(MIN_COLS, w) : COLUMNS
 }
-
-
 
 export function register(on: On) {
   // Activation gate: set once per session from FM_QUARTERDECK; every other hook checks it first.
@@ -116,7 +114,7 @@ export function register(on: On) {
     if (active && e.requestId === LEGEND_PANE) return legendPane($.ui.resolve(e) as unknown as SettingsUi, { theme: themeOf(session.colours), cols: bodyCols(e), pressBack: () => void backFromLegend($, $.ui.close({ id: LEGEND_PANE })) }) as RenderElement
     if (!active || e.requestId !== PANE) return next(e)
     const ui = $.ui.resolve(e) as unknown as SettingsUi
-    const line = (text: string, dim?: boolean) => ui.Text({ wrap: 'truncate-end', dimColor: dim, children: [text] }) as RenderElement
+    const line = (text: string, dim?: boolean) => ui.Text({ wrap: WRAP, dimColor: dim, children: [text] }) as RenderElement
     if (!session.demo && !session.root) return line(fit(noHome(session.dir), bodyCols(e)))
     if (!session.shown) return line(READING, true)
     if (!session.shown.crew) return line(session.shown.error)

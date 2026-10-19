@@ -4,6 +4,7 @@
 // All `at=` values are whole seconds, like real records. No `$`, no timers, no I/O: `now` is a function the caller gives.
 import type { DataSource, HomeRecords, Mode, RawRecords, Scenario } from '../types.js'
 import { emptyHome } from '../model/records.js'
+import { MSG } from './names.js'
 
 const MATE_HOME = '/mock'
 const SECONDMATES = (decks: Scenario['decks']) => Object.keys(decks).map((id) => `- ${id} - Owns ${id.split('-')[0]}. (home: ${MATE_HOME}/${id}; scope: demo; projects: none; added 2026-01-01)\n`).join('')
@@ -47,7 +48,7 @@ export function play(scenario: Scenario, baseMs: number, elapsedMs: number): { f
     else if (e.state) homeOf(e.id!).status[e.id!] += `${WORD[e.state]}${e.state === 'working' || e.state === 'idle' ? '' : ` [key=${KEY}]`} [at=${at(e.id!, e.t)}]: ${e.text}\n`
     else if (e.to) {
       const inbox = homeOf(e.to).inbox[e.to]!
-      inbox[`${pad(Object.keys(inbox).length + 1)}.msg`] = `schema=fm-task-inbox.v1\nat=${iso(at(e.to, e.t))}\n--\n${e.text}\n`
+      inbox[`${pad(Object.keys(inbox).length + 1)}${MSG}`] = `schema=fm-task-inbox.v1\nat=${iso(at(e.to, e.t))}\n--\n${e.text}\n`
     } else if (e.busy !== undefined) {
       seq[e.id!] = (seq[e.id!] ?? 0) + 1
       homeOf(e.id!).busy[e.id!] = `v1 gen=g1 seq=${seq[e.id!]} state=${e.busy ? 'busy' : 'idle'} source=demo event=${e.busy ? 'prompt' : 'stop'} ts=${base + e.t}\n`

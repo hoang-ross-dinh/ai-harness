@@ -1,5 +1,6 @@
 // Shared synthetic firstmate home and mods-API fakes for the quarterdeck tests.
 import { mock } from 'claude-code/testing'
+import { TMUX_TIMEOUT_MS } from '../../hooks/data/names.js'
 import type { ReaderHost } from '../../hooks/types.js'
 
 export const ROOT = '/fm'
@@ -148,7 +149,7 @@ export function world(
       return { deny: 'ENOENT' }
     }
   })
-  on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv], { timeoutMs: 1500 })), stderr: '' } as never }))
+  on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv], { timeoutMs: TMUX_TIMEOUT_MS })), stderr: '' } as never }))
   // The person closes the pane with Escape: the engine drops it and the mod's ui.close hook does not run.
   const escape = (id = 'quarterdeck') => {
     pane.ups.delete(id)

@@ -1,6 +1,6 @@
 // quarterdeck session: the one record of the mod's live state. It was 31 module-level variables of register.ts, read and
-// written by the poll, the flights, the commands and the settings. One object, so the places that reset them together read
-// as one.
+// written by the poll, the flights, the commands and the settings. One object: a module that changes a field names it
+// `session.<field>`, and stopPolling resets the fields of an open pane in one place.
 import type { BlinkStyle, Crew, DataSource, Message, Mode, Plan, Theme, Timer } from '../types.js'
 import type { Flight } from '../view/anim.js'
 import { createCache, type Cache } from '../data/reader.js'

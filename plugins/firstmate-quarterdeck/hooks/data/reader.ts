@@ -3,13 +3,9 @@
 // readFiles returns the `files` input of feed.buildCrew, or null when the second-mate list was never readable.
 import type { HomeRecords, RawRecords, ReaderHost, Route } from '../types.js'
 import { emptyHome } from '../model/records.js'
+import { ATTENTION, BUSY, META, MSG, STATUS, TMUX_TIMEOUT_MS } from './names.js'
 import { parseSecondmates } from '../model/parse.js'
 
-const TMUX_TIMEOUT_MS = 1500
-const META = '.meta' // the files of `state/`, one per agent id
-const STATUS = '.status'
-const BUSY = '.busy-state'
-const ATTENTION = '.inbox.attention'
 const TMUX = ['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_name}']
 
 // A cache keeps each path's last good answer, so a file that is missing, unreadable or unlistable
@@ -62,7 +58,7 @@ async function readInbox($: ReaderHost, cache: Cache, state: string, id: string)
   const inbox: Record<string, string> = {}
   for (const sub of ['', '/handled']) {
     const dir = `${state}/${id}.inbox${sub}`
-    for (const name of (await names($, cache, dir, '.msg')) ?? []) {
+    for (const name of (await names($, cache, dir, MSG)) ?? []) {
       const t = await message($, cache, `${dir}/${name}`)
       if (t !== undefined) inbox[sub ? 'handled/' + name : name] = t
     }
@@ -133,7 +129,7 @@ export async function readFiles($: ReaderHost, cache: Cache, root: unknown): Pro
   if (!main) return null
   const homes: Record<string, HomeRecords> = Object.create(null)
   homes.firstmate = main
-  main.busy.firstmate = (await text($, cache, root + '/state/firstmate.busy-state', true)) ?? '' // the firstmate's own record, if it has one
+  main.busy.firstmate = (await text($, cache, `${root}/state/firstmate${BUSY}`, true)) ?? '' // the firstmate's own record, if it has one
   await Promise.all(
     routes.filter((r) => !r.remote && safeHome(r.home)).map(async (r) => {
       homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} }
