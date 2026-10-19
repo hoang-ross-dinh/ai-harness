@@ -2,9 +2,7 @@
 
 ## Purpose
 Show messages between agents: flight animation, message log and receiver blink.
-
 ## Requirements
-
 ### Requirement: Message flight animation
 WHEN a new message appears in the records, the mod SHALL animate it as a dot with a 3-cell fading trail that moves one cell per frame at about 12 frames per second along the connection between sender and receiver. A message SHALL fly exactly one hop: firstmate to or from a second mate, or a second mate to or from its worker. The lanes and junctions SHALL form one lane graph for the whole pane, and every dot SHALL walk its cells at one cell per frame with no pause, also across a junction. A hop SHALL end on the cell of its receiver and start on the cell of its sender. The cell of a second mate SHALL be the `─` right of its junction (the cell next to the mate mark), so a flight to or from a second mate, whether the other end is the firstmate or a worker, SHALL cross the `┬` and end or start there, with workers below the mate or without. The cell of a worker is the `─` of its branch and the cell of the firstmate is the first cell of the lane. WHEN a message is sent by the station that a flight of the same direction is about to reach, its dot SHALL start on the frame the flight arrives, so a relay through a second mate stands on that cell once and walks on with no pause. After arrival, the lane SHALL stay thin and gray: the mod SHALL NOT keep the path bold or colored. WHEN the layout changes during a flight, the dot SHALL follow its hop on the new lanes, and a flight whose hop is no longer drawn SHALL end.
 
@@ -29,11 +27,27 @@ WHEN a new message appears in the records, the mod SHALL animate it as a dot wit
 - **THEN** both dots fly at the same time
 
 ### Requirement: Message log
-The pane SHALL show the 5 newest messages under the quarterdeck, newest first, each as: time, sender, `▼` or `▲`, receiver, and the first line of the text. The sender and the receiver SHALL each have their role tag in front of the name: `[fm]` for the firstmate, `[sm]` for a second mate and `[w]` for a worker. The tags SHALL be in the messages log only: a crew line SHALL have no tag. The name cut (16 characters) SHALL NOT count the tag.
+The pane SHALL show the newest messages in the messages box, newest first, as many as the box has message rows (N, 5 by default, see the layout requirement Messages box docked to the bottom edge), each as: time, sender, `▼` or `▲`, receiver, and the first line of the text. The time SHALL follow the Time setting (see quarterdeck-settings) and SHALL be computed from the records of the latest refresh, so it advances at each refresh. The rows shown SHALL have one time column, as wide as the widest time text of those rows. The sender and the receiver SHALL each have their role tag in front of the name: `[fm]` for the firstmate, `[sm]` for a second mate and `[w]` for a worker. The tags SHALL be in the messages log only: a crew line SHALL have no tag. The name cut (16 characters) SHALL NOT count the tag.
 
-#### Scenario: Log row
-- **WHEN** firstmate sent "backoff option A" to gamma-mate at 23:20
+#### Scenario: Log row in the clock form
+- **WHEN** the Time setting is `clock` and firstmate sent "backoff option A" to gamma-mate at 23:20 today
 - **THEN** the log shows `23:20 [fm] firstmate ▼ [sm] gamma-mate  backoff option A`
+
+#### Scenario: Log row in the relative form
+- **WHEN** the Time setting is `relative` and the message is 3 minutes old
+- **THEN** the log row starts with `3m`
+
+#### Scenario: More messages than rows
+- **WHEN** 9 messages exist and N is 5
+- **THEN** the 5 newest are shown, newest first
+
+#### Scenario: Time advances at each refresh
+- **WHEN** the message was 59 seconds old at one refresh and the next refresh is 2 seconds later
+- **THEN** the row reads `59s`, then `1m`
+
+#### Scenario: A read fails
+- **WHEN** a read of the records fails
+- **THEN** the rows keep the times of the last good refresh until a read succeeds
 
 ### Requirement: Receiver blink
 WHEN a message arrives at its receiver (the flight reaches the receiver), the mod SHALL blink the NAME of the receiver and only the name: the state mark, the age and the text SHALL stay as they are. The receiver MAY be the firstmate, a second mate or a worker. The mod SHALL draw the blink itself and SHALL NOT use the terminal blink attribute (SGR 5). WHILE the blink time has not passed, the name SHALL switch between its blink look and normal every step, starting with the blink look at the arrival. The step SHALL be the blink speed and the blink look SHALL be the blink style (see the requirements Blink speed setting and Blink style setting). The blink time SHALL NOT change with the speed or the style. WHEN the blink time has passed, the name SHALL be normal and stay normal. WHEN a new message arrives at a receiver that blinks, the blink of that receiver SHALL start again. The blink time SHALL be 2 s by default and SHALL come from `$.store` under `blink` (`off`, `1s`, `2s`, `3s` or `5s`). WHERE the blink time is `off`, no name SHALL blink. The blink SHALL work in every colour preset, including `monochrome`, and SHALL NOT change the width of any line. WHEN the pane closes, every blink SHALL stop.
@@ -45,3 +59,4 @@ WHEN a message arrives at its receiver (the flight reaches the receiver), the mo
 #### Scenario: Blink off
 - **WHEN** the blink time is `off` and a message arrives
 - **THEN** no name changes
+
