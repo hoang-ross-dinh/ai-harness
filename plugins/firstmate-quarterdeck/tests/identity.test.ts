@@ -10,12 +10,8 @@ import { VIEWS, dE } from './helpers/colour.ts'
 import { textOf as text, walk } from './helpers/tree.ts'
 import { cellsOf } from './helpers/cells.ts'
 import { st as stOf } from './helpers/stations.ts'
+import { drawTable as ui } from './helpers/ui.ts'
 
-const ui = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-}
 const st = (id: string, state = 'working') => stOf(id, state as never)
 const deck = (id: string, ws: string[]) => ({ lastAt: 0, mate: { ...st(id), kind: 'secondmate' }, workers: ws.map((w) => st(w)) })
 const crewOf = (n: number) => ({ firstmate: st('firstmate'), decks: Array.from({ length: n }, (_, i) => deck(`m${i}-mate`, [`m${i}-w1`, `m${i}-w2`])), messages: [] }) as unknown as Crew

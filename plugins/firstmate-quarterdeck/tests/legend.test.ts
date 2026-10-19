@@ -7,15 +7,10 @@ import { PRESETS, PRESET_NAMES } from '../hooks/view/theme.js'
 import { width } from '../hooks/view/width.js'
 import { COMMAND, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
+import { buttonTable as table } from './helpers/ui.ts'
 
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
-}
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
-const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name]).draw(table as never, cols).slice(1) as any[]
+const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name]).draw(table, cols).slice(1) as any[]
 const colourOf = (row: any, i: number) => row.children[i].props.color
 
 const MEANINGS = [
@@ -55,7 +50,7 @@ test('every row is drawn in the colours of the preset', () => {
 
 test('every legend row fits the pane at 50, 45, 30 and 24 columns', () => {
   for (const name of PRESET_NAMES) for (const cols of [50, 45, 30, 24]) {
-    for (const row of new Legend((PRESETS as any)[name]).draw(table as never, cols) as any[]) {
+    for (const row of new Legend((PRESETS as any)[name]).draw(table, cols) as any[]) {
       expect(width(textOf(row))).toBeLessThanOrEqual(cols)
       expect(row.props.wrap).toBe('truncate-end')
     }
@@ -63,7 +58,7 @@ test('every legend row fits the pane at 50, 45, 30 and 24 columns', () => {
 })
 
 test('the settings pane ends with a Legend… button after the sample, and its rows are PICKER_ROWS', () => {
-  const tree: any = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
+  const tree: any = settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
   const kids = tree.children
   const last = kids.at(-1)
   expect(last.type).toBe('Button')
@@ -76,7 +71,7 @@ test('the settings pane ends with a Legend… button after the sample, and its r
 
 test('Enter on Legend… calls pressLegend, and the button holds the ring at once when the ring is on it', () => {
   let pressed = 0
-  const at = (focused: string) => walk(settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {}, pressLegend: () => pressed++, focused } as never)).find((n: any) => n.type === 'Button' && n.props.key === 'legend')
+  const at = (focused: string) => walk(settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {}, pressLegend: () => pressed++, focused } as never)).find((n: any) => n.type === 'Button' && n.props.key === 'legend')
   at('').props.onPress()
   expect(pressed).toBe(1)
   expect(at('').props.autoFocus).toBeUndefined()
@@ -84,7 +79,7 @@ test('Enter on Legend… calls pressLegend, and the button holds the ring at onc
 })
 
 test('exactly one element holds the ring at the opening: the saved preset, or Legend… when the pane comes back from the legend', () => {
-  const autos = (focused: string) => walk(settingsPane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {}, focused } as never)).filter((n: any) => n.type === 'Button' && n.props.autoFocus).map((n: any) => n.props.key)
+  const autos = (focused: string) => walk(settingsPane(table, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {}, focused } as never)).filter((n: any) => n.type === 'Button' && n.props.autoFocus).map((n: any) => n.props.key)
   expect(autos('')).toEqual(['preset:monochrome'])
   expect(autos('preset:monochrome')).toEqual(['preset:monochrome'])
   expect(autos('legend')).toEqual(['legend']) // the live run showed the preset winning when both had it
@@ -92,7 +87,7 @@ test('exactly one element holds the ring at the opening: the saved preset, or Le
 
 test('the legend pane has a title, a hint, the 12 rows and a Back button, in the colours of the preset, at every width', () => {
   for (const name of PRESET_NAMES) for (const cols of [24, 50, 140]) {
-    const tree: any = legendPane(table as never, { theme: (PRESETS as any)[name], cols })
+    const tree: any = legendPane(table, { theme: (PRESETS as any)[name], cols })
     const lines = tree.children.map(textOf)
     expect(lines[0]).toBe(width('⎈ QUARTERDECK LEGEND') <= cols ? '⎈ QUARTERDECK LEGEND' : lines[0])
     expect(lines[1].startsWith('Enter or Esc')).toBe(true)
@@ -100,7 +95,7 @@ test('the legend pane has a title, a hint, the 12 rows and a Back button, in the
     expect(tree.children.at(-1).props).toMatchObject({ key: 'back', label: '← Back', autoFocus: true })
     for (const l of lines) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  const rows = (legendPane(table as never, { theme: PRESETS.monochrome!, cols: 50 }) as any).children.slice(2, 14).map(textOf)
+  const rows = (legendPane(table, { theme: PRESETS.monochrome!, cols: 50 }) as any).children.slice(2, 14).map(textOf)
   expect(rows[11]).toBe('alpha-mate  no colour of its own here') // monochrome has no identity colour
   expect(rows[0]).toBe('⎈  firstmate')
 })

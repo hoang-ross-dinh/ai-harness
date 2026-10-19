@@ -14,14 +14,9 @@ import { BLINK_NAMES } from '../hooks/view/blink.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'
 import { COMMAND, MSG, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
+import { buttonTable as table } from './helpers/ui.ts'
 
 const WIDTHS = [24, 50, 77, 140] // the minimum, the width asked at open, an odd width and a wide one
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
-}
 const texts = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
 
 const LONG = 'a long report text that goes on and on and on about the work in progress of the worker and then some more'
@@ -97,7 +92,7 @@ test('a crew too long for the lanes draws no lanes at any width: the gutter leav
 test('the sample and the settings pane fit every width, with no row wider than the pane', () => {
   for (const cols of WIDTHS) {
     for (const name of Object.keys(PRESETS)) {
-      const tree = settingsPane(table as never, { saved: 'default', picked: name, blink: '5s', pickedBlink: '5s', refresh: '10s', cols, press: () => {} })
+      const tree = settingsPane(table, { saved: 'default', picked: name, blink: '5s', pickedBlink: '5s', refresh: '10s', cols, press: () => {} })
       for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(cols)
       for (const b of walk(tree).filter((n) => n.type === 'Button')) expect(width(b.props.label)).toBeLessThanOrEqual(cols)
       // a row of choices is no wider than the pane, and wraps in more rows when it does not fit
@@ -106,7 +101,7 @@ test('the sample and the settings pane fit every width, with no row wider than t
       expect(keys.filter((k: string) => k.startsWith('blink:'))).toEqual(BLINK_NAMES.map((n) => 'blink:' + n)) // every choice is still there
       expect(keys.filter((k: string) => k.startsWith('refresh:'))).toEqual(REFRESH_NAMES.map((n) => 'refresh:' + n))
     }
-    for (const l of sampleLines(table as never, PRESETS.default!, cols).flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
+    for (const l of sampleLines(table, PRESETS.default!, cols).flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
   }
 })
 

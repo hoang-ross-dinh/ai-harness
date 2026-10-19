@@ -5,14 +5,9 @@ import { PICKER_ROWS, settingsPane, treeRows } from '../hooks/view/settings-pane
 import { width } from '../hooks/view/width.js'
 import { PRESETS, PRESET_NAMES } from '../hooks/view/theme.js'
 import { textOf, walk } from './helpers/tree.ts'
+import { buttonTable as table } from './helpers/ui.ts'
 
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
-}
-const draw = (cols: number, over: Record<string, unknown> = {}) => settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {}, ...over })
+const draw = (cols: number, over: Record<string, unknown> = {}) => settingsPane(table, { saved: 'default', picked: 'default', cols, press: () => {}, ...over })
 // Pinned counts, a change of wording or of a width breaks them on purpose: 24 columns has 5 labels on their own lines, wrapped choices and a 2-line hint; 40 to 48 columns wrap the Preset and Style rows.
 const NARROW_ROWS = 24
 const MID_ROWS = 17

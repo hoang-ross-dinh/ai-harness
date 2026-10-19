@@ -7,12 +7,8 @@ import { plan } from '../hooks/view/plan.js'
 import { PRESETS } from '../hooks/view/theme.js'
 import { st } from './helpers/stations.ts'
 import { textOf as text } from './helpers/tree.ts'
+import { drawTable as ui } from './helpers/ui.ts'
 
-const ui = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-}
 const crew = {
   firstmate: st('firstmate', 'working'),
   decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working'), kind: 'secondmate' }, workers: [st('w1'), st('w2', 'waiting')] }],

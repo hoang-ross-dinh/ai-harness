@@ -8,14 +8,9 @@ import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { SETTINGS_PANE, settingsPane, SPEED_KEY, STYLE_KEY } from '../hooks/view/settings-pane.js'
 import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, statusOf, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
+import { buttonTable as table } from './helpers/ui.ts'
 import { width } from '../hooks/view/width.js'
 
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
-}
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
 
@@ -93,7 +88,7 @@ test('a blink keeps the direction of its arrival, and a new arrival sets it agai
 
 const mate = { id: 'alpha-mate', kind: 'secondmate', name: 'alpha-mate', state: 'working', age: '1m', last: 'on track' }
 const nameOf = (look: any, over: Record<string, unknown> = {}) => {
-  const t: any = new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0], reversed: look, ...over }).draw(table as never, 'k', 50)
+  const t: any = new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0], reversed: look, ...over }).draw(table, 'k', 50)
   return t.children[2]
 }
 
@@ -110,11 +105,11 @@ test('each style draws the name only, and the normal name is the same in every s
   expect(nameOf(false).props.underline).toBeUndefined() // ... so the blink shows as the underline, and still keeps the bold
   expect(nameOf({ style: 'dim', dir: 'up' }).props).toMatchObject({ dimColor: true, color: '#d75fd7' })
   for (const style of STYLE_NAMES) {
-    const t: any = new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0], reversed: { style, dir: 'down' } }).draw(table as never, 'k', 50)
+    const t: any = new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0], reversed: { style, dir: 'down' } }).draw(table, 'k', 50)
     const [, markNode, , tail] = t.children
     expect(markNode.props.inverse ?? markNode.props.underline ?? markNode.props.dimColor).toBeUndefined() // the mark is untouched
     expect(tail.props).toEqual({ dimColor: true, children: [textOf(tail)] }) // so is the tail
-    expect(textOf(t)).toBe(textOf(new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0] }).draw(table as never, 'k', 50))) // same text, same width
+    expect(textOf(t)).toBe(textOf(new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0] }).draw(table, 'k', 50))) // same text, same width
   }
   expect(blinkProps(false, PRESETS.default)).toEqual({})
 })
@@ -207,7 +202,7 @@ test('a pulse in monochrome shows bold and underline', async ($, on) => {
 // --- the settings rows ---
 
 test('the Motion section has the Speed row and the Style row after Blink and before Refresh, with the saved choice marked', () => {
-  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', speed: '1000', style: 'bold', cols: 50, press: () => {} })
+  const tree = settingsPane(table, { saved: 'default', picked: 'default', speed: '1000', style: 'bold', cols: 50, press: () => {} })
   const rows = walk(tree).filter((n) => n.type === 'Box' && /:row/.test(n.props.key ?? '')).map((n) => n.props.key)
   expect(rows).toEqual(['preset:row', 'blink:row', 'speed:row', 'style:row', 'refresh:row']) // every row is one row at 50 columns
   const labels = (prefix: string) => walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith(prefix)).map((b) => b.props.label)
@@ -220,7 +215,7 @@ test('the Motion section has the Speed row and the Style row after Blink and bef
 
 test('the pane puts the label of a row on its own line when it is narrow, and no row is wider than the pane', () => {
   for (const cols of [24, 30, 39]) {
-    const tree = settingsPane(table as never, { saved: 'default', picked: 'default', speed: '1000', style: 'pulse', cols, press: () => {} })
+    const tree = settingsPane(table, { saved: 'default', picked: 'default', speed: '1000', style: 'pulse', cols, press: () => {} })
     for (const n of walk(tree).filter((x) => x.type === 'Box' && /:row/.test(x.props.key ?? ''))) expect(width(textOf(n))).toBeLessThanOrEqual(cols)
     for (const l of walk(tree).filter((x) => x.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
     const keys = walk(tree).filter((x) => x.type === 'Text').map((x) => x.props.key)

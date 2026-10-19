@@ -9,6 +9,7 @@ import { plan } from '../hooks/view/plan.js'
 import { logString, stationString } from './helpers/text.ts'
 import { COMMAND, RENDER, START, world as realWorld } from './helpers/host.ts'
 import { textOf as text } from './helpers/tree.ts'
+import { drawTable as table } from './helpers/ui.ts'
 
 const crew = (workerCounts: number[]) => ({
   firstmate: { id: 'firstmate', name: 'firstmate', state: 'working', age: 'now', last: '' },
@@ -127,11 +128,6 @@ const cols = (str: string) => {
 }
 
 type Node = { type: string; props: Record<string, any>; children?: any[] }
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-}
 // Outermost Text lines, in order.
 const lines = (n: any, out: string[] = []): string[] => {
   if (typeof n === 'string') return out
@@ -198,7 +194,7 @@ const crewOf = (counts: number[], extra: Record<string, unknown> = {}) => ({
 
 // The text lines of each deck, from the keys `st-<deck>-<line>` and `deck-<deck>` (a collapsed deck), in drawn order.
 function drawn(c: any, log: any[] = [], extra: Record<string, unknown> = {}) {
-  const tree = quarterdeck(table as never, view(c, log, extra))
+  const tree = quarterdeck(table, view(c, log, extra))
   const lanes = find(tree, (n) => n.type === 'Raster' && n.props.key === 'lanes')[0]
   const keyed = find(tree, (n) => n.type === 'Text' && /^(st|deck)-\d+/.test(String(n.props.key)))
   const decks = c.decks.map((_: unknown, i: number) => keyed.filter((n) => new RegExp(`^(st|deck)-${i}(-|$)`).test(String(n.props.key))))

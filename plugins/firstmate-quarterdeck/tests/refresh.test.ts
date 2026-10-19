@@ -5,16 +5,11 @@ import { DEFAULT_REFRESH, REFRESH_CHOICES, REFRESH_NAMES, refreshMs, refreshName
 import { SETTINGS_PANE, settingsPane } from '../hooks/view/settings-pane.js'
 import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
+import { bareButtonTable as table } from './helpers/ui.ts'
 
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
 const LIST = `${ROOT}/data/secondmates.md` // read once per poll
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p }),
-}
 
 // --- the choices, pure ---
 
@@ -34,7 +29,7 @@ test('the choices are 1s, 2s, 5s and 10s, 2s is the default, and a value that na
 
 test('the Refresh row sits under Motion after the Blink row, marks the saved one and has no note under it', () => {
   const pressed: string[] = []
-  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', refresh: '5s', cols: 50, press: () => {}, pressRefresh: (n: string) => pressed.push(n) })
+  const tree = settingsPane(table, { saved: 'default', picked: 'default', refresh: '5s', cols: 50, press: () => {}, pressRefresh: (n: string) => pressed.push(n) })
   const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('refresh:'))
   expect(buttons.map((b) => b.props.label)).toEqual(['1s', '2s', '5s ✓', '10s'])
   buttons[3].props.onPress()

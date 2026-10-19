@@ -10,13 +10,8 @@ import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/vie
 import { width } from '../hooks/view/width.js'
 import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
+import { buttonTable as table } from './helpers/ui.ts'
 
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
-}
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const pickerAt = (bodyColumns: number) => ({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } })
 const PICKER = pickerAt(50)
@@ -36,29 +31,29 @@ const sampleName = async ($: any) => walk(await render($)).find((n) => n.type ==
 // --- the hint says what the keys do ---
 
 test('the hint names the keys the ring really takes: Up, Down and Tab move, Enter saves, Esc closes, and no Left or Right', () => {
-  const at = (cols: number) => texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {} })).slice(1, 3)
+  const at = (cols: number) => texts(settingsPane(table, { saved: 'default', picked: 'default', cols, press: () => {} })).slice(1, 3)
   expect(at(50)).toEqual(['↑↓ Tab move · Enter save · Esc close', expect.stringMatching(/^── Colours/)])
   expect(at(50).join(' ')).not.toMatch(/section|choice|row|←|→/i) // it does not promise a section jump or a row move of its own
   for (const cols of [24, 37, 38, 77, 140]) {
-    const hint = texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {} })).filter((l) => /Enter/.test(l) || /↑↓/.test(l))
+    const hint = texts(settingsPane(table, { saved: 'default', picked: 'default', cols, press: () => {} })).filter((l) => /Enter/.test(l) || /↑↓/.test(l))
     expect(hint.join(' ')).toContain('↑↓ Tab move')
     expect(hint.join(' ')).toContain('Enter save')
     expect(hint.join(' ')).toContain('Esc close')
     for (const l of hint) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  expect(texts(settingsPane(table as never, { saved: 'default', picked: 'default', cols: 24, press: () => {} })).slice(1, 3)).toEqual(['↑↓ Tab move', 'Enter save · Esc close']) // two lines when narrow
+  expect(texts(settingsPane(table, { saved: 'default', picked: 'default', cols: 24, press: () => {} })).slice(1, 3)).toEqual(['↑↓ Tab move', 'Enter save · Esc close']) // two lines when narrow
 })
 
 test('the hint says the arrows scroll while the pane is taller than its window, and that they walk when it fits', async ($, on) => {
   const base = { saved: 'default', picked: 'default', cols: 50, press: () => {} }
-  expect(treeRows(settingsPane(table as never, base) as never)).toBe(PICKER_ROWS)
-  const hint = (bodyRows?: number) => texts(settingsPane(table as never, { ...base, bodyRows } as never))[1]
+  expect(treeRows(settingsPane(table, base) as never)).toBe(PICKER_ROWS)
+  const hint = (bodyRows?: number) => texts(settingsPane(table, { ...base, bodyRows } as never))[1]
   expect(hint(PICKER_ROWS)).toBe('↑↓ Tab move · Enter save · Esc close') // it fits: the arrows walk
   expect(hint(undefined)).toBe('↑↓ Tab move · Enter save · Esc close')
   expect(hint(16)).toBe('↑↓ Tab move · Enter save · Esc close') // the usual window of about 16 rows holds the whole pane
   expect(hint(PICKER_ROWS - 1)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close') // one row short: the arrows scroll
   expect(hint(10)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
-  for (const cols of [24, 37, 50, 140]) for (const bodyRows of [10, 200]) for (const l of texts(settingsPane(table as never, { ...base, cols, bodyRows } as never))) expect(width(l)).toBeLessThanOrEqual(cols)
+  for (const cols of [24, 37, 50, 140]) for (const bodyRows of [10, 200]) for (const l of texts(settingsPane(table, { ...base, cols, bodyRows } as never))) expect(width(l)).toBeLessThanOrEqual(cols)
   await opened($, on) // through the mod: the window the host reports is `scroll.bodyRows`
   const at = async (bodyRows: number) => texts(await $.ui.render({ ...PICKER, props: { ...PICKER.props, scroll: { offset: 0, bodyRows } } } as never))[1]
   expect(await at(10)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
@@ -70,7 +65,7 @@ test('the hint says the arrows scroll while the pane is taller than its window, 
 
 test('the ring walks every choice in the order of the pane: the Preset row, the Blink, Speed, Style and Refresh rows, then the Legend… button, at every width', () => {
   for (const cols of [24, 50, 77, 140]) {
-    const tree = settingsPane(table as never, { saved: 'default', picked: 'default', cols, press: () => {} })
+    const tree = settingsPane(table, { saved: 'default', picked: 'default', cols, press: () => {} })
     expect(walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)).toEqual(ORDER) // wrapped rows keep the order
   }
 })

@@ -12,6 +12,7 @@ import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
 import { dE } from './helpers/colour.ts'
 import { textOf, walk } from './helpers/tree.ts'
 import { cellsOf } from './helpers/cells.ts'
+import { bareButtonTable as table } from './helpers/ui.ts'
 
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
@@ -86,15 +87,9 @@ test('the marks do not change with the preset', () => {
 
 // --- the picker drawing, pure ---
 
-const table = {
-  Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
-  Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
-  Raster: (p: any) => ({ type: 'Raster', props: p }),
-  Button: (p: any) => ({ type: 'Button', props: p }),
-}
 
 test('the picker lists the 4 presets as buttons, and the saved one holds the focus', () => {
-  const tree = settingsPane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {} })
+  const tree = settingsPane(table, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {} })
   const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('preset:'))
   expect(buttons.map((b) => b.props.key)).toEqual(PRESET_NAMES.map((n) => 'preset:' + n))
   expect(buttons.map((b) => b.props.autoFocus)).toEqual([undefined, undefined, undefined, true])
@@ -104,9 +99,9 @@ test('the picker lists the 4 presets as buttons, and the saved one holds the foc
 test('the sample draws its marks and the lanes in the highlighted preset, and nothing in another', () => {
   for (const name of PRESET_NAMES) {
     const theme = (PRESETS as any)[name]
-    const tree = settingsPane(table as never, { saved: 'default', picked: name, cols: 50, press: () => {} })
+    const tree = settingsPane(table, { saved: 'default', picked: name, cols: 50, press: () => {} })
     const nodes = walk(tree)
-    const sample = sampleLines(table as never, theme, 50)
+    const sample = sampleLines(table, theme, 50)
     const text = sample.flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf).join('\n')
     for (const mark of ['⎈', '●', '◆', '▼']) expect(text).toContain(mark) // firstmate, working, waiting, instruction
     const colours = new Set(sample.flatMap((n) => walk(n)).filter((n) => n.type === 'Text' && n.props.color).map((n) => n.props.color))
@@ -122,11 +117,11 @@ test('the sample draws its marks and the lanes in the highlighted preset, and no
 
 test('the sample is 4 lines: the firstmate, a second mate, a worker and a log line, and it fits the pane', () => {
   for (const cols of [50, 45, 30, 24]) {
-    const lines = sampleLines(table as never, PRESETS.default!, cols)
+    const lines = sampleLines(table, PRESETS.default!, cols)
     expect(lines.reduce((n: number, l) => n + treeRows(l as never), 0)).toBe(4)
     for (const l of lines.flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  const [deck, log] = sampleLines(table as never, PRESETS.default!, 50)
+  const [deck, log] = sampleLines(table, PRESETS.default!, 50)
   const stations = walk(deck).filter((n) => n.type === 'Text' && (n.props.key === 'fm' || /^st-/.test(n.props.key ?? ''))).map(textOf)
   expect(stations).toHaveLength(3)
   expect(stations.map((t) => /(firstmate|alpha-mate|alpha-worker-1)/.exec(t)![1])).toEqual(['firstmate', 'alpha-mate', 'alpha-worker-1'])
@@ -312,7 +307,7 @@ test('a second Enter on the same preset does not crash and stores it once', asyn
 const lines = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
 
 test('the pane is titled QUARTERDECK SETTINGS and has the sections Colours and Motion, in this order, above the sample and the Legend… button', () => {
-  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
+  const tree = settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
   const l = lines(tree)
   expect(l[0]).toBe('⎈ QUARTERDECK SETTINGS')
   expect(l.join('\n')).not.toContain('COLOURS')
@@ -330,7 +325,7 @@ test('the pane is titled QUARTERDECK SETTINGS and has the sections Colours and M
 
 test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Enter on one calls pressBlink', () => {
   const pressed: string[] = []
-  const tree = settingsPane(table as never, { saved: 'default', picked: 'default', blink: '3s', cols: 50, press: () => {}, pressBlink: (n: string) => pressed.push(n) })
+  const tree = settingsPane(table, { saved: 'default', picked: 'default', blink: '3s', cols: 50, press: () => {}, pressBlink: (n: string) => pressed.push(n) })
   const buttons = walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith('blink:'))
   expect(buttons.map((b) => b.props.label)).toEqual(['off', '1s', '2s', '3s ✓', '5s'])
   buttons[4].props.onPress()
@@ -341,11 +336,11 @@ test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Ente
 })
 
 test('the sample names the highlighted blink time and reverses the name the host says', () => {
-  const on = settingsPane(table as never, { saved: 'default', picked: 'monochrome', blink: '2s', pickedBlink: '5s', reversed: (id: string) => id === 'alpha-mate', cols: 50, press: () => {} })
+  const on = settingsPane(table, { saved: 'default', picked: 'monochrome', blink: '2s', pickedBlink: '5s', reversed: (id: string) => id === 'alpha-mate', cols: 50, press: () => {} })
   expect(lines(on).find((x) => x.startsWith('── sample: '))).toMatch(/^── sample: monochrome · blink 5s 500ms pulse ─+$/)
   const names = walk(on).filter((n) => n.type === 'Text' && n.props.inverse)
   expect(names.map(textOf)).toEqual(['alpha-mate'])
-  const off = settingsPane(table as never, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
+  const off = settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
   expect(walk(off).some((n) => n.props?.inverse)).toBe(false)
 })
 
