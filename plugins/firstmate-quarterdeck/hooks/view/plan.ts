@@ -77,7 +77,7 @@ function unitsOf(decks: PlanDeck[]): Unit[] {
         const hidden = d.deck.workers.filter((w) => !d.workers!.includes(w)) // the workers that the cap leaves out
         return { deck, line, rows: 1, count: hidden.length, waiting: waits(...hidden) }
       }
-      return { deck, line, rows: l.kind === 'worker' && hasReport(l.a) ? 2 : 1, count: 1, waiting: waits(l.a) }
+      return { deck, line, rows: hasReport(l.a) ? 2 : 1, count: 1, waiting: waits(l.a) }
     })
   })
 }

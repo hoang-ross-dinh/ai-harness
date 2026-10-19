@@ -16,7 +16,7 @@ const crew = (workerCounts: number[]) => ({
   firstmate: { id: 'firstmate', name: 'firstmate', state: 'working', age: 'now', last: '' },
   decks: workerCounts.map((n, i) => ({
     lastAt: 0,
-    mate: { id: `m${i}`, name: `mate-${i}`, state: 'idle', age: '1m', last: 'ok' },
+    mate: { id: `m${i}`, name: `mate-${i}`, state: 'idle', age: '1m', last: '' }, // no report: one line per mate
     workers: Array.from({ length: n }, (_, j) => ({ id: `w${i}${j}`, name: `w-${i}-${j}`, state: 'working', age: '2m', last: '' })), // no report: one line per worker
   })),
   messages: [],
@@ -203,10 +203,10 @@ function drawn(c: any, log: any[] = [], extra: Record<string, unknown> = {}) {
 }
 const deckLinesOf = (d: Node[]) => d.map(text)
 
-test('3 second mates with 1, 2 and 2 workers draw 3 decks with 3, 5 and 5 lines (a worker has a report line) on one lane gutter', () => {
+test('3 second mates with 1, 2 and 2 workers draw 3 decks with 4, 6 and 6 lines (a mate and a worker have a report line) on one lane gutter', () => {
   const { lanes, decks, tree } = drawn(crewOf([1, 2, 2]))
-  expect(decks.map((d: Node[]) => d.length)).toEqual([3, 5, 5])
-  expect(lanes!.props).toMatchObject({ columns: 7, rows: 1 + 3 + 5 + 5 })
+  expect(decks.map((d: Node[]) => d.length)).toEqual([4, 6, 6])
+  expect(lanes!.props).toMatchObject({ columns: 7, rows: 1 + 4 + 6 + 6 })
   expect(find(tree, (n) => n.type === 'Raster')).toHaveLength(1) // one gutter Raster: no shared spine, no per-deck branch
   expect(find(tree, (n) => n.type === 'Box' && n.props.borderStyle)).toHaveLength(0) // no deck border
   const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
@@ -215,23 +215,24 @@ test('3 second mates with 1, 2 and 2 workers draw 3 decks with 3, 5 and 5 lines 
 
 test('a worker line sits one column right of its mate line', () => {
   const { decks } = drawn(crewOf([2]))
-  const [mate, worker] = deckLinesOf(decks[0])
+  const [mate, mateReport, worker] = deckLinesOf(decks[0])
   expect(mate!.startsWith('● ')).toBe(true)
+  expect(mateReport!.startsWith('  ') && !mateReport!.startsWith('   ')).toBe(true) // the report of a mate is under its name, one column left of a worker report
   expect(worker!.startsWith(' ● ')).toBe(true)
 })
 
 test('10 workers in one deck, an empty crew, a deck with no workers and a remote deck all fit', () => {
   const big = drawn(crewOf([10]))
-  expect(big.decks[0]).toHaveLength(21) // the mate and 10 workers of 2 lines
-  expect(big.lanes!.props.rows).toBe(1 + 21)
+  expect(big.decks[0]).toHaveLength(22) // the mate and 10 workers of 2 lines each
+  expect(big.lanes!.props.rows).toBe(1 + 22)
   const empty = drawn(crewOf([]))
   expect(empty.decks).toEqual([])
   expect(empty.lanes).toBeUndefined() // no second mate: no lanes
   const none = drawn(crewOf([0]))
-  expect(none.decks[0]).toHaveLength(1)
+  expect(none.decks[0]).toHaveLength(2) // the mate and its report line
   const remote = crewOf([0])
   remote.decks[0]!.mate = station('far-mate', { kind: 'secondmate', last: 'remote, not shown' }) as never
-  expect(deckLinesOf(drawn(remote).decks[0])[0]).toContain('remote, not shown')
+  expect(deckLinesOf(drawn(remote).decks[0])).toEqual(['● far-mate  1m', '  remote, not shown']) // the text of a remote deck is its report line
 })
 
 // The gutter and a text row together never pass the pane width, and each text line has a lane row beside it.

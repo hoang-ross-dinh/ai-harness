@@ -142,12 +142,12 @@ test('the first poll flies nothing, and a new worker report flies up from its wo
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000) // the poll sees the line and starts one flight
   expect(journal.blits).toHaveLength(0)
-  await clock.advance(FRAME_MS * 3)
-  expect(journal.blits.map((b) => b.key)).toEqual(['lanes', 'lanes', 'lanes']) // 4 cells: arrives after 3 frames
+  await clock.advance(FRAME_MS * 4)
+  expect(journal.blits.map((b) => b.key)).toEqual(['lanes', 'lanes', 'lanes', 'lanes']) // 5 cells (the mate has a report row): arrives after 4 frames
   await clock.advance(FRAME_MS * 4) // the trail leaves
-  expect(journal.blits).toHaveLength(7)
+  expect(journal.blits).toHaveLength(8)
   await clock.advance(1000)
-  expect(journal.blits).toHaveLength(7) // no frame timer while no flight is active
+  expect(journal.blits).toHaveLength(8) // no frame timer while no flight is active
 })
 
 test('after arrival the lane returns to thin gray: no heavy glyph, no colour, and no timer is left', async ($, on) => {
@@ -155,7 +155,7 @@ test('after arrival the lane returns to thin gray: no heavy glyph, no colour, an
   const path = statusOf('alpha-sample')
   fs.set(path, fs.get(path) + `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
-  await clock.advance(FRAME_MS * 3) // arrived
+  await clock.advance(FRAME_MS * 4) // arrived
   await clock.advance(FRAME_MS * 4) // the trail has left
   const last = journal.blits.at(-1)!
   const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell({ cells: last.cells, columns: 4 }, Math.floor(i / 4), i % 4))
@@ -175,7 +175,7 @@ test('two messages in one refresh fly at the same time on their own paths', asyn
   await clock.advance(FRAME_MS)
   expect(new Set(journal.blits.map((b) => b.key))).toEqual(new Set(['lanes'])) // one Raster: both dots are in the same blit
   expect(cell(journal.blits[0] as never, 1, 0)).toEqual({ ch: '●', fg: BLUE }) // the instruction, down the lane
-  expect(cell(journal.blits[0] as never, 2, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
+  expect(cell(journal.blits[0] as never, 3, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
 })
 
 test('/quarterdeck cap and /quarterdeck collapse switch the mode and keep it in the store', async ($, on) => {
@@ -228,9 +228,9 @@ test('a worker report flies up from its worker line in green and arrives on the 
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(journal.blits[0]!.key).toBe('lanes')
-  expect(cell(journal.blits[0] as never, 2, 2)).toEqual({ ch: '●', fg: GREEN })
+  expect(cell(journal.blits[0] as never, 3, 2)).toEqual({ ch: '●', fg: GREEN })
   await clock.advance(FRAME_MS)
-  expect(cell(journal.blits[1] as never, 1, 2).ch).toBe('●') // the dot is over the ┬; the path has 4 cells and ends right of it after 3 frames
+  expect(cell(journal.blits[1] as never, 2, 2).ch).toBe('●') // the dot is on the report row of the mate; the path has 5 cells and ends right of the ┬ after 4 frames
 })
 
 test('closing the pane mid-flight stops every blit and timer', async ($, on) => {
@@ -274,10 +274,10 @@ test('a burst of 50 reports on one path makes one flight', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
   for (let i = 0; i < 50; i++) append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step ${i}\n`)
   await clock.advance(2000)
-  await clock.advance(FRAME_MS * 8)
-  expect(journal.blits.length).toBe(7) // one flight: 7 frames until its trail has left
+  await clock.advance(FRAME_MS * 9)
+  expect(journal.blits.length).toBe(8) // one flight: 8 frames until its trail has left
   await clock.advance(3000)
-  expect(journal.blits.length).toBe(7) // nothing repaints after the trail has left
+  expect(journal.blits.length).toBe(8) // nothing repaints after the trail has left
 })
 
 test('a layout change moves a flight to its hop on the new lanes, and drops it when the hop is not drawn', () => {

@@ -4,7 +4,7 @@
 // The lanes beside the decks are the LaneGraph of the plan (view/lanes.ts).
 import type { LogMessage, Plan, PlanDeck, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
-import { cardRows, COLUMNS, DIR, hasReport, logParts, NO_MESSAGES, REPORT_INDENT, reportLine, stationParts, STATE, WRAP } from './text.js'
+import { cardRows, COLUMNS, DIR, hasReport, logParts, MATE_REPORT_INDENT, NO_MESSAGES, REPORT_INDENT, reportLine, stationParts, STATE, WRAP } from './text.js'
 import { clean, fit, fitSegments, width } from './width.js'
 import { packCells } from './anim.js'
 import { blinkProps } from './blink.js'
@@ -78,10 +78,16 @@ export class Deck {
     if (d.collapsed) return [this.collapsedLine(ui, d, i)]
     return d.lines.map((l, j) => {
       const key = stKey(i, j)
-      if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i), reversed: reversed(l.a.id) }).draw(ui, key, cols - gutter)
+      if (l.kind === 'mate') return this.mate(ui, key, l.a, cols - gutter)
       if (l.kind === 'worker') return this.worker(ui, key, l.a, cols - gutter)
       return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
     }).flat()
+  }
+
+  // A second mate: the line with the mark, the name and the age, and the report under it like a worker, one column further left.
+  mate(ui: Ui, key: string, a: StationData, cols: number) {
+    const line = new Station({ ...a, last: '' }, { theme: this.theme, identity: identityOf(this.theme ?? DEFAULT_THEME, this.i), reversed: this.reversed(a.id) }).draw(ui, key, cols)
+    return this.reported(ui, key, a, cols, line, MATE_REPORT_INDENT)
   }
 
   // A worker: the line with the mark, the name and the age, and under it, when it has a report, the report indented under the
@@ -179,7 +185,6 @@ export class Pane {
   // cut to the rows that the pane has there: it never leaves the pane and never covers the header or the firstmate line.
   cards(ui: Ui) {
     const { decks, gutter, more, dock } = this.plan
-    const left = gutter + REPORT_INDENT.length - 1
     const cuts: Cut[] = []
     let row = decks.length || more ? HEAD_ROWS + (gutter ? 1 : 0) : HEAD_ROWS // the rows above the next line: the header, the firstmate line and the fan-out row
     for (const [i, d] of decks.entries()) {
@@ -187,10 +192,11 @@ export class Pane {
       else
         for (const [j, l] of d.lines.entries()) {
           row += 1
-          if (l.kind !== 'worker' || !hasReport(l.a)) continue
+          if (l.kind === 'more' || !hasReport(l.a)) continue
           row += 1 // the report row
-          const { text, cut } = reportLine(l.a, this.cols - gutter)
-          if (cut) cuts.push({ scope: tipScope(stKey(i, j)), key: `${i}-${j}`, text, left, line: row - 1, prefer: 'below' })
+          const indent = l.kind === 'mate' ? MATE_REPORT_INDENT : REPORT_INDENT
+          const { text, cut } = reportLine(l.a, this.cols - gutter, indent)
+          if (cut) cuts.push({ scope: tipScope(stKey(i, j)), key: `${i}-${j}`, text, left: gutter + indent.length - 1, line: row - 1, prefer: 'below' })
         }
     }
     const rule = row + (more ? 1 : 0) + dock.blanks // the row of the messages rule

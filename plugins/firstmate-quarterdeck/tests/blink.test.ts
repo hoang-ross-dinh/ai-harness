@@ -115,8 +115,8 @@ test('a blinking station reverses its name only: the mark, the age and the text 
 
 const reversedNames = async ($: any) => walk(await $.ui.render({ ...RENDER })).filter((n) => n.props?.inverse).map(textOf)
 
-// A report written in the file reaches the mate's name `ARRIVE` ms after the poll sees it: 3 frames (the dot ends right of the ┬).
-const ARRIVE = FRAME_MS * 3
+// A report written in the file reaches the mate's name `ARRIVE` ms after the poll sees it: 4 frames (the dot ends right of the ┬, and the report row of the mate is one more cell of the way).
+const ARRIVE = FRAME_MS * 4
 const report = (fs: Map<string, string>, id: string) => fs.set(statusOf(id), fs.get(statusOf(id)) + `working [at=${NOW / 1000}]: step\n`)
 
 for (const [ms, blinkOver] of [[2000, {}], [1000, { blink: '1s' }], [5000, { blink: '5s' }]] as const) {

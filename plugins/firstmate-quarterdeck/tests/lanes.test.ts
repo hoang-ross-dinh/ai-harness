@@ -7,7 +7,7 @@ import { COMMAND, iso, MATE_HOME, MSG, NOW, ROOT, START, world } from './helpers
 import { glyph } from './helpers/cells.ts'
 import { st } from './helpers/stations.ts'
 
-const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate' }, workers: ws.map((w) => ({ ...st(w), last: '' })), lastAt: NOW }) // no report: a worker has one line (the report row is tested in dock.test.ts)
+const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate', last: '' }, workers: ws.map((w) => ({ ...st(w), last: '' })), lastAt: NOW }) // no report: a mate and a worker have one line (the report rows are tested in dock.test.ts)
 const crew = (...decks: any[]) => ({ firstmate: st('firstmate'), decks, messages: [] })
 const twoDecks = plan(crew(deck('alpha-mate', ['w1', 'w2']), deck('beta-mate', ['w3'])), { now: NOW })
 const adjacent = (a: number[], b: number[]) => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) === 1
@@ -114,7 +114,7 @@ test('a worker report relayed by its mate in the same refresh crosses the ┬ on
     expect(at).toHaveLength(1) // one head on the Raster at every frame
     heads.push(at[0]!)
   }
-  expect(heads).toEqual([[2, 2], [1, 2], [1, 3], [1, 2], [1, 1]]) // up the branch, over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬, left
+  expect(heads).toEqual([[3, 2], [2, 2], [1, 2], [1, 3], [1, 2]]) // up the branch, through the report row of the mate (2, 2), over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬
   heads.slice(1).forEach((h, i) => expect(adjacent(heads[i]!, h)).toBe(true))
 })
 
@@ -139,7 +139,7 @@ test('a down relay with the same second as its instruction walks on the same way
     expect(h).toHaveLength(1)
     seen.push(h[0]!)
   }
-  expect(seen).toEqual([[1, 0], [1, 1], [1, 2], [1, 3], [1, 2], [2, 2], [2, 3]]) // down the lane, over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬, down to the worker
+  expect(seen).toEqual([[1, 0], [1, 1], [1, 2], [1, 3], [1, 2], [2, 2], [3, 2]]) // down the lane, over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬, down through the report row of the mate (2, 2) to the worker
 })
 
 test('a flight that waits for its relay source follows it when the source path changes length', () => {

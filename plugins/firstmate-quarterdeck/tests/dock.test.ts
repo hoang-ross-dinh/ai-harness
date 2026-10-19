@@ -16,12 +16,13 @@ import { textOf, walk } from './helpers/tree.ts'
 import { buttonTable, drawTable } from './helpers/ui.ts'
 
 const station = (id: string, state: State = 'idle', last = 'report of ' + id): Station => ({ id, kind: 'ship', name: id, state, age: '1m', last })
-// `counts` workers for each second mate, every worker with a report. `waiting` names the workers that wait.
-const crewOf = (counts: number[], waiting: string[] = []): Crew => ({
+// `counts` workers for each second mate, every worker with a report. `waiting` names the workers that wait. The mates have a report
+// only when `mateReport` says so (the tests of the map rows count one line for a mate).
+const crewOf = (counts: number[], waiting: string[] = [], mateReport = ''): Crew => ({
   firstmate: station('firstmate', 'working', ''),
   decks: counts.map((n, i) => ({
     lastAt: NOW,
-    mate: { ...station(`mate-${i}`, 'working'), kind: 'secondmate' },
+    mate: { ...station(`mate-${i}`, 'working', mateReport), kind: 'secondmate' },
     workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, waiting.includes(`w-${i}-${j}`) ? 'waiting' : 'idle')),
   })),
   messages: [],
@@ -272,10 +273,10 @@ test('a worker has its report on a second line, indented under the name and cut 
   expect(screen(draw(long, undefined, { cols: 140 })).find((x) => /^ {3}x/.test(x))).toBe('   ' + 'x'.repeat(80)) // a wide pane keeps it whole
 })
 
-test('a mate keeps its report at the end of its first line, and the blink is on the name of the first line only', () => {
-  const crew = crewOf([1])
+test('the blink is on the name of the first line only, and a mate line has no report on it', () => {
+  const crew = crewOf([1], [], 'report of mate-0')
   const t = draw(crew, undefined, { reversed: (id: string) => (id === 'w-0-0' ? { style: 'reverse', dir: 'down' } : false) })
-  expect(screen(t).find((l) => l.startsWith('● mate-0'))).toBe('● mate-0  1m  report of mate-0')
+  expect(screen(t).find((l) => l.startsWith('● mate-0'))).toBe('● mate-0  1m')
   expect(walk(t).filter((n) => n.props?.inverse).map(textOf)).toEqual(['w-0-0'])
 })
 
@@ -376,7 +377,7 @@ test('an inline pane gets no blank rows and no cut, whatever bodyRows says', asy
   expect(shape(await render($, 40)).rows).toBe(40) // the same rows docked are padded
 })
 
-// Four second mates with one worker each, every deck open (3 rows each): a pane of 19 rows has room for three decks above a box of 5
+// Four second mates with one worker each, every deck open (4 rows each: the mate, its report, the worker and its report): a pane of 23 rows has room for three decks above a box of 5
 // and for all four above a box of 3.
 const MATES = ['alpha', 'beta', 'gamma', 'delta']
 function crewTree() {
@@ -402,7 +403,7 @@ test('a message to a mate that the cut hides makes no flight, one to a drawn mat
   await $.session.start(START)
   await $.command.run(COMMAND)
   await w.clock.advance(0)
-  expect(shape(await render($, 19)).rows).toBe(19) // the box of 5 leaves room for three decks: delta-mate is cut
+  expect(shape(await render($, 23)).rows).toBe(23) // the box of 5 leaves room for three decks: delta-mate is cut
   let elapsed = 0
   const advance = async (ms: number) => {
     elapsed += ms
@@ -420,9 +421,9 @@ test('a message to a mate that the cut hides makes no flight, one to a drawn mat
   await advance(FRAME_MS * 12) // the flights end
   await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
   const ui = await $.ui.mount({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } })
-  await ui.press({ key: 'box:3' }) // a box of 4 rows gives the map its 15 rows: all four decks are drawn
+  await ui.press({ key: 'box:3' }) // a box of 4 rows gives the map its 19 rows: all four decks are drawn
   await ui.unmount()
-  expect(shape(await render($, 19)).rows).toBe(19)
+  expect(shape(await render($, 23)).rows).toBe(23)
   await advance(FRAME_MS * 12)
   expect(await flies('delta', 5)).toBe(true)
 })

@@ -135,7 +135,7 @@ async function started($: any, on: any, store: Record<string, unknown> = {}) {
   await w.clock.advance(0)
   return w
 }
-const ARRIVE = FRAME_MS * 3 // the report of a worker reaches the mate's name 3 frames after the poll sees it
+const ARRIVE = FRAME_MS * 4 // the report of a worker reaches the mate's name 4 frames after the poll sees it (the mate has a report row)
 const report = (fs: Map<string, string>, id: string) => fs.set(statusOf(id), fs.get(statusOf(id)) + `working [at=${NOW / 1000}]: step\n`)
 const isOn = (style: string, p: any) => (style === 'reverse' ? p.inverse === true : style === 'pulse' ? p.color === '#00d75f' : style === 'bold' ? p.underline === true : p.dimColor === true)
 

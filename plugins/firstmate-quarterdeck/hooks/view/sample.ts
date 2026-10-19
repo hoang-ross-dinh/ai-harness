@@ -10,9 +10,10 @@ import { timeText } from '../model/time.js'
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
 
 const st = (id: string, state: State, last = ''): StationData => ({ id, name: id, kind: 'ship', state, age: '1m', last })
+// The sample mate and worker have no report, so each is one line and the sample stays 4 lines.
 const SAMPLE: Crew = {
   firstmate: { ...st('firstmate', 'working'), age: 'now' },
-  decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working', 'on track'), kind: 'secondmate' }, workers: [st('alpha-worker-1', 'waiting')] }],
+  decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working'), kind: 'secondmate' }, workers: [st('alpha-worker-1', 'waiting')] }],
   messages: [],
 }
 const SAMPLE_NOW = new Date(2026, 0, 2, 10, 0, 0).getTime() // a fixed instant: the sample log line is 42 minutes old at it

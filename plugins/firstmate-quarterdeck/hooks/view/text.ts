@@ -43,6 +43,7 @@ export function stationParts(a: Pick<Station, 'name' | 'state' | 'age' | 'last'>
 
 // A worker has a second line when it has a report: the report, indented under the name.
 export const REPORT_INDENT = '   ' // the width of ` ` and the mark of the line above
+export const MATE_REPORT_INDENT = '  ' // a mate line has no leading blank: its name is one column further left
 export const hasReport = (a: Pick<Station, 'last'>) => clean(a.last).trim() !== ''
 // The report of a worker, the part the line shows (`cols` is the width of the line) and whether the line cuts it.
 export function reportLine(a: Pick<Station, 'last'>, cols: number, indent = REPORT_INDENT) {

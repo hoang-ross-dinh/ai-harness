@@ -196,7 +196,7 @@ test('the demo blinks the receiver name as each demo message arrives: reverse, n
   expect(Object.keys(seen).sort()).toEqual(expect.arrayContaining(['alpha-mate', 'beta-mate', 'gamma-mate', 'alpha-worker-1']))
   for (const times of Object.values(seen)) {
     const runs = times.reduce<number[][]>((r, t) => (r.length && t - r.at(-1)!.at(-1)! <= 50 ? (r.at(-1)!.push(t), r) : [...r, [t]]), [])
-    for (const run of runs) expect(run.length).toBeLessThanOrEqual(5 + 1) // a reverse period is 250 ms (5 samples)
+    for (const run of runs) expect(run.length).toBeLessThanOrEqual(2 * 5 + 1) // a reverse period is 250 ms (5 samples); two reports to one receiver can arrive 250 ms apart and join their runs (the mate report rows set the gap)
   }
   await clock.advance(60 * SEC)
   // after the last message of the script (58 s) and its blink nothing stays reversed

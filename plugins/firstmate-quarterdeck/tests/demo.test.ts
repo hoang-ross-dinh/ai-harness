@@ -6,6 +6,10 @@ import { buildCrew, diffMessages } from '../hooks/model/crew.js'
 import { parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/model/parse.js'
 import { collapsedString } from '../hooks/view/text.js'
 import { plan } from '../hooks/view/plan.js'
+import { quarterdeck } from '../hooks/view/draw.js'
+import type { Tree } from '../hooks/view/settings-pane.js'
+import { textOf } from './helpers/tree.ts'
+import { drawTable } from './helpers/ui.ts'
 import { MockDataSource, play } from '../hooks/data/mock.js'
 import { createCache, readFiles } from '../hooks/data/reader.js'
 import { TOUR } from '../hooks/data/scenario.js'
@@ -176,10 +180,20 @@ test('the demo draws one lane per second mate, as the captain asked', () => {
   expect(p.gutter).toBe(7)
   expect(p.lanes).toEqual([
     '│││    ',
-    '││╰─┬─ ', '││  ├─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  └─ ', '││     ', // each worker has a report row, and the branch goes on through it
-    '│╰──┬─ ', '│   ├─ ', '│   │  ', '│   └─ ', '│      ',
-    '╰───┬─ ', '    ├─ ', '    │  ', '    └─ ', '       ',
+    '││╰─┬─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  └─ ', '││     ', // the mate and each worker have a report row, and the junction and the branch go on through it
+    '│╰──┬─ ', '│   │  ', '│   ├─ ', '│   │  ', '│   └─ ', '│      ',
+    '╰───┬─ ', '    │  ', '    ├─ ', '    │  ', '    └─ ', '       ',
   ])
+})
+
+test('the demo mates have a report, so the demo draws two lines for each open mate', () => {
+  const { crew, mode } = view(4)
+  expect(crew.decks.every((d) => d.mate.last !== '')).toBe(true)
+  const tree = quarterdeck(drawTable, { crew, log: [], now: at(4), mode, cols: 50, box: 5 }) as unknown as Tree
+  const rows = tree.children!.flatMap((c) => (typeof c === 'object' && c.props.flexDirection === 'row' ? (c.children![1] as Tree).children!.map(textOf) : []))
+  const i = rows.findIndex((l) => /^[●○] alpha-mate/.test(l))
+  expect(rows[i]).toMatch(/^[●○] alpha-mate {2}\S+$/) // the mark, the name and the age
+  expect(rows[i + 1]).toBe('  relaying option A') // the report of alpha-mate at second 4
 })
 
 // --- flights: every message flies one hop on a drawn path, none is lost to the one-flight-per-path rule ---

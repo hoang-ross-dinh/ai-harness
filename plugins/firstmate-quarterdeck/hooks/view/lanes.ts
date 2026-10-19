@@ -67,7 +67,8 @@ export const gutterCols = (n: number) => (n ? n + 4 : 0)
 
 // A branch is a worker line (or a `+N more` line): its junction, and the cells of the report row under it, where the branch goes on.
 interface Branch { id: string | undefined; junction: Junction; under: Cell[] }
-interface Hop { index: number; top: Lane; joint: Junction; branches: Branch[] }
+// `under` is the cell of the report row under the mate line (empty when the mate has no report): the junction goes on through it.
+interface Hop { index: number; top: Lane; joint: Junction; under: Cell[]; branches: Branch[] }
 
 export class LaneGraph implements LaneRoutes {
   width: number
@@ -89,6 +90,7 @@ export class LaneGraph implements LaneRoutes {
     decks.forEach((d, i) => {
       const c = n - 1 - i
       const mateRow = (d.mateRow = row++)
+      const under: Cell[] = !d.collapsed && hasReport(d.deck.mate) ? [[row++, n + 1]] : [] // a mate with a report takes a second row
       const tail = d.collapsed ? 0 : d.lines.length - 1 // worker lines and the optional `+N more` line
       const cells: Cell[] = []
       for (let r = 0; r <= mateRow; r++) cells.push([r, c])
@@ -104,7 +106,7 @@ export class LaneGraph implements LaneRoutes {
       const top = new Lane(cells, 'u', joint.cell)
       this.lanes.push(top)
       this.junctions.push(joint, ...branches.map((b) => b.junction))
-      this.hops.set(d.deck.mate.id, { index: i, top, joint, branches })
+      this.hops.set(d.deck.mate.id, { index: i, top, joint, under, branches })
     })
     for (let i = decks.length; i < n; i++) {
       const c = n - 1 - i
@@ -119,7 +121,10 @@ export class LaneGraph implements LaneRoutes {
     const grid = Array.from({ length: this.rowCount }, () => Array(this.width).fill(' '))
     for (const l of this.lanes) l.draw(grid)
     for (const j of this.junctions) j.draw(grid)
-    for (const hop of this.hops.values()) hop.branches.slice(0, -1).forEach((b) => b.under.forEach(([r, c]) => (grid[r]![c] = '│')))
+    for (const hop of this.hops.values()) {
+      if (hop.branches.length) hop.under.forEach(([r, c]) => (grid[r]![c] = '│')) // the junction `┬` goes down through the report row of the mate
+      hop.branches.slice(0, -1).forEach((b) => b.under.forEach(([r, c]) => (grid[r]![c] = '│')))
+    }
     return grid.map((r) => r.join(''))
   }
 
@@ -131,6 +136,7 @@ export class LaneGraph implements LaneRoutes {
       const id = identityOf(theme, hop.index)
       if (!id) continue
       for (const j of [hop.joint, ...hop.branches.map((b) => b.junction)]) grid[j.row]![j.col] = grid[j.row]![j.col + 1] = id.rgb
+      if (hop.branches.length) for (const [r, c] of hop.under) grid[r]![c] = id.rgb
       for (const b of hop.branches.slice(0, -1)) for (const [r, c] of b.under) grid[r]![c] = id.rgb
     }
     return grid
@@ -156,7 +162,7 @@ export class LaneGraph implements LaneRoutes {
     const hop = this.hops.get(mate)
     const k = hop ? hop.branches.findIndex((b) => b.id === worker) : -1
     if (k < 0 || !hop) return null
-    const run = hop.branches.slice(0, k + 1).flatMap((b, i) => [...(i ? hop.branches[i - 1]!.under : []), b.junction.cell]) // the report row of a worker is a cell of the branch
+    const run = [...hop.under, ...hop.branches.slice(0, k + 1).flatMap((b, i) => [...(i ? hop.branches[i - 1]!.under : []), b.junction.cell])] // the report rows (of the mate, and of a worker) are cells of the branch
     const cells = down ? [hop.joint.stub, hop.joint.cell, ...run, hop.branches[k]!.junction.stub] : [hop.branches[k]!.junction.stub, ...run.reverse(), hop.joint.cell, hop.joint.stub]
     return { id: mate + '>' + worker, cells }
   }

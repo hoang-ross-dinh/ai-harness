@@ -129,8 +129,8 @@ test('the animation and the blink do not follow the refresh interval', async ($,
   fs.set(path, fs.get(path) + `working [at=${iso}]: step\n`)
   await clock.advance(10000) // the poll sees the line (10 s rhythm), and one flight starts
   const before = journal.blits.length
-  await clock.advance(FRAME_MS * 3)
-  expect(journal.blits.length - before).toBe(3) // 83 ms frames, as with the 2 s rhythm
+  await clock.advance(FRAME_MS * 4)
+  expect(journal.blits.length - before).toBe(4) // 83 ms frames, as with the 2 s rhythm
   const names = async () => walk(await $.ui.render({ ...RENDER })).filter((n) => n.props?.inverse).map(textOf)
   expect(await names()).toEqual(['alpha-mate']) // arrived: reverse
   await clock.advance(250)
