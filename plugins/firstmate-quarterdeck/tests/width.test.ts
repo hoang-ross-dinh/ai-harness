@@ -1,6 +1,6 @@
 // Dynamic width: the pane draws to the body width the host reports, with no upper limit, from 24 columns up.
 import { expect, test } from 'claude-code/testing'
-import { Deck, quarterdeck } from '../hooks/draw.js'
+import { Deck, quarterdeck } from '../hooks/view/draw.js'
 import { flightPath } from '../hooks/view/anim.js'
 import { shortName } from '../hooks/model/feed.js'
 import { MIN_COLS, MIN_TEXT, plan, stationParts, width } from '../hooks/view/layout.js'

@@ -2,7 +2,7 @@
 import { buildCrew, diffMessages } from './model/feed.js'
 import { createCache, safeHome } from './data/reader.js'
 import { fileSource } from './data/source.js'
-import { quarterdeck } from './draw.js'
+import { quarterdeck } from './view/draw.js'
 import { MockDataSource } from './data/mock.js'
 import { TOUR } from './data/scenario.js'
 import { DEFAULT_REFRESH, refreshMs, refreshName } from './model/refresh.js'

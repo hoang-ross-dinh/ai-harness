@@ -1,6 +1,6 @@
 // The identity colour of each second mate: the palettes, the name, the junction and the branch lines, nothing else.
 import { expect, test } from 'claude-code/testing'
-import { Pane } from '../hooks/draw.js'
+import { Pane } from '../hooks/view/draw.js'
 import { paintTriplets, makeFlight, flightPath, mixColours } from '../hooks/view/anim.js'
 import { plan } from '../hooks/view/layout.js'
 import { PRESETS, PRESET_NAMES, identityOf } from '../hooks/view/theme.js'

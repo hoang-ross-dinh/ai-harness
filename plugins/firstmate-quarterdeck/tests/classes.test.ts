@@ -1,6 +1,6 @@
 // The drawing components are classes that draw themselves, and a Flight walks the cells of its hop.
 import { expect, test } from 'claude-code/testing'
-import { Deck, LogRow, Pane, Station, quarterdeck } from '../hooks/draw.js'
+import { Deck, LogRow, Pane, Station, quarterdeck } from '../hooks/view/draw.js'
 import { Flight, flightPath, makeFlight } from '../hooks/view/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/view/lanes.js'
 import { plan } from '../hooks/view/layout.js'
