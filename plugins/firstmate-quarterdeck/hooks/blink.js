@@ -15,7 +15,7 @@ export function blinkName(text) {
 export const blinkMs = (text) => BLINK_CHOICES[blinkName(text) ?? DEFAULT_BLINK]
 
 // The speed: the milliseconds of one step (on, then off). The blink time does not change with it.
-export const SPEED_CHOICES = { 250: 250, 500: 500, 1000: 1000 } // name -> step in ms
+const SPEED_CHOICES = { 250: 250, 500: 500, 1000: 1000 } // name -> step in ms
 export const SPEED_NAMES = Object.keys(SPEED_CHOICES)
 export const DEFAULT_SPEED = '500'
 export function speedName(text) {

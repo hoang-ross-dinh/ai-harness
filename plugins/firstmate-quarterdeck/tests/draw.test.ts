@@ -2,7 +2,8 @@
 import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/draw.js'
 import { PRESETS } from '../hooks/theme.js'
-import { DIR, FIRSTMATE_MARK, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, fit, logString, noHome, plan, stationParts, stationString, width } from '../hooks/layout.js'
+import { DIR, FIRSTMATE_MARK, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, fit, noHome, plan, stationParts, width } from '../hooks/layout.js'
+import { logString, stationString } from './helpers/text.ts'
 import { COMMAND, RENDER, START, world as realWorld } from './helpers/host.ts'
 import { textOf as text } from './helpers/tree.ts'
 

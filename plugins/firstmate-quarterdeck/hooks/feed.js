@@ -143,7 +143,7 @@ function readStatus(text) {
 }
 
 // The time of the newest message that touches a deck, or null. `messages` is newest first.
-export function deckLastAt(deck, messages) {
+function deckLastAt(deck, messages) {
   const ids = new Set([deck.mate.id, ...deck.workers.map((w) => w.id)])
   return messages.find((m) => ids.has(m.from) || ids.has(m.to))?.at ?? null
 }

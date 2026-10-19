@@ -25,7 +25,7 @@ const mix = (a, b, t) => {
 // A flight: a dot with a trail. { key, rows, cells, msg, dir, color, pos, arrived }. The dot is on cells[pos]. It has arrived when
 // pos reaches the last cell, and it is gone once its trail has left the path. A flight walks the cells of its hop, which
 // the lane graph gives it, one cell per step.
-export const flightColor = (theme, dir) => (theme[dir] ?? theme.up).rgb
+const flightColor = (theme, dir) => (theme[dir] ?? theme.up).rgb
 
 export class Flight {
   constructor(path, msg, theme = DEFAULT_THEME) {

@@ -12,12 +12,12 @@ import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
 export const BLINK_KEY = 'blink:'
-export const REFRESH_KEY = 'refresh:'
+const REFRESH_KEY = 'refresh:'
 export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
 export const LEGEND_KEY = 'legend' // the Legend… button
 export const LEGEND_PANE = 'quarterdeck-legend' // the pane of its own that the button opens
-export const BACK_KEY = 'back' // the ← Back button of the legend pane
+const BACK_KEY = 'back' // the ← Back button of the legend pane
 export const LEGEND_ROWS = 15 // the rows of the legend pane: title and hint (2), the 12 legend rows and the Back button
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
 export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
@@ -123,7 +123,7 @@ const rule = (title, cols) => '── ' + title + ' ' + '─'.repeat(Math.max(0,
 // the opening. WHERE the pane is narrower than NARROW, the label has a
 // line of its own and the choices have the whole width.
 const LABEL = 10 // a marker column (`▸ ` or two blanks), the label and a blank
-export const MARKER = '▸'
+const MARKER = '▸'
 const NARROW = 40
 function choiceRows(ui, { label, prefix, names, saved, press, cols, focused = '', shown = (n) => n, autoFocus }) {
   const { Box, Text, Button } = ui

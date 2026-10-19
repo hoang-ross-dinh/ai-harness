@@ -60,7 +60,7 @@ const WIDE = [
 const ZERO = [[0x0300, 0x036f], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x200b, 0x200f], [0x20d0, 0x20ff], [0xfe00, 0xfe0f], [0xfe20, 0xfe2f], [0x1f3fb, 0x1f3ff]]
 const inRanges = (cp, ranges) => ranges.some(([a, b]) => cp >= a && cp <= b)
 
-export function charWidth(ch) {
+function charWidth(ch) {
   const cp = ch.codePointAt(0)
   if (inRanges(cp, ZERO)) return 0
   return inRanges(cp, WIDE) ? 2 : 1
@@ -68,7 +68,7 @@ export function charWidth(ch) {
 
 // Display units: a base character with the marks that follow it. A base followed by U+FE0F (emoji
 // presentation) counts 2 columns, as a terminal draws it.
-export function units(str) {
+function units(str) {
   const out = []
   for (const ch of str) {
     const cp = ch.codePointAt(0)
@@ -77,7 +77,7 @@ export function units(str) {
   }
   return out
 }
-export const unitWidth = (u) => (u.includes('\uFE0F') ? 2 : charWidth(u))
+const unitWidth = (u) => (u.includes('\uFE0F') ? 2 : charWidth(u))
 export const width = (str) => units(str).reduce((n, u) => n + unitWidth(u), 0)
 
 // Record text: control, format and bidi characters become spaces: C0 and C1, soft hyphen, Arabic letter
@@ -123,13 +123,9 @@ export function stationParts(a, isFirstmate = false, cols = COLUMNS, theme = DEF
   const [m, name = '', t = ''] = fitSegments([mark, clean(a.name), tail ? '  ' + tail : ''], cols)
   return { mark: m, color: theme[key].text, name, tail: t }
 }
-export const stationString = (a, isFirstmate = false, cols = COLUMNS) => {
-  const p = stationParts(a, isFirstmate, cols)
-  return p.mark + p.name + p.tail
-}
 
-export const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
-export const CAP_WORKERS = 2
+const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
+const CAP_WORKERS = 2
 const URGENCY = { waiting: 0, stopped: 1, working: 2, idle: 3 }
 
 // A quiet deck draws as one line: no message in the last 10 minutes and nobody waiting or stopped.
@@ -211,8 +207,4 @@ export function logParts(m, cols = COLUMNS, theme = DEFAULT_THEME) {
     cols,
   )
   return { time, from, dir: d, mark, to, text }
-}
-export const logString = (m, cols = COLUMNS) => {
-  const p = logParts(m, cols)
-  return p.time + p.from + p.mark + p.to + p.text
 }
