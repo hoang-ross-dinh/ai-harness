@@ -15,7 +15,7 @@ const SAMPLE: Crew = {
   decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working', 'on track'), kind: 'secondmate' }, workers: [st('alpha-worker-1', 'waiting', 'need a call')] }],
   messages: [],
 }
-const SAMPLE_NOW = Date.UTC(2026, 0, 2, 10, 0, 0) // a fixed instant: the sample log line is 42 minutes old at it
+const SAMPLE_NOW = new Date(2026, 0, 2, 10, 0, 0).getTime() // a fixed instant: the sample log line is 42 minutes old at it
 const SAMPLE_MESSAGE: LogMessage = { at: SAMPLE_NOW - 42 * 60 * 1000, from: 'firstmate', fromRole: 'fm', to: 'alpha-mate', toRole: 'sm', dir: 'down', text: 'new task' }
 // One instruction and one report frozen mid-flight, so the sample shows both colours and a trail.
 const FLIGHTS: [Pick<Message, 'from' | 'to' | 'dir'>, number][] = [
