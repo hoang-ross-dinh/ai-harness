@@ -132,7 +132,7 @@ export async function readFiles($: ReaderHost, cache: Cache, root: unknown): Pro
   main.busy.firstmate = (await text($, cache, `${root}/state/firstmate${BUSY}`, true)) ?? '' // the firstmate's own record, if it has one
   await Promise.all(
     routes.filter((r) => !r.remote && safeHome(r.home)).map(async (r) => {
-      homes[r.id] = (await readHome($, cache, r.home)) ?? { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} }
+      homes[r.id] = (await readHome($, cache, r.home)) ?? emptyHome()
     }),
   )
   return { secondmates, windows: await readWindows($), homes }

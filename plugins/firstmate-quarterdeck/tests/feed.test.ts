@@ -1,6 +1,7 @@
 // Feed parsers and crew builder, on synthetic records in the real record formats.
 import { expect, test } from 'claude-code/testing'
 import { ageText, buildCrew, diffMessages, shortName } from '../hooks/model/crew.js'
+import { emptyHome } from '../hooks/model/records.js'
 import { parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine } from '../hooks/model/parse.js'
 import { NOW } from './helpers/host.ts'
 
@@ -264,4 +265,8 @@ test('a steer present in both the inbox and handled/ counts once', () => {
   const msg = f.homes.firstmate.inbox['alpha-mate']['001.msg']
   f.homes.firstmate.inbox['alpha-mate'] = { '001.msg': msg, 'handled/001.msg': msg }
   expect(buildCrew(f, NOW).messages.filter((m: { dir: string }) => m.dir === 'down')).toHaveLength(1)
+})
+
+test('an empty home has a null-prototype map for every record kind, so an id like __proto__ is a plain key', () => {
+  for (const m of Object.values(emptyHome())) expect(Object.getPrototypeOf(m)).toBeNull()
 })
