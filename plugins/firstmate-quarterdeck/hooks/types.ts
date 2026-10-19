@@ -1,0 +1,41 @@
+// Shared shapes of the quarterdeck. Types only: every import of this file is `import type`, so nothing here exists at run time.
+
+export type State = 'working' | 'idle' | 'waiting' | 'stopped'
+export type Role = 'fm' | 'sm' | 'w'
+export type Dir = 'down' | 'up'
+export type Mode = 'collapse' | 'cap'
+export type Kind = 'secondmate' | 'ship' | 'scout'
+export type BlinkStyle = 'reverse' | 'pulse' | 'bold' | 'dim'
+type Rec = Record<string, string>
+
+// The crew view model, built by model/crew from the raw records.
+export interface Station { id: string; kind?: Kind; name: string; state: State; open?: boolean; reason?: 'permission' | 'decision' | null; age: string; last: string }
+export interface Message { id: string; at: number; from: string; to: string; fromRole: Role; toRole: Role; dir: Dir; text: string }
+export interface Deck { mate: Station; workers: Station[]; lastAt?: number | null; remote?: true }
+export interface Crew { firstmate: Station; decks: Deck[]; messages: Message[] }
+
+// The raw records a data source reads.
+export interface HomeRecords { meta: Rec; status: Rec; busy: Rec; attention: Rec; inbox: Record<string, Rec> }
+export interface RawRecords { secondmates: string; windows: string[] | null; homes: Record<string, HomeRecords> }
+export interface DataSource { read(): Promise<RawRecords | null>; mode?: Mode }
+
+// Drawing.
+export interface Rgb { text: string; rgb: number }
+export interface Theme { label: string; working: Rgb; idle: Rgb; waiting: Rgb; stopped: Rgb; down: Rgb; up: Rgb; lane: Rgb; identity: Rgb[]; noPulse?: true }
+export type Cell = readonly [row: number, col: number]
+export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cell[] }
+export type Line = { kind: 'mate' | 'worker'; a: Station } | { kind: 'more'; text: string }
+export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
+
+// The slice of the host `$` that the reader uses. A small structural type, so a test fake satisfies it without a cast.
+export interface ReaderHost {
+  fs: { exists(p: string): Promise<boolean>; read(p: string): Promise<string>; list(d: string): Promise<{ name: string; kind: string }[]> }
+  process: { run(argv: string[], o: { timeoutMs: number }): Promise<{ exitCode: number; stdout: string }> }
+}
+
+// `Uint8Array#toBase64` is not in the es2023 lib that the host checker config uses.
+declare global {
+  interface Uint8Array {
+    toBase64(): string
+  }
+}
