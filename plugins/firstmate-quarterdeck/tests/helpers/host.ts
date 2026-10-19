@@ -70,7 +70,7 @@ export const COMMAND = { command: 'quarterdeck', args: '', origin: { kind: 'comp
 
 export function world(
   on: Parameters<typeof mock.env>[0],
-  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown>; cwd?: string; cwdOf?: () => string; noCwd?: boolean; onBlit?: ($: any, n: number) => Promise<void> } = {},
+  over: { tmux?: () => Promise<{ exitCode: number; stdout: string }>; hangRead?: Set<string>; env?: Record<string, string>; fs?: Fs; now?: number; store?: Record<string, unknown>; cwd?: string; cwdOf?: () => string; noCwd?: boolean; onBlit?: ($: any, n: number) => Promise<void>; holdClose?: Promise<void> } = {},
 ) {
   mock.env(on, { FM_QUARTERDECK: '1', ...(over.env ?? {}) })
   on('session.cwd', async () => (over.noCwd ? { deny: 'no working directory' } : { value: over.cwdOf?.() ?? over.cwd ?? ROOT })) // the session working directory is the firstmate home
@@ -114,6 +114,7 @@ export function world(
   })
   on('ui.close', async (_$, e) => {
     journal.closed += 1
+    await over.holdClose // a test may keep a close pending
     pane.ups.delete(e.id)
     return { value: undefined }
   })

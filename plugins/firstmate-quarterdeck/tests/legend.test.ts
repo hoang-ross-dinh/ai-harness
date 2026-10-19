@@ -124,6 +124,23 @@ test('Enter on Legend… opens the legend pane focused and closes the settings p
   await lv.unmount()
 })
 
+test('Enter on Legend…: the legend opens in the same tick the settings pane is closed, not after the close is waited for', async ($, on) => {
+  let release = () => {}
+  const w = world(on, { now: 0, holdClose: new Promise<void>((r) => (release = r)) })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
+  await ui.press({ key: 'legend' })
+  await w.clock.advance(0)
+  expect(w.journal.closed).toBe(1) // the close has started and is still pending
+  expect(w.journal.opens.map((o) => o.id)).toEqual([SETTINGS_PANE, LEGEND_PANE]) // the legend open did not wait for it
+  release()
+  await w.clock.advance(0)
+  await ui.unmount()
+  expect(w.pane.ups.has(LEGEND_PANE)).toBe(true)
+  expect(w.pane.ups.has(SETTINGS_PANE)).toBe(false)
+})
+
 test('the legend pane is drawn in the saved preset, not the one the ring left', async ($, on) => {
   world(on, { now: 0, store: { colours: 'monochrome' } })
   await $.session.start(START)
