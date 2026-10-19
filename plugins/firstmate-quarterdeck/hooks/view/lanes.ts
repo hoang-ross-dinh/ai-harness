@@ -3,7 +3,7 @@
 // rows of the lanes Raster. A flight walks the cells that LaneGraph.route returns, so a dot crosses every lane and
 // junction on the same cell grid, one cell per frame.
 
-import type { Cell, Message, PlanDeck, Theme } from '../types.js'
+import type { Cell, LaneRoutes, Message, PlanDeck, Theme } from '../types.js'
 import { identityOf } from './theme.js'
 
 type Step = 'u' | 'd' | 'l' | 'r'
@@ -66,7 +66,7 @@ export const gutterCols = (n: number) => (n ? n + 4 : 0)
 
 interface Hop { index: number; top: Lane; joint: Junction; branches: { id: string | undefined; junction: Junction }[] }
 
-export class LaneGraph {
+export class LaneGraph implements LaneRoutes {
   width: number
   lanes: Lane[]
   junctions: Junction[]

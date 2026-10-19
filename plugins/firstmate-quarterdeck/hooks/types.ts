@@ -1,7 +1,5 @@
 // Shared shapes of the quarterdeck. Types only: every import of this file is `import type`, so nothing here exists at run time.
 
-import type { LaneGraph } from './view/lanes.js'
-
 export type State = 'working' | 'idle' | 'waiting' | 'stopped'
 export type Role = 'fm' | 'sm' | 'w'
 export type Dir = 'down' | 'up'
@@ -42,7 +40,12 @@ export type Cell = readonly [row: number, col: number]
 export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cell[] }
 export type Line = { kind: 'mate'; a: Station } | { kind: 'worker'; a: Station } | { kind: 'more'; text: string }
 export interface PlanDeck { deck: Deck; collapsed: boolean; lines: Line[]; text?: string; workers?: Station[]; mateRow?: number }
-export interface Plan { lanes: string[]; gutter: number; decks: PlanDeck[]; graph: LaneGraph | null }
+// What the flights and the drawing ask of the lane graph of a plan (view/lanes LaneGraph implements it).
+export interface LaneRoutes {
+  route(msg: Pick<Message, 'dir' | 'from' | 'to'>): { id: string; cells: Cell[] } | null
+  colours(theme: Theme): number[][]
+}
+export interface Plan { lanes: string[]; gutter: number; decks: PlanDeck[]; graph: LaneRoutes | null }
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
 export type Reversed = BlinkLook | true // `true` is the reverse style of the first rounds
 export type Props = Record<string, unknown>
