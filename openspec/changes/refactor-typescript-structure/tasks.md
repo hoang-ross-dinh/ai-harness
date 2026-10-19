@@ -27,5 +27,5 @@
 
 ## 6. Close
 
-- [ ] 6.1 Rebase onto `origin/master`, run `openspec validate --all`, run the gate.
-- [ ] 6.2 One live run in a tmux server: `/quarterdeck-demo`, `/quarterdeck-settings` and the Legend draw as before.
+- [x] 6.1 Rebase onto `origin/master`, run `openspec validate --all`, run the gate.
+- [x] 6.2 One live run in a tmux server (130x50, `FM_QUARTERDECK=1`, empty cwd): `/quarterdeck-demo`, `/quarterdeck-settings`, the Legend, Back, Esc on the Legend and Esc on the settings draw and behave as before. Not run live: picking a setting (it writes the real plugin store) and the permission diamond (it needs a firstmate launch).

@@ -33,7 +33,7 @@ Each mutation was a scratch edit of `hooks/app/`, reverted with `git checkout`. 
 ## Results
 
 - Tests: 341 at `ab1d187`, 354 now (one legend same-tick test, three journals, two stale-poll tests, five settings-table tests, a refused-write test and a null-prototype test).
-- Lines with `as never`, `as any` or `any` in `hooks/` and `tests/`: 340 at `ab1d187`, 411 after the type gate took in the tests, 307 now.
+- Lines with `as never`, `as any` or `any` in `hooks/` and `tests/`: 340 at `ab1d187`, 411 after the type gate took in the tests, 307 now (the new tests add some).
 - Gate on every commit: `claude plugin test .`, `claude plugin validate .`, `sh tests/attention.test.sh`, `sh tests/layers.test.sh`, `openspec validate --all`, `tsc`.
 - A journal of 7723 host calls was identical before and after the `register` split (group 2 review).
 
