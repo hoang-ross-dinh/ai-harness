@@ -1,0 +1,71 @@
+## ADDED Requirements
+
+### Requirement: Time setting
+The Time row SHALL have the choices `relative`, `clock` and `dynamic`, with the saved choice marked `✓`. The mod SHALL keep the choice in `$.store` under `timeFormat`, and the default SHALL be `dynamic`. IF the stored value names no choice, or the store has no such key (a store of an earlier round), THEN the mod SHALL use `dynamic`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the log at once and close the pane. WHEN the ring moves onto a choice, the sample log line SHALL show that choice at once. The time text of a message of age `a` (now less the message time, 0 when the message is in the future) SHALL be, for `relative`: `now` for `a` under 10 s, then `Ns` under 60 s, then `Nm` under 60 minutes, then `NhMm` under 24 hours (`Nh` on the hour), then `Nd`. For `clock` it SHALL be `HH:MM` in local time, and `D Mon HH:MM` (for example `17 Oct 10:42`) when the message is of another local calendar day than now. For `dynamic` it SHALL be the relative text while `a` is under 3 hours and the clock text from 3 hours. A missing time SHALL read `--:--`. The mod SHALL compute the text at each redraw.
+
+#### Scenario: Relative boundaries
+- **WHEN** the choice is `relative` and the age is 9 s, 10 s, 59 s, 60 s, 59 minutes, 2 h 40 min and 2 days
+- **THEN** the texts are `now`, `10s`, `59s`, `1m`, `59m`, `2h40m` and `2d`
+
+#### Scenario: Dynamic switch
+- **WHEN** the choice is `dynamic` and the age is 3 hours less 1 second, then 3 hours
+- **THEN** the text is `2h59m`, then the clock form
+
+#### Scenario: Another day
+- **WHEN** the choice is `clock` and the message is from 17 Oct 10:42 and now is 19 Oct
+- **THEN** the text is `17 Oct 10:42`
+
+#### Scenario: Midnight
+- **WHEN** the choice is `clock`, the message is at 23:59 and now is 00:01 of the next day
+- **THEN** the text carries the date of the message
+
+#### Scenario: Future time and missing time
+- **WHEN** the message time is after now, or there is none
+- **THEN** `relative` reads `now` for the future time, and every choice reads `--:--` for a missing time
+
+#### Scenario: Round 5 store
+- **WHEN** the store holds no `timeFormat`
+- **THEN** the mod keeps its saved values and uses `dynamic`
+
+### Requirement: Box setting
+The Box row SHALL have the choices `3`, `4`, `5`, `6`, `8`, `10`, `12` and `15` (the height of the messages box in rows, the rule counted), with the saved choice marked `✓`. The mod SHALL keep the choice in `$.store` under `boxRows`, and the default SHALL be `5`. IF the stored value is no whole number from 3 to 15, or the store has no such key, THEN the mod SHALL use `5`. A stored whole number from 3 to 15 that the row does not offer (7, 9, 11, 13 and 14) SHALL be used, and no choice SHALL be marked. WHEN the captain presses Enter on a choice, the mod SHALL store it, redraw the live pane at once and close the pane.
+
+#### Scenario: Pick 8
+- **WHEN** the captain presses Enter on `8`
+- **THEN** the store holds `8` under `boxRows`, the pane is closed and the live pane draws a box of 8 rows
+
+#### Scenario: Invalid value
+- **WHEN** the store holds `2` or `20` under `boxRows`
+- **THEN** the mod uses 5
+
+## MODIFIED Requirements
+
+### Requirement: Settings pane
+WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-settings`, and SHALL NOT register it otherwise. WHEN the captain runs `/quarterdeck-settings` with no argument and the pane is closed, the mod SHALL open a small focused pane titled `⎈ QUARTERDECK SETTINGS`. The pane SHALL start, under the hint, with the Preset row (the 4 presets `default`, `contrast`, `colour-blind` and `mono`), the Time row and the Box row, and SHALL go on with the labelled section `Motion`, which has the Blink, Speed, Style and Refresh rows. The pane SHALL NOT draw a `Colours` rule. Every row of choices SHALL be one row at 50 columns and wider, with the saved choice marked `✓`. Below the sections the pane SHALL draw the sample, and then the legend. The sample SHALL be 4 lines under a rule that names the highlighted choices: the firstmate, one second mate, one of its workers and one log line (an invented instruction with its role tags, and a time that follows the highlighted Time choice), drawn by the same classes as the live pane in the highlighted preset, with the lanes beside the first three lines, a flight dot of each direction on the lanes, and the name of the second mate blinking as the Blink row says. Under the sample the pane SHALL have one button, `Legend…`, and no legend of its own. The pane SHALL be 16 rows at 49 columns and wider (title, hint, the Preset, Time and Box rows, the Motion rule and 4 rows, the sample rule and 4 lines, the button), so that the arrows walk the ring in the measured window of 16 rows. From 40 to 48 columns the Preset and Style rows wrap and the pane is 18 rows, and below 40 columns each label takes its own line and the rows wrap so the pane is taller than the window there and the arrows scroll it (the hint says so). A later setting SHALL be added as a row in a section, or as a new section, with no change to the title. The pane SHALL be walked with the focus ring: the engine moves the ring to the next or previous choice, in the order of the pane (the Preset, Time and Box rows, the Blink, Speed, Style and Refresh rows, then the `Legend…` button), for Up, Down, Tab and Shift+Tab alike, because the mods API gives a pane no key name. The ring SHALL wrap at both ends (Down on the last choice goes to the first, Up on the first goes to the last). The pane SHALL NOT claim Left or Right: the host ignores Right in the pane and takes Left for its own list of sessions. The hint under the title SHALL read `↑↓ Tab move · Enter save · Esc close` WHILE the whole pane is in view, and `Tab move · ↑↓ scroll · Enter save · Esc close` WHILE the pane is taller than the rows the host shows (the host then scrolls the pane with the arrows and walks the ring with Tab only). The hint SHALL take two lines when the pane is too narrow for one and SHALL NOT promise Left, Right or a section jump. WHEN the ring moves onto a choice, the sample SHALL show that choice at once (the colours, the blink time, the speed or the style). WHEN the ring leaves a row without Enter, that row SHALL go back to its saved value, and the sample with it. A marker `▸` SHALL stand before the label of the row of choices that holds the ring, the Preset row included. WHEN the captain presses Enter on a preset or a setting value, the mod SHALL store it, apply it and close the pane. WHEN the pane is open and the captain runs the command with no argument, or presses Escape, the pane SHALL close and change nothing.
+
+#### Scenario: Pick a preset
+- **WHEN** the captain runs `/quarterdeck-settings`, moves to `monochrome` and presses Enter
+- **THEN** the store holds `monochrome`, the pane is closed and the quarterdeck draws in `monochrome` from then on
+
+#### Scenario: Sample follows the highlight
+- **WHEN** the highlight moves from `default` to `high-contrast`
+- **THEN** the sample line reads `sample: high-contrast` and every mark and the lane of the sample use that preset's colours
+
+#### Scenario: A row left without Enter
+- **WHEN** the ring moves onto `1s` of the Blink row (saved `3s`) and then onto a choice of the Speed row, without Enter
+- **THEN** the Blink row is back to `3s` in the sample line and the store is unchanged
+
+#### Scenario: Escape after a walk
+- **WHEN** the ring has walked over several choices and the captain presses Escape
+- **THEN** the pane closes, the store is unchanged and the sample timer stops
+
+#### Scenario: Title and sections
+- **WHEN** the pane opens
+- **THEN** the first line is `⎈ QUARTERDECK SETTINGS`, followed by the hint, the Preset, Time and Box rows, the section `Motion` with the Blink, Speed, Style and Refresh rows, the sample and the `Legend…` button
+
+### Requirement: The choice is kept per user
+The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entries `colours`, `blink`, `blinkSpeed`, `blinkStyle`, `refresh`, `timeFormat` and `boxRows` (and `mode`) SHALL be the only things the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
+
+#### Scenario: Restart
+- **WHEN** the captain chose `high-contrast` and starts a new session
+- **THEN** the quarterdeck and the demo draw in `high-contrast`

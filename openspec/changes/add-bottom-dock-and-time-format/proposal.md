@@ -1,0 +1,31 @@
+## Why
+
+The captain uses few workers and wants the height of the pane used. Two things get in the way. The log sits right under the agents map, so it moves each time an agent comes or goes. The time of a log row is always a clock (`10:42`), and a message from 3 minutes ago reads better as `3m`. A worker line also hides its last report at the end of the first line, where a narrow pane cuts it.
+
+## What Changes
+
+- Add a **Time** setting with three choices: `relative`, `clock` and `dynamic` (default `dynamic`: relative under 3 hours, then the clock form). The clock form adds the day (`17 Oct 10:42`) for a message of another day. The log rows use it and read it again at each redraw.
+- Dock the **messages box** (the rule and its rows) to the bottom edge of the pane at a fixed height N. Blank rows sit between the agents map and the box, so the box does not move when agents come and go. N is a new **Box** setting, 3 to 15, default 5.
+- When the pane is too short for the whole map and the box, **cut the map first**: the box keeps its N rows, the map drops its lowest lines and one `+N more` line replaces them. The line shows a yellow `◆` and a count when a hidden agent waits for the captain (`+4 more, 1 ◆`). When the pane is too short even for the header and the box, the box shrinks toward 3 rows.
+- Give each **worker a second line** with its last report, indented under the name and cut to the pane width with an ellipsis. The first line keeps the state mark, the name and the age.
+- Probe the mods API for a pane **hover** or mouse event for a tooltip on the report lines (group C). Build nothing if the API gives none.
+- The settings pane stays within the measured window of 16 rows, so Up and Down still walk every row. Two rows (Time and Box) are added and the `Colours` section rule is removed to pay for them.
+- Bump the plugin to 0.3.0.
+
+## Capabilities
+
+### New Capabilities
+None.
+
+### Modified Capabilities
+- `quarterdeck-layout`: the docked box, the map cut with `+N more`, the worker report line.
+- `quarterdeck-messages`: the log shows the box rows and the Time setting.
+- `quarterdeck-settings`: the Time and Box rows, the pane rows, the two store keys.
+
+The `quarterdeck-feed` spec is not changed: no record is read or written differently.
+
+## Impact
+
+- `plugins/firstmate-quarterdeck/hooks/` (`model/time.ts`, `view/dock.ts`, `view/plan.ts`, `view/lanes.ts`, `view/draw.ts`, `view/text.ts`, `view/settings-pane.ts`, `view/sample.ts`, `app/settings-table.ts`, `app/session.ts`, `register.ts`), `tests/`, `README.md`, `plugin.json` and `marketplace.json` (version 0.3.0).
+- Two new store keys (`timeFormat` and `boxRows`). A store of an older round has neither and takes the defaults.
+- The journal test literals move by two `store.get` calls at the session start.
