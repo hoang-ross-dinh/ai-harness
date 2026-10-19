@@ -115,7 +115,7 @@ export function register(on: On) {
     if (!session.shown.crew) return line(session.shown.error)
     // Draw to the body width the host reports, so no line depends on the host's cut.
     const cols = bodyCols(e)
-    const rows = e.props?.placement === 'dock' ? dockRows(e.props.scroll?.bodyRows) : undefined // an inline frame fits the tree, so only a docked pane has a height to fill
+    const rows = e.props?.placement === 'dock' ? dockRows(e.props.scroll?.bodyRows) : undefined // only a docked pane has a height to fill: an inline pane asks the host for INLINE_ROWS rows at open and draws no blank row
     if (cols !== session.paneCols || rows !== session.paneRows) {
       session.paneCols = cols
       session.paneRows = rows

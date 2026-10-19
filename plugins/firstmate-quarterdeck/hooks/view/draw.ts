@@ -237,9 +237,7 @@ export class Pane {
     })
   }
 
-  // The message rows of the box: the newest messages, each with its time text, then blank rows up to the height of the box. The
-  // time texts of the rows shown have one width, so the senders line up.
-  // The time texts of the message rows shown, padded to one width.
+  // The time texts of the message rows shown, padded to one width, so the senders line up.
   whens() {
     const { view } = this
     const texts = view.log.slice(0, this.plan.dock.box - BOX_RULE).map((m) => timeText(m.at, view.now, view.time))
@@ -247,6 +245,7 @@ export class Pane {
     return texts.map((s) => s.padEnd(w))
   }
 
+  // The message rows of the box: the newest messages, each with its time text, then blank rows up to the height of the box.
   logRows(ui: Ui) {
     const { view, cols } = this
     const whens = this.whens()

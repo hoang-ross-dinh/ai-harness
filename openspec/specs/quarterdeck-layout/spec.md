@@ -197,7 +197,7 @@ Each worker that has a last report SHALL have a second line under its station li
 
 #### Scenario: Tooltip card of a cut report
 - **WHEN** the line of a report cuts it and the pointer is on that report line
-- **THEN** a card shows the whole report, wrapped at blanks in at most 6 rows, on the rows under the line and over them, and the card leaves when the pointer leaves
+- **THEN** a card shows the whole report, wrapped at blanks in at most 6 rows, under the line (above it when the rows under it do not hold the card), and the card leaves when the pointer leaves
 
 #### Scenario: Tooltip card of a cut message line
 - **WHEN** a message line of the box cuts its text and the pointer is on that line
@@ -205,7 +205,7 @@ Each worker that has a last report SHALL have a second line under its station li
 
 #### Scenario: Card at the edge
 - **WHEN** a card does not fit on its side of the line
-- **THEN** the card goes to the other side, or is cut to the rows that the pane has there, and it never covers the header or the firstmate line
+- **THEN** the card goes to the other side when that side holds it, otherwise to the side with more rows, cut to the rows that the pane has there, and it never covers the header or the firstmate line
 
 #### Scenario: Whole report
 - **WHEN** the report fits its line

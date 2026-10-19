@@ -73,7 +73,7 @@ test('the pane is as tall as the host gives it and the box is on the bottom rows
     const s = screen(tree)
     expect(rule(s)).toBe(rows - 6) // the rule is the first row of a box of 6 rows
     const box = s.slice(rule(s) + 1)
-    expect(box).toHaveLength(5) // the rule and 5 message rows
+    expect(box).toHaveLength(5) // the 5 message rows under the rule
     expect(box.map((l) => /steer/.test(l))).toEqual([true, true, true, false, false]) // 3 messages and 2 blank rows
     for (const l of s) expect(width(l)).toBeLessThanOrEqual(cols)
   }
@@ -361,7 +361,7 @@ test('the main pane and the demo ask the host for INLINE_ROWS body rows, so an i
   await $.command.run(COMMAND)
   await w.clock.advance(0)
   expect(w.journal.opens[0]).toMatchObject({ id: 'quarterdeck', rows: INLINE_ROWS, columns: 50 })
-  expect(INLINE_ROWS).toBeGreaterThanOrEqual(PICKER_ROWS + 6) // the map of a small crew and a box of 6 rows
+  expect(INLINE_ROWS).toBeGreaterThanOrEqual(2 + 13 + 6) // the header and the firstmate line, the map of two second mates with reports (13 rows) and a box of 6 rows
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await w.clock.advance(0)
   const demo = w.journal.opens.filter((o) => o.id === 'quarterdeck').at(-1)!
