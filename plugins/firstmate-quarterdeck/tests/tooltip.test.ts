@@ -1,0 +1,89 @@
+// The tooltip of a cut report: the card, its hover group and its place, drawn by the pane. The mods API has no pointer event for a
+// Pane, only a declarative hover (a Box and its card share a scope), so the card is drawn in the tree and the host shows it.
+import { expect, test } from 'claude-code/testing'
+import type { Crew, Station } from '../hooks/types.js'
+import { quarterdeck } from '../hooks/view/draw.js'
+import { treeRows, type Tree } from '../hooks/view/settings-pane.js'
+import { CARD_ROWS, cardRows, reportLine } from '../hooks/view/text.js'
+import { width } from '../hooks/view/width.js'
+import { NOW } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
+import { drawTable } from './helpers/ui.ts'
+
+const LONG = 'wrote the migration and ran the whole suite twice, three tests are flaky on the second run and need a retry guard before the merge request can open'
+const station = (id: string, last: string): Station => ({ id, kind: 'ship', name: id, state: 'idle', age: '1m', last })
+const crewOf = (...reports: string[]): Crew => ({
+  firstmate: { ...station('firstmate', ''), state: 'working' },
+  decks: [{ lastAt: NOW, mate: { ...station('mate-0', ''), kind: 'secondmate', state: 'working' }, workers: reports.map((r, i) => station(`w-${i}`, r)) }],
+  messages: [],
+})
+const draw = (crew: Crew, cols = 50, rows?: number) => quarterdeck(drawTable, { crew, log: [], now: NOW, mode: 'collapse', cols, rows, box: 5 }) as unknown as Tree
+const cards = (tree: Tree) => walk(tree).filter((n) => n.type === 'Box' && n.props.position === 'absolute')
+const hoverScopes = (tree: Tree) => walk(tree).flatMap((n) => (n.props?.hover?.scope ? [n.props.hover.scope as string] : []))
+
+test('reportLine tells the part the line shows and whether the line cuts the report', () => {
+  expect(reportLine(station('w', 'draft is up'), 24)).toEqual({ text: 'draft is up', shown: 'draft is up', cut: false })
+  const cut = reportLine(station('w', LONG), 24)
+  expect(cut.cut).toBe(true)
+  expect(width(cut.shown)).toBeLessThanOrEqual(21)
+  expect(cut.shown.endsWith('…')).toBe(true)
+  expect(reportLine(station('w', '  '), 24).text).toBe('')
+})
+
+test('the card wraps the whole report at blanks, pads every row to one width and cuts the last row with an ellipsis', () => {
+  const rows = cardRows(LONG, 40)
+  expect(rows.length).toBeGreaterThan(1)
+  expect(rows.every((r) => width(r) === 40)).toBe(true)
+  expect(rows.map((r) => r.trim()).join(' ')).toBe(LONG) // no word is cut in two, nothing is lost
+  expect(cardRows('x'.repeat(100), 20).every((r) => width(r) === 20)).toBe(true) // a word wider than a row is broken
+  const huge = cardRows('word '.repeat(200), 30)
+  expect(huge).toHaveLength(CARD_ROWS)
+  expect(huge.at(-1)!.trim().endsWith('…')).toBe(true)
+  expect(cardRows('日本語のレポート'.repeat(6), 21).every((r) => width(r) === 21)).toBe(true) // wide marks, two columns each
+  expect(cardRows('a', 1).every((r) => width(r) >= 1)).toBe(true) // no room: no crash
+})
+
+test('a cut report gets a card in its hover group, drawn last and placed under the report row; a whole report gets none', () => {
+  const tree = draw(crewOf(LONG, 'standing by'), 50)
+  const [card, ...rest] = cards(tree)
+  expect(rest).toEqual([]) // only the cut report
+  expect(card!.props.display).toBe('none')
+  expect(card!.props.hover).toMatchObject({ display: 'flex' })
+  expect(tree.children!.at(-1)).toBe(card) // the last child of the pane: painted over the rows after the line
+  expect(textOf(card!).replace(/\s+/g, ' ').trim()).toBe(LONG)
+  const scopes = hoverScopes(tree)
+  expect(scopes).toHaveLength(2) // the report row and its card
+  expect(new Set(scopes).size).toBe(1)
+  expect(scopes[0]!.length).toBeLessThanOrEqual(64)
+  expect(hoverScopes(draw(crewOf('draft is up'), 50))).toEqual([])
+  expect(cards(draw(crewOf('draft is up'), 50))).toEqual([])
+})
+
+test('the card sits on the row under its report row, at the column of the report text, as wide as the rest of the pane', () => {
+  const tree = draw(crewOf('draft is up', LONG), 50)
+  const lines = tree.children!.flatMap((c) => (typeof c === 'object' && c.type === 'Box' && c.props.position !== 'absolute' ? walkLines(c) : [textOf(c)]))
+  const at = lines.findIndex((l) => l.startsWith('   ' + LONG.slice(0, 10))) // the report row of w-1
+  const card = cards(tree)[0]!
+  expect(card.props.top).toBe(at + 1)
+  expect(card.props.left + card.props.width).toBe(50)
+  expect(lines[at]).toMatch(/…$/)
+})
+
+// The rows of a decks block, top down: the lanes are a Raster (no text), so only the text column gives rows.
+const walkLines = (n: Tree): string[] =>
+  (n.children ?? []).flatMap((c) => (typeof c === 'string' || c.type === 'Raster' ? [] : c.type === 'Box' && c.props.flexDirection === 'column' ? (c.children ?? []).map(textOf) : walkLines(c)))
+
+test('a card takes no row of the pane: the height of the tree is the same with and without cut reports', () => {
+  const plain = draw(crewOf('a', 'b'), 50, 30)
+  const cut = draw(crewOf(LONG, LONG), 50, 30)
+  expect(cards(cut)).toHaveLength(2)
+  expect(treeRows(cut)).toBe(treeRows(plain))
+  expect(treeRows(cut)).toBe(30)
+})
+
+test('the cut pane keeps a card only for a worker that is drawn', () => {
+  const crew = crewOf(LONG, LONG, LONG, LONG, LONG, LONG)
+  const short = draw(crew, 50, 12)
+  const drawn = walk(short).filter((n) => n.type === 'Text' && /^ {3}wrote the migration/.test(textOf(n))).length
+  expect(cards(short)).toHaveLength(drawn)
+})

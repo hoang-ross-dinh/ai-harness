@@ -3,7 +3,7 @@
 import type { Deck, Dir, LogMessage, Role, State, Station, Theme } from '../types.js'
 import { ageText, shortName } from '../model/crew.js'
 import { DEFAULT_THEME } from './theme.js'
-import { clean, fit, fitSegments, units } from './width.js'
+import { clean, fit, fitSegments, units, width } from './width.js'
 
 // Width budget at 50 columns: the lane gutter takes n + 4 columns for n second mates, a mate line gets the rest and a
 // worker line one less (its tree branch is one column further in). The firstmate line has the whole width.
@@ -44,6 +44,40 @@ export function stationParts(a: Pick<Station, 'name' | 'state' | 'age' | 'last'>
 // A worker has a second line when it has a report: the report, indented under the name.
 export const REPORT_INDENT = '   ' // the width of ` ` and the mark of the line above
 export const hasReport = (a: Pick<Station, 'last'>) => clean(a.last).trim() !== ''
+// The report of a worker, the part the line shows (`cols` is the width of the line) and whether the line cuts it.
+export function reportLine(a: Pick<Station, 'last'>, cols: number) {
+  const text = clean(a.last).trim()
+  const shown = fit(text, cols - REPORT_INDENT.length)
+  return { text, shown, cut: shown !== text }
+}
+
+// The card of a cut report: the whole report, wrapped to `cols` columns, in at most CARD_ROWS rows (the last one cut with an
+// ellipsis). Each row is padded to `cols` and has one blank column at each end, so the card covers the rows under it.
+export const CARD_ROWS = 6
+export function cardRows(text: string, cols: number) {
+  const room = Math.max(1, cols - 2)
+  const rows = ['']
+  let used = 0
+  const all = units(text)
+  for (const [k, u] of all.entries()) {
+    if (used + width(u) > room) {
+      if (rows.length === CARD_ROWS) {
+        rows[rows.length - 1] = fit(rows.at(-1)! + all.slice(k).join(''), room)
+        break
+      }
+      const row = rows.at(-1)!
+      const at = u === ' ' ? -1 : row.lastIndexOf(' ') // break at a blank when the row has one: a word is not cut in two
+      const carry = at > 0 ? row.slice(at + 1) : ''
+      if (at > 0) rows[rows.length - 1] = row.slice(0, at)
+      rows.push(carry)
+      used = width(carry)
+      if (u === ' ') continue // a blank at the break is dropped
+    }
+    rows[rows.length - 1] += u
+    used += width(u)
+  }
+  return rows.map((r) => fit(r, room)).map((r) => ' ' + r + ' '.repeat(Math.max(0, cols - 1 - width(r)))) // fit: a wide mark at the edge of a row
+}
 
 export function collapsedString(deck: Deck, now: number, cols = COLUMNS) {
   const n = deck.workers.length

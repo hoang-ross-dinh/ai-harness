@@ -4,13 +4,17 @@
 // The lanes beside the decks are the LaneGraph of the plan (view/lanes.ts).
 import type { LogMessage, Plan, PlanDeck, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
-import { COLUMNS, DIR, hasReport, logParts, NO_MESSAGES, REPORT_INDENT, stationParts, STATE, WRAP } from './text.js'
+import { cardRows, COLUMNS, DIR, hasReport, logParts, NO_MESSAGES, REPORT_INDENT, reportLine, stationParts, STATE, WRAP } from './text.js'
 import { clean, fit, fitSegments, width } from './width.js'
 import { packCells } from './anim.js'
 import { blinkProps } from './blink.js'
-import { plan } from './plan.js'
+import { HEAD_ROWS, plan } from './plan.js'
 import { BOX_RULE } from './dock.js'
 import { timeText } from '../model/time.js'
+
+const stKey = (deck: number, line: number) => `st-${deck}-${line}`
+// The hover group of a worker whose report the line cuts: its report row and its card are the members.
+const tipScope = (key: string) => 'tip-' + key
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
 
@@ -71,7 +75,7 @@ export class Deck {
     const { d, i, theme, reversed } = this
     if (d.collapsed) return [this.collapsedLine(ui, d, i)]
     return d.lines.map((l, j) => {
-      const key = `st-${i}-${j}`
+      const key = stKey(i, j)
       if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i), reversed: reversed(l.a.id) }).draw(ui, key, cols - gutter)
       if (l.kind === 'worker') return this.worker(ui, key, l.a, cols - gutter)
       return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
@@ -84,7 +88,10 @@ export class Deck {
     const { Text } = ui
     const line = new Station({ ...a, last: '' }, { theme: this.theme, reversed: this.reversed(a.id) }).draw(ui, key, cols, ' ')
     if (!hasReport(a)) return [line]
-    return [line, Text({ key: key + '-report', wrap: WRAP, dimColor: true, children: [REPORT_INDENT + fit(clean(a.last).trim(), cols - REPORT_INDENT.length)] })]
+    const { Box } = ui
+    const { shown, cut } = reportLine(a, cols)
+    const row = Text({ key: key + '-report', wrap: WRAP, dimColor: true, children: [REPORT_INDENT + shown] })
+    return [line, cut ? Box({ hover: { scope: tipScope(key) }, children: [row] }) : row] // the card of a cut report shows on hover (Pane.cards)
   }
 }
 
@@ -157,6 +164,29 @@ export class Pane {
     return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [' ' + text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]
   }
 
+  // The card of each worker whose report line is cut: the whole report in a box over the rows under the line, shown while the
+  // pointer is on the report row (a hover group, so no hook runs). The cards are the last children of the pane, which paints
+  // them over the rows that come after the line.
+  cards(ui: Ui) {
+    const { Box, Text } = ui
+    const { decks, gutter } = this.plan
+    const left = gutter + REPORT_INDENT.length - 1
+    let row = HEAD_ROWS + (gutter ? 1 : 0) // the rows above the line: the header, the firstmate line and the fan-out row
+    return decks.flatMap((d, i) =>
+      d.collapsed
+        ? ((row += 1), [])
+        : d.lines.flatMap((l, j) => {
+            row += 1
+            if (l.kind !== 'worker' || !hasReport(l.a)) return []
+            row += 1 // the report row
+            const { text, cut } = reportLine(l.a, this.cols - gutter)
+            if (!cut) return []
+            const lines = cardRows(text, this.cols - left)
+            return [Box({ position: 'absolute', top: row, left, width: this.cols - left, display: 'none', hover: { scope: tipScope(stKey(i, j)), display: 'flex' }, flexDirection: 'column', children: lines.map((t, k) => Text({ key: `tip-${i}-${j}-${k}`, children: [t] })) })]
+          }),
+    )
+  }
+
   decks(ui: Ui) {
     const { Box, Text } = ui
     const { decks, gutter } = this.plan
@@ -204,6 +234,7 @@ export class Pane {
         ...this.blanks(ui, 'dock-blank-', this.plan.dock.blanks), // the box stays on the bottom rows of the pane
         Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),
         ...(view.log.length ? this.logRows(ui) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] }), ...this.blanks(ui, 'log-blank-', this.plan.dock.box - BOX_RULE - 1)]),
+        ...this.cards(ui),
       ],
     })
   }

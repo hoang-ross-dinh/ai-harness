@@ -7,7 +7,7 @@ import { COLUMNS, collapsedString, hasReport } from './text.js'
 
 const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
 const CAP_WORKERS = 2
-const HEAD_ROWS = 2 // the header and the firstmate line, above the decks
+export const HEAD_ROWS = 2 // the header and the firstmate line, above the decks
 const URGENCY: Record<string, number> = { waiting: 0, stopped: 1, working: 2, idle: 3 }
 
 // A quiet deck draws as one line: no message in the last 10 minutes and nobody waiting or stopped.

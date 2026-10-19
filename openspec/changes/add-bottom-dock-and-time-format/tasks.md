@@ -14,8 +14,8 @@
 
 ## 3. Group C: the tooltip probe
 
-- [ ] 3.1 Read the API types for a pane hover or mouse event and run one throwaway live probe. Record the evidence in the data notes of the design.
-- [ ] 3.2 IF the API has no hover or mouse event, THEN build nothing and report the gap with the closest options.
+- [x] 3.1 Read the API types for a pane hover or mouse event and run live probes. Record the evidence in the data notes of the design.
+- [x] 3.2 The API has no pointer event for a pane but has a declarative hover, so the card is built on it: `cardRows`, `reportLine`, `Pane.cards`, the hover scope of the report row, and `tests/tooltip.test.ts`.
 
 ## 4. Delivery
 

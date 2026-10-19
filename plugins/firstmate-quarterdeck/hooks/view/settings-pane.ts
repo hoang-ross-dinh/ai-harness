@@ -117,11 +117,12 @@ function choiceRows(ui: SettingsUi, { label, prefix, names, saved, press, cols, 
 // preset does and `pressBlink(name)` what Enter on a blink time does. `reversed(id)` tells the sample which name is in
 // reverse video (the sample blinks its receiver for the highlighted blink time).
 // The rows a drawn tree takes: a Text or Button is 1 row, a Raster its `rows`, a row Box its tallest child, a column Box the sum.
-export interface Tree { type: string; props: { rows?: number; flexDirection?: string }; children?: (Tree | string)[] }
+export interface Tree { type: string; props: { rows?: number; flexDirection?: string; position?: string }; children?: (Tree | string)[] }
 export function treeRows(n: Tree | string): number {
   if (typeof n === 'string') return 0
   if (n.type === 'Raster') return n.props.rows!
   if (n.type === 'Box') {
+    if (n.props.position === 'absolute') return 0 // a card over the rows takes no room of its own
     const hs = (n.children ?? []).map(treeRows)
     return n.props.flexDirection === 'row' ? Math.max(1, ...hs) : hs.reduce((a, b) => a + b, 0)
   }
