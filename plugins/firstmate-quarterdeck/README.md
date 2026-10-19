@@ -35,6 +35,6 @@ The hook runs in the sessions of the workers, not only in the firstmate home, so
 
 ## Tests
 
-`npm test` in this directory runs `claude plugin test .` (the `.test.ts` files) and `sh tests/attention.test.sh` (the hook script, which the plugin test sandbox cannot spawn), and fails when either fails.
+`npm test` in this directory runs `claude plugin test .` (the `.test.ts` files) and `sh tests/attention.test.sh` (the hook script, which the plugin test sandbox cannot spawn), and the type gate `tsc -p tsconfig.check.json`, and fails when any fails. The type gate extends the config that Claude Code writes to `.claude-plugin/types/` (it is not in git), so on a fresh clone run one mod load first: `claude --plugin-dir .`. Without that directory `npm test` prints a line that says so and fails.
 
 The mod only reads. Its one write is the saved settings in the Claude Code plugin store. The hook script writes only the marker file.
