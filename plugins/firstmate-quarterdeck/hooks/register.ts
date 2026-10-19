@@ -15,7 +15,7 @@ import { PANE } from './app/panes.js'
 import { runDemo, runQuarterdeck, runSettings } from './app/commands.js'
 import { paint } from './app/flights.js'
 import { moveRing } from './app/settings-table.js'
-import { loadSetting, backFromLegend, choose, chooseBlink, chooseRefresh, chooseSpeed, chooseStyle, openLegend, restartSample } from './app/settings.js'
+import { loadSetting, backFromLegend, choose, openLegend, restartSample } from './app/settings.js'
 import { findHome, stopPolling } from './app/poll.js'
 import { Flight } from './view/anim.js'
 
@@ -101,7 +101,7 @@ export function register(on: On) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e) as unknown as SettingsUi, { saved: session.saved.preset, picked: session.picked.preset, blink: session.saved.blink, pickedBlink: session.picked.blink, speed: session.saved.speed, pickedSpeed: session.picked.speed, style: session.saved.style, pickedStyle: session.picked.style, refresh: session.saved.refresh, reversed: (id) => sample.look(id, session.picked.style, themeOf(session.picked.preset)), focused: session.focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, name), pressLegend: () => void openLegend($), pressBlink: (name) => void chooseBlink($, name), pressSpeed: (name) => void chooseSpeed($, name), pressStyle: (name) => void chooseStyle($, name), pressRefresh: (name) => void chooseRefresh($, name) }) as RenderElement
+      return settingsPane($.ui.resolve(e) as unknown as SettingsUi, { saved: session.saved.preset, picked: session.picked.preset, blink: session.saved.blink, pickedBlink: session.picked.blink, speed: session.saved.speed, pickedSpeed: session.picked.speed, style: session.saved.style, pickedStyle: session.picked.style, refresh: session.saved.refresh, reversed: (id) => sample.look(id, session.picked.style, themeOf(session.picked.preset)), focused: session.focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, 'preset', name), pressLegend: () => void openLegend($), pressBlink: (name) => void choose($, 'blink', name), pressSpeed: (name) => void choose($, 'speed', name), pressStyle: (name) => void choose($, 'style', name), pressRefresh: (name) => void choose($, 'refresh', name) }) as RenderElement
     }
     if (active && e.requestId === LEGEND_PANE) return legendPane($.ui.resolve(e) as unknown as SettingsUi, { theme: themeOf(session.saved.preset), cols: bodyCols(e), pressBack: () => void backFromLegend($, $.ui.close({ id: LEGEND_PANE })) }) as RenderElement
     if (!active || e.requestId !== PANE) return next(e)

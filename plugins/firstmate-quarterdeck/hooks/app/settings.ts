@@ -1,7 +1,7 @@
 // quarterdeck settings: what a press in the settings pane and in the legend pane does. A choice is saved and applied and the
 // pane closes. The legend opens in a pane of its own and Esc on it brings the settings pane back.
 import type { EngineInterface as Host } from 'claude-code'
-import type { BlinkStyle, Mode } from '../types.js'
+import type { Mode } from '../types.js'
 import { plan } from '../view/plan.js'
 import { LEGEND_KEY, LEGEND_PANE, LEGEND_ROWS, PICKER_ROWS, SETTINGS_PANE } from '../view/settings-pane.js'
 import { SAMPLE_RECEIVER } from '../view/sample.js'
@@ -13,13 +13,13 @@ import { stopFlights } from './flights.js'
 import { session, type Saved } from './session.js'
 import { SETTINGS, type SettingKey } from './settings-table.js'
 
-// A new mode redraws at once: flights belong to the old layout.
 // A setting from the store: the name it holds, or the fallback when it holds none that is valid.
 export async function loadSetting<K extends SettingKey>($: Host, key: K) {
   const { store, parse, fallback } = SETTINGS[key]
   return (parse(await $.store.get(store)) ?? fallback) as Saved[K]
 }
 
+// A new mode redraws at once: flights belong to the old layout.
 export function applyMode($: Host, next: Mode) {
   session.mode = next
   stopFlights()
@@ -43,55 +43,6 @@ export function applyColours($: Host, name: string) {
 export async function restartSample($: Host) {
   sample.setMs(blinkMs(session.picked.blink), speedMs(session.picked.speed))
   await arrive($, sample, SAMPLE_RECEIVER, 'down') // the sample name gets an instruction
-}
-
-// Enter on a blink time: save it, apply it and close the pane, like a preset.
-export async function chooseBlink($: Host, name: string) {
-  try {
-    await $.store.set('blink', name)
-    session.saved.blink = name
-    live.setMs(blinkMs(name), speedMs(session.saved.speed))
-    sample.stop()
-    await $.ui.close({ id: SETTINGS_PANE })
-  } catch {
-    // a second Enter or a refused write: nothing more to do
-  }
-}
-
-// Enter on a blink speed or style: save it, apply it and close the pane, like the blink time.
-export async function chooseSpeed($: Host, name: string) {
-  try {
-    await $.store.set('blinkSpeed', name)
-    session.saved.speed = name
-    live.setMs(blinkMs(session.saved.blink), speedMs(name))
-    sample.stop()
-    await $.ui.close({ id: SETTINGS_PANE })
-  } catch {
-    // a second Enter or a refused write: nothing more to do
-  }
-}
-
-export async function chooseStyle($: Host, name: string) {
-  try {
-    await $.store.set('blinkStyle', name)
-    session.saved.style = name as BlinkStyle
-    sample.stop()
-    await $.ui.close({ id: SETTINGS_PANE })
-  } catch {
-    // a second Enter or a refused write: nothing more to do
-  }
-}
-
-// Enter on a refresh interval: save it and close the pane. The poll timer takes it at its next refresh.
-export async function chooseRefresh($: Host, name: string) {
-  try {
-    await $.store.set('refresh', name)
-    session.saved.refresh = name
-    sample.stop()
-    await $.ui.close({ id: SETTINGS_PANE })
-  } catch {
-    // a second Enter or a refused write: nothing more to do
-  }
 }
 
 // Enter on the Legend… button: the legend opens in a pane of its own and the settings pane closes. The close and the open are
@@ -134,11 +85,20 @@ export function openSettings($: Host) {
   return $.ui.open({ id: SETTINGS_PANE, title: 'Quarterdeck settings', focus: true, closeOnEscape: true, rows: PICKER_ROWS, columns: COLUMNS })
 }
 
-// Enter on a preset: save it, apply it and close the picker. This is the mod's only write, and it writes the choice only.
-export async function choose($: Host, name: string) {
+// What a saved choice changes in the running mod. A new preset redraws at once (applyColours). A new blink time or speed sets
+// the blink timers of the live pane again. The style and the refresh interval are read where they are used.
+function applySetting($: Host, key: SettingKey, name: string) {
+  if (key === 'preset') return applyColours($, name)
+  session.saved[key] = name as never
+  if (key === 'blink' || key === 'speed') live.setMs(blinkMs(session.saved.blink), speedMs(session.saved.speed))
+}
+
+// Enter on a choice of any row: save it, apply it and close the pane. A failed write leaves the pane open and the old value in
+// force. The saved preset is the mod's only write, and it writes the choice only.
+export async function choose($: Host, key: SettingKey, name: string) {
   try {
-    await $.store.set('colours', name) // a failed write leaves the picker open and the old preset in force
-    applyColours($, name)
+    await $.store.set(SETTINGS[key].store, name)
+    applySetting($, key, name)
     sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {
