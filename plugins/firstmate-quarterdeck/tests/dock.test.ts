@@ -30,9 +30,9 @@ const crewOf = (counts: number[], waiting: string[] = [], mateReport = ''): Crew
 const log = (n: number): Message[] => Array.from({ length: n }, (_, i) => ({ id: 'm' + i, at: NOW - i * 60000, from: 'firstmate', to: 'mate-0', fromRole: 'fm', toRole: 'sm', dir: 'down', text: 'steer ' + i }))
 const asTree = (drawn: unknown) => drawn as Tree // the element tables return host elements, whose shape the tests read
 const draw = (crew: Crew, rows: number | undefined, over: Record<string, unknown> = {}) => asTree(quarterdeck(drawTable, { crew, log: log(3), now: NOW, mode: 'collapse', cols: 50, rows, box: 5, ...over }))
-// The text of each row of the pane, top down: a Text is a row, the decks block is the rows of its text column.
+// The text of each row of the pane, top down: a Text is a row, the decks block is the rows of its text column, a card takes no row.
 const isBox = (n: Tree | string | undefined): n is Tree => typeof n === 'object' && n.type === 'Box'
-const screen = (tree: Tree): string[] => tree.children!.flatMap((c) => (isBox(c) && c.props.flexDirection === 'row' ? c.children!.flatMap((col) => (isBox(col) ? col.children!.map(textOf) : [])) : [textOf(c)]))
+const screen = (tree: Tree): string[] => tree.children!.flatMap((c) => (isBox(c) && c.props.position === 'absolute' ? [] : isBox(c) && c.props.flexDirection === 'row' ? c.children!.flatMap((col) => (isBox(col) ? col.children!.map(textOf) : [])) : [textOf(c)]))
 const rule = (s: string[]) => s.findIndex((l) => l.startsWith('── messages'))
 
 // --- the Box setting, pure ---
@@ -89,6 +89,12 @@ test('with room to spare, blank rows sit between the map and the box, and the bo
   expect(s.filter((l) => l.trim() === '').length).toBe(1 + 28) // the fan-out row and the 28 blank rows: 40 less the map (6) and the box (6)
   const blank = s.flatMap((l, i) => (l.trim() === '' && i !== 2 ? [i] : []))
   expect(blank).toEqual(Array.from({ length: 28 }, (_, i) => rule(s) - 28 + i)) // one block of blank rows, right above the rule: the map is at the top
+})
+
+test('a card of a cut line is no row of the screen', () => {
+  const cut = log(3).map((m) => ({ ...m, text: 'long text '.repeat(20) }))
+  expect(walk(draw(crewOf([1]), 40, { log: cut })).some((n) => n.props?.position === 'absolute')).toBe(true) // the cards are drawn
+  expect(screen(draw(crewOf([1]), 40, { log: cut }))).toHaveLength(40)
 })
 
 test('with no row count the pane draws the whole map and a box of N rows, with no blank row', () => {
