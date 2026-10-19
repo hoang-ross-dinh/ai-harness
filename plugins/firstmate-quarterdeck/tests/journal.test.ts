@@ -33,11 +33,21 @@ function traced(on: any) {
   return { on: wrapped as never, log }
 }
 
-// FNV-1a over the lines of the trace.
-function digest(log: string[]) {
+// FNV-1a over lines.
+function fnv(lines: string[]) {
   let h = 2166136261
-  for (const c of log.join('\n')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
-  return { count: log.length, hash: h }
+  for (const c of lines.join('\n')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
+  return { count: lines.length, hash: h }
+}
+
+// The trace is checked twice. `order` hashes only `> name` and `< name` of each line, so a change of the order or of the
+// number of host calls changes it. `full` hashes the whole trace with the arguments, so a text edit (a title, a command
+// description, a fixture) changes only that one. On a mismatch the first 40 lines of the trace are printed.
+function check(log: string[], expected: { order: { count: number; hash: number }; full: { count: number; hash: number } }) {
+  const got = { order: fnv(log.map((l) => l.split(' ', 2).join(' '))), full: fnv(log) }
+  if (got.order.hash !== expected.order.hash || got.full.hash !== expected.full.hash) console.log(log.slice(0, 40).join('\n'))
+  expect(got.order).toEqual(expected.order)
+  expect(got.full).toEqual(expected.full)
 }
 
 test('journal: the live pane, two polls with a new message, frames, Escape and the reopen', async ($, on) => {
@@ -60,7 +70,7 @@ test('journal: the live pane, two polls with a new message, frames, Escape and t
   await w.clock.advance(2000)
   await $.command.run(COMMAND)
   await w.clock.advance(10_000)
-  expect(digest(t.log)).toEqual({ count: 446, hash: 2351553978 })
+  check(t.log, { order: { count: 446, hash: 2294153716 }, full: { count: 446, hash: 2351553978 } })
 })
 
 test('journal: the settings pane, a choice, the legend, Back, Escape and the toggle', async ($, on) => {
@@ -91,7 +101,7 @@ test('journal: the settings pane, a choice, the legend, Back, Escape and the tog
   await $.command.run(SETTINGS)
   await $.command.run({ ...SETTINGS, args: 'monochrome' })
   await w.clock.advance(1000)
-  expect(digest(t.log)).toEqual({ count: 150, hash: 2410093019 })
+  check(t.log, { order: { count: 150, hash: 3795788067 }, full: { count: 150, hash: 2410093019 } })
 })
 
 test('journal: the demo, the mode refused during it, the toggle, Escape and the live pane replacing it', async ($, on) => {
@@ -111,7 +121,7 @@ test('journal: the demo, the mode refused during it, the toggle, Escape and the 
   await w.clock.advance(2000)
   await $.command.run({ ...COMMAND, args: 'cap' }) // refused while a demo runs: the live pane must have cleared the demo flag
   await w.clock.advance(1000)
-  expect(digest(t.log)).toEqual({ count: 1254, hash: 176768946 })
+  check(t.log, { order: { count: 1254, hash: 2374494903 }, full: { count: 1254, hash: 176768946 } })
 })
 
 test('a hung read, Escape and a reopen: the second pane polls once the busy time has passed', async ($, on) => {
