@@ -1,6 +1,6 @@
 // Reader and refresh timer on an in-memory firstmate home, with synthetic records.
 import { expect, test } from 'claude-code/testing'
-import { createCache, readFiles } from '../hooks/reader.js'
+import { createCache, readFiles } from '../hooks/data/reader.js'
 import { fileSource } from '../hooks/source.js'
 import { COMMAND, fake, RENDER, ROOT, SECONDMATES, START, tree, world } from './helpers/host.ts'
 

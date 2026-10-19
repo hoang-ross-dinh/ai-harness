@@ -5,7 +5,7 @@ import { flightPath } from '../hooks/view/anim.js'
 import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/model/feed.js'
 import { collapsedString, plan } from '../hooks/layout.js'
 import { MockDataSource, play } from '../hooks/mock.js'
-import { createCache, readFiles } from '../hooks/reader.js'
+import { createCache, readFiles } from '../hooks/data/reader.js'
 import { TOUR } from '../hooks/scenario.js'
 import { fake } from './helpers/host.ts'
 

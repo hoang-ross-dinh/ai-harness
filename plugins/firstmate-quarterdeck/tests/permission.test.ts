@@ -2,7 +2,7 @@
 // Synthetic records only. busy-state ts 1767344400 is 2026-01-02T09:00:00Z.
 import { expect, test } from 'claude-code/testing'
 import { buildCrew, parseAttention, parseBusyRecord } from '../hooks/model/feed.js'
-import { createCache, readFiles } from '../hooks/reader.js'
+import { createCache, readFiles } from '../hooks/data/reader.js'
 import { fake, MATE_HOME, NOW, ROOT, tree } from './helpers/host.ts'
 
 const epoch = (iso: string) => Math.floor(Date.parse(iso) / 1000)

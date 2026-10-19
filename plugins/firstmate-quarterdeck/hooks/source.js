@@ -4,7 +4,7 @@
 // or null when nothing can be shown yet. It may also have a `mode` ('collapse' or 'cap') that the pane draws in place of
 // the stored mode (the demo has one). The pane takes a source and a refresh interval and nothing else knows where the
 // records come from. `FileDataSource` reads the firstmate home. `MockDataSource` (mock.js) plays a scenario.
-import { readFiles } from './reader.js'
+import { readFiles } from './data/reader.js'
 
 // The records of a firstmate home on disk, read only. `cache` keeps the last good text of each file across reads.
 export function fileSource($, root, cache) {

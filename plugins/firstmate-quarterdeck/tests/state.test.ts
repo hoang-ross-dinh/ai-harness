@@ -2,7 +2,7 @@
 // Synthetic names and records only: the four cases of the captain's bug report are the fixtures.
 import { expect, test } from 'claude-code/testing'
 import { buildCrew, firstmateOf, parseBusyState } from '../hooks/model/feed.js'
-import { readFiles, createCache } from '../hooks/reader.js'
+import { readFiles, createCache } from '../hooks/data/reader.js'
 import { COMMAND, fake, MATE_HOME, NOW, RENDER, ROOT, START, tree, world } from './helpers/host.ts'
 
 const at = (iso: string) => `[at=${Math.floor(Date.parse(iso) / 1000)}]`
