@@ -1,5 +1,6 @@
 // Shared synthetic firstmate home and mods-API fakes for the quarterdeck tests.
 import { mock } from 'claude-code/testing'
+import type { ReaderHost } from '../../hooks/types.js'
 
 export const ROOT = '/fm'
 export const MATE_HOME = '/mates/alpha'
@@ -35,7 +36,7 @@ export function fake(fs: Fs, over: { failRead?: Set<string>; hangRead?: Set<stri
     }
     return [...out.values()]
   }
-  const $ = {
+  const $: ReaderHost = {
     fs: {
       exists: async (p: string) => {
         calls.exists.push(p)
@@ -146,7 +147,7 @@ export function world(
       return { deny: 'ENOENT' }
     }
   })
-  on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv])), stderr: '' } as never }))
+  on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv], { timeoutMs: 1500 })), stderr: '' } as never }))
   // The person closes the pane with Escape: the engine drops it and the mod's ui.close hook does not run.
   const escape = (id = 'quarterdeck') => {
     pane.ups.delete(id)

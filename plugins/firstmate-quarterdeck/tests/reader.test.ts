@@ -6,7 +6,7 @@ import { COMMAND, fake, RENDER, ROOT, SECONDMATES, START, tree, world } from './
 
 test('reads the main home, each second-mate home, the handled inbox and the tmux windows', async () => {
   const { $, calls } = fake(tree())
-  const files = await readFiles($ as never, createCache(), ROOT)
+  const files = await readFiles($, createCache(), ROOT)
   expect(Object.keys(files!.homes)).toEqual(['firstmate', 'alpha-mate'])
   expect(Object.keys(files!.homes.firstmate!.meta)).toEqual(['alpha-mate']) // other-ship is not a second mate
   expect(Object.keys(files!.homes.firstmate!.inbox['alpha-mate']!)).toEqual(['002.msg', 'handled/001.msg'])
@@ -30,22 +30,22 @@ test('an unreadable file shows its last known text, and a failed tmux gives null
 test('a file that never existed reads as empty, and no second-mate list makes the directory a second mate home', async () => {
   const fs = tree()
   fs.delete(`${ROOT}/state/alpha-mate.status`)
-  const files = await readFiles(fake(fs).$ as never, createCache(), ROOT)
+  const files = await readFiles(fake(fs).$, createCache(), ROOT)
   expect(files!.homes.firstmate!.status['alpha-mate']).toBe('')
   fs.delete(`${ROOT}/data/secondmates.md`)
-  const self = await readFiles(fake(fs).$ as never, createCache(), ROOT) // a home with no list: one deck, its own state
+  const self = await readFiles(fake(fs).$, createCache(), ROOT) // a home with no list: one deck, its own state
   expect(self!.secondmates).toContain('- fm - this home (home: /fm;')
   expect(Object.keys(self!.homes.fm!.meta).sort()).toEqual(['alpha-mate', 'other-ship'])
   const empty = new Map([[`${ROOT}/bin/fm-session-start.sh`, '']]) // no list and no state: nothing to show
-  expect(await readFiles(fake(empty).$ as never, createCache(), ROOT)).toBeNull()
+  expect(await readFiles(fake(empty).$, createCache(), ROOT)).toBeNull()
 })
 
 test('a file that disappears after a good read keeps its last known text', async () => {
   const fs = tree()
   const cache = createCache()
-  await readFiles(fake(fs).$ as never, cache, ROOT)
+  await readFiles(fake(fs).$, cache, ROOT)
   fs.delete(`${ROOT}/state/alpha-mate.status`)
-  const files = await readFiles(fake(fs).$ as never, cache, ROOT)
+  const files = await readFiles(fake(fs).$, cache, ROOT)
   expect(files!.homes.firstmate!.status['alpha-mate']).toContain('hello')
 })
 
@@ -53,7 +53,7 @@ test('an unlistable state directory keeps the last listing, or gives null on the
   const fs = tree()
   const cache = createCache()
   expect(await readFiles(fake(new Map([[`${ROOT}/data/secondmates.md`, SECONDMATES]])).$ as never, createCache(), ROOT)).toBeNull()
-  await readFiles(fake(fs).$ as never, cache, ROOT)
+  await readFiles(fake(fs).$, cache, ROOT)
   const broken = fake(fs)
   broken.$.fs.list = async () => {
     throw new Error('EIO')
@@ -65,12 +65,12 @@ test('an unlistable state directory keeps the last listing, or gives null on the
 test('a second-mate list that no longer parses keeps the last good routes', async () => {
   const fs = tree()
   const cache = createCache()
-  await readFiles(fake(fs).$ as never, cache, ROOT)
+  await readFiles(fake(fs).$, cache, ROOT)
   fs.set(`${ROOT}/data/secondmates.md`, '- alpha-mate - garbled line without fields\n')
-  const files = await readFiles(fake(fs).$ as never, cache, ROOT)
+  const files = await readFiles(fake(fs).$, cache, ROOT)
   expect(Object.keys(files!.homes)).toEqual(['firstmate', 'alpha-mate'])
   fs.set(`${ROOT}/data/secondmates.md`, '# no second mates left\n')
-  expect(Object.keys((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes)).toEqual(['firstmate'])
+  expect(Object.keys((await readFiles(fake(fs).$, cache, ROOT))!.homes)).toEqual(['firstmate'])
 })
 
 test('a relative or dotted home is not read, and an id of __proto__ is a plain key', async () => {
@@ -82,17 +82,17 @@ test('a relative or dotted home is not read, and an id of __proto__ is a plain k
   fs.set(`${ROOT}/state/__proto__.meta`, 'kind=secondmate\n')
   fs.set('/mates/p/state/x.meta', 'kind=ship\n')
   const { $, calls } = fake(fs)
-  const files = await readFiles($ as never, createCache(), ROOT)
+  const files = await readFiles($, createCache(), ROOT)
   expect(Object.keys(files!.homes)).toEqual(['firstmate', '__proto__'])
   expect(calls.lists.some((d) => d.includes('..'))).toBe(false)
-  expect(await readFiles($ as never, createCache(), 'relative/root')).toBeNull()
+  expect(await readFiles($, createCache(), 'relative/root')).toBeNull()
 })
 
 test('an inbox message is read once', async () => {
   const { $, calls } = fake(tree())
   const cache = createCache()
-  await readFiles($ as never, cache, ROOT)
-  await readFiles($ as never, cache, ROOT)
+  await readFiles($, cache, ROOT)
+  await readFiles($, cache, ROOT)
   expect(calls.reads.filter((p) => p.endsWith('002.msg'))).toHaveLength(1)
   expect(calls.reads.filter((p) => p.endsWith('alpha-mate.status'))).toHaveLength(2)
 })
@@ -233,11 +233,11 @@ test('a hung tmux gives one run, not one per tick', async ($, on) => {
 test('the file data source reads the same files as the reader and keeps the last good text in its cache', async () => {
   const fs = tree()
   const cache = createCache()
-  const source = fileSource(fake(fs).$ as never, ROOT, cache)
+  const source = fileSource(fake(fs).$, ROOT, cache)
   expect(Object.keys(source)).toEqual(['read']) // the seam is one method
   const files = await source.read()
-  expect(files).toEqual(await readFiles(fake(fs).$ as never, createCache(), ROOT))
+  expect(files).toEqual(await readFiles(fake(fs).$, createCache(), ROOT))
   fs.delete(`${ROOT}/state/alpha-mate.status`)
-  const again = await fileSource(fake(fs).$ as never, ROOT, cache).read()
+  const again = await fileSource(fake(fs).$, ROOT, cache).read()
   expect(again!.homes.firstmate!.status['alpha-mate']).toContain('hello')
 })

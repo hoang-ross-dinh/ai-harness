@@ -100,7 +100,7 @@ test('the live reader on the same records gives the same crew as the mock', asyn
     for (const [id, msgs] of Object.entries(home.inbox) as [string, Record<string, string>][]) for (const [n, t] of Object.entries(msgs)) fs.set(`${root}/state/${id}.inbox/${n}`, t)
   }
   const { $ } = fake(fs, { tmux: async () => ({ exitCode: 0, stdout: files.windows!.join('\n') }) })
-  const read = await readFiles($ as never, createCache(), '/fm')
+  const read = await readFiles($, createCache(), '/fm')
   expect(buildCrew(read as never, at(46))).toEqual(buildCrew(files as never, at(46)))
 })
 

@@ -103,7 +103,7 @@ test('the reader reads state/<id>.busy-state in every home, with no write and no
   fs.set(`${ROOT}/state/alpha-mate.busy-state`, busyLine('busy'))
   fs.set(`${MATE_HOME}/state/alpha-sample.busy-state`, busyLine('idle', 'session-end'))
   const { $, calls } = fake(fs)
-  const files = await readFiles($ as never, createCache(), ROOT)
+  const files = await readFiles($, createCache(), ROOT)
   expect(files!.homes.firstmate!.busy['alpha-mate']).toContain('state=busy')
   expect(files!.homes['alpha-mate']!.busy['alpha-sample']).toContain('session-end')
   expect(files!.homes.firstmate!.busy['alpha-mate']).not.toBeUndefined()
@@ -190,7 +190,7 @@ test('the reader may finish its reads in any order: the pane draws the workers i
       if (p.includes(reverse ? ids[1]! : ids[0]!) && p.endsWith('.meta')) await new Promise((r) => setTimeout(r, 5))
       return read(p)
     }
-    const files = await readFiles($ as never, createCache(), ROOT)
+    const files = await readFiles($, createCache(), ROOT)
     return buildCrew(files as never, NOW).decks[0]!.workers.map((w: any) => w.id)
   }
   const a = await lines(false)
@@ -241,18 +241,18 @@ test('F2: a busy-state file that is deleted stops counting at once, and a failed
   const path = `${MATE_HOME}/state/alpha-sample.busy-state`
   fs.set(path, busyLine('busy'))
   const cache = createCache()
-  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate']!.busy['alpha-sample']).toContain('state=busy')
+  expect((await readFiles(fake(fs).$, cache, ROOT))!.homes['alpha-mate']!.busy['alpha-sample']).toContain('state=busy')
   fs.delete(path) // firstmate retires the agent: the record is deleted
-  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate']!.busy['alpha-sample']).toBe('') // missing: the fallback applies
+  expect((await readFiles(fake(fs).$, cache, ROOT))!.homes['alpha-mate']!.busy['alpha-sample']).toBe('') // missing: the fallback applies
   fs.set(path, busyLine('busy'))
-  await readFiles(fake(fs).$ as never, cache, ROOT)
+  await readFiles(fake(fs).$, cache, ROOT)
   const failing = fake(fs, { failRead: new Set([path]) }) // a read that fails is not a deletion
   expect((await readFiles(failing.$ as never, cache, ROOT))!.homes['alpha-mate']!.busy['alpha-sample']).toContain('state=busy')
   // an ordinary file keeps its last text when it disappears, as before
   fs.set(`${MATE_HOME}/state/alpha-sample.status`, `working ${T2}: x\n`)
-  await readFiles(fake(fs).$ as never, cache, ROOT)
+  await readFiles(fake(fs).$, cache, ROOT)
   fs.delete(`${MATE_HOME}/state/alpha-sample.status`)
-  expect((await readFiles(fake(fs).$ as never, cache, ROOT))!.homes['alpha-mate']!.status['alpha-sample']).toContain('working')
+  expect((await readFiles(fake(fs).$, cache, ROOT))!.homes['alpha-mate']!.status['alpha-sample']).toContain('working')
 })
 
 test('F2 through the pane: a retired worker stops showing as working', async ($, on) => {
@@ -284,7 +284,7 @@ test('F4: the firstmate row takes its state from its busy-state when there is on
 test('F4 through the crew: the reader hands the firstmate record to the row', async () => {
   const fs = tree()
   fs.set(`${ROOT}/state/firstmate.busy-state`, busyLine('busy'))
-  const files = await readFiles(fake(fs).$ as never, createCache(), ROOT)
+  const files = await readFiles(fake(fs).$, createCache(), ROOT)
   expect(files!.homes.firstmate!.busy.firstmate).toContain('state=busy')
   expect(buildCrew(files as never, NOW).firstmate.state).toBe('working') // no message at all, and still working
   expect(buildCrew((await readFiles(fake(tree()).$ as never, createCache(), ROOT)) as never, NOW).firstmate.state).toBe('idle')
