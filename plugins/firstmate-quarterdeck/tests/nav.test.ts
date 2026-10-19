@@ -2,7 +2,7 @@
 // Right and Tab all move the ring to the next or previous Button, and the mod hears only `ui.focus`. These tests drive that
 // event (`$.ui.focus`), Enter (`ui.press`) and Escape.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS } from '../hooks/anim.js'
+import { FRAME_MS } from '../hooks/view/anim.js'
 import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/view/blink.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'

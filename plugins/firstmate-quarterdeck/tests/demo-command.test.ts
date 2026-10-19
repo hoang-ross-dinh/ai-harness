@@ -1,6 +1,6 @@
 // /quarterdeck-demo through the mod with mock.clock: nothing read or written, the phases reach the pane, the toggle rules.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS } from '../hooks/anim.js'
+import { FRAME_MS } from '../hooks/view/anim.js'
 import { COMMAND, NOW, RENDER, ROOT, START, world } from './helpers/host.ts'
 import { cell } from './helpers/cells.ts'
 

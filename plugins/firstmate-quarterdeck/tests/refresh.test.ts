@@ -1,6 +1,6 @@
 // The Refresh setting: the interval of the record read, from the store, applied at the next refresh with no reopen.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS } from '../hooks/anim.js'
+import { FRAME_MS } from '../hooks/view/anim.js'
 import { DEFAULT_REFRESH, REFRESH_CHOICES, REFRESH_NAMES, refreshMs, refreshName } from '../hooks/model/refresh.js'
 import { SETTINGS_PANE, settingsPane } from '../hooks/settings.js'
 import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, world } from './helpers/host.ts'

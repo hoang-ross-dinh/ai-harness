@@ -1,6 +1,6 @@
 // The lane graph: junction glyphs, the cells a hop walks, and a relay that walks on without a pause.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS, flightPath, scheduleRelays, startPos } from '../hooks/anim.js'
+import { FRAME_MS, flightPath, scheduleRelays, startPos } from '../hooks/view/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/view/lanes.js'
 import { plan } from '../hooks/layout.js'
 import { COMMAND, iso, MATE_HOME, MSG, NOW, ROOT, START, world } from './helpers/host.ts'

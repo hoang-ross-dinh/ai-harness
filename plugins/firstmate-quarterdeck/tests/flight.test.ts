@@ -1,6 +1,6 @@
 // Flights, deck collapse and cap mode: pure plans, then timers through the mod with mock.clock.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS, TRAIL, flightPath, makeFlight, paintTriplets } from '../hooks/anim.js'
+import { FRAME_MS, TRAIL, flightPath, makeFlight, paintTriplets } from '../hooks/view/anim.js'
 import { collapsedString, isQuiet, plan } from '../hooks/layout.js'
 import { COMMAND, iso, MATE_HOME, MSG, NOW, RENDER, ROOT, START, started, statusOf, tree, world } from './helpers/host.ts'
 import { cell, pack } from './helpers/cells.ts'

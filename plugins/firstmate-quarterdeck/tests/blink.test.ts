@@ -1,6 +1,6 @@
 // The receiver blink: the pure Blinks state, the name drawing, and the timers through the mod.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS, flightPath, makeFlight } from '../hooks/anim.js'
+import { FRAME_MS, flightPath, makeFlight } from '../hooks/view/anim.js'
 import { plan } from '../hooks/layout.js'
 import { BLINK_CHOICES, BLINK_NAMES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_NAMES, blinkLook, blinkMs, blinkName, effectiveStyle, speedMs, speedName, styleName } from '../hooks/view/blink.js'
 import { Station } from '../hooks/draw.js'

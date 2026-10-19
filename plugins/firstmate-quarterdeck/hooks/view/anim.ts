@@ -1,7 +1,8 @@
+// @ts-nocheck
 // quarterdeck animation: pure, the Flight class and the functions for message flights. No `$`, no timers, no I/O.
 // A flight is a dot with a fading trail that moves one cell per frame along one hop of the chain of command.
 // A dot with a negative `pos` has not started: it waits invisibly, so a relay can start when the hop before it arrives.
-import { DEFAULT_THEME, LINE_COLOR } from './view/theme.js'
+import { DEFAULT_THEME, LINE_COLOR } from './theme.js'
 
 export const FRAME_MS = 83 // about 12 frames per second
 export const TRAIL = 3

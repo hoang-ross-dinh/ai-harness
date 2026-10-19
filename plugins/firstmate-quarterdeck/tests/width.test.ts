@@ -1,7 +1,7 @@
 // Dynamic width: the pane draws to the body width the host reports, with no upper limit, from 24 columns up.
 import { expect, test } from 'claude-code/testing'
 import { Deck, quarterdeck } from '../hooks/draw.js'
-import { flightPath } from '../hooks/anim.js'
+import { flightPath } from '../hooks/view/anim.js'
 import { shortName } from '../hooks/feed.js'
 import { MIN_COLS, MIN_TEXT, plan, stationParts, width } from '../hooks/layout.js'
 import { logString } from './helpers/text.ts'
@@ -9,7 +9,7 @@ import { PRESETS } from '../hooks/view/theme.js'
 import { SETTINGS_PANE, sampleLines, settingsPane } from '../hooks/settings.js'
 import { BLINK_NAMES } from '../hooks/view/blink.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'
-import { FRAME_MS } from '../hooks/anim.js'
+import { FRAME_MS } from '../hooks/view/anim.js'
 import { COMMAND, MSG, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 

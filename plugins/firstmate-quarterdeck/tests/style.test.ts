@@ -1,7 +1,7 @@
 // Round 4, item 4: the blink speed (250, 500, 1000 ms per step) and the blink style (reverse, colour pulse, bold and
 // underline, dim): the pure state, the name drawing, the timers through the mod and the settings rows.
 import { expect, test } from 'claude-code/testing'
-import { FRAME_MS } from '../hooks/anim.js'
+import { FRAME_MS } from '../hooks/view/anim.js'
 import { BLINK_CHOICES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES, blinkLook, effectiveStyle, speedMs, speedName, styleName } from '../hooks/view/blink.js'
 import { Station, blinkProps } from '../hooks/draw.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'

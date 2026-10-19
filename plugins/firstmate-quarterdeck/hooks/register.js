@@ -10,7 +10,7 @@ import { BLINK_KEY, LEGEND_KEY, LEGEND_PANE, LEGEND_ROWS, SAMPLE_RECEIVER, SETTI
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './view/theme.js'
 import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
 import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
-import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
+import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './view/anim.js'
 
 const PANE = 'quarterdeck'
 // The width the pane draws to: the body width the host reports, at least MIN_COLS and with no upper limit. COLUMNS (50) is

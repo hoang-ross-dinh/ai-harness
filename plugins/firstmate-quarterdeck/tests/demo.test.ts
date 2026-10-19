@@ -1,7 +1,7 @@
 // The demo scenario and the mock data source: raw records in, the live feed and drawing path unchanged.
 // Synthetic names only, one hop per message, every phase reaches the drawing plan.
 import { expect, test } from 'claude-code/testing'
-import { flightPath } from '../hooks/anim.js'
+import { flightPath } from '../hooks/view/anim.js'
 import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/feed.js'
 import { collapsedString, plan } from '../hooks/layout.js'
 import { MockDataSource, play } from '../hooks/mock.js'
