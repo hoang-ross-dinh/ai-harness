@@ -3,7 +3,7 @@ import type { EngineInterface as Host, CommandRunInput } from 'claude-code'
 import { PRESET_NAMES, PRESETS, presetName } from '../view/theme.js'
 import { PRESET_KEY, LEGEND_PANE, SETTINGS_PANE } from '../view/settings-pane.js'
 import { COLUMNS } from '../view/text.js'
-import { PANE, paneIsUp, paneUp } from './panes.js'
+import { INLINE_ROWS, PANE, paneIsUp, paneUp } from './panes.js'
 import { sample } from './blinker.js'
 import { findHome, playDemo, startPolling, stopPolling } from './poll.js'
 import { applyColours, applyMode, openSettings, restartSample } from './settings.js'
@@ -27,7 +27,7 @@ export async function runQuarterdeck($: Host, e: CommandRunInput) {
   }
   stopPolling() // a demo left by an Escape close must not draw into the live pane
   session.root = await findHome($)
-  await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, columns: COLUMNS })
+  await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, rows: INLINE_ROWS, columns: COLUMNS })
   await startPolling($)
   return {}
 }
@@ -40,7 +40,7 @@ export async function runDemo($: Host, e: CommandRunInput) {
     if (wasDemo) return {}
   }
   stopPolling()
-  await $.ui.open({ id: PANE, title: 'Quarterdeck demo', closeOnEscape: true, columns: COLUMNS })
+  await $.ui.open({ id: PANE, title: 'Quarterdeck demo', closeOnEscape: true, rows: INLINE_ROWS, columns: COLUMNS })
   await playDemo($)
   return {}
 }

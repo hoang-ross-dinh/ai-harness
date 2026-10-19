@@ -4,6 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Crew, Message, State, Station } from '../hooks/types.js'
 import { BOX_MAX, BOX_MIN, BOX_NAMES, DEFAULT_BOX, boxName, boxRows } from '../hooks/model/box.js'
 import { FRAME_MS, flightPath } from '../hooks/view/anim.js'
+import { INLINE_ROWS } from '../hooks/app/panes.js'
 import { MAP_MIN, dockLayout, dockRows } from '../hooks/view/dock.js'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { plan } from '../hooks/view/plan.js'
@@ -352,6 +353,19 @@ test('the pane draws the plan it is given and plans only when it gets none', () 
   const s = screen(draw(crewOf([3, 3]), undefined, { plan: given }))
   expect(s.filter((l) => /^[●○◆✖] mate-/.test(l))).toHaveLength(1) // the plan of one mate, not the crew of two
   expect(screen(draw(crewOf([3, 3]), undefined)).filter((l) => /^[●○◆✖] mate-/.test(l))).toHaveLength(2)
+})
+
+test('the main pane and the demo ask the host for INLINE_ROWS body rows, so an inline frame can hold the map and the box', async ($, on) => {
+  const w = world(on, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await w.clock.advance(0)
+  expect(w.journal.opens[0]).toMatchObject({ id: 'quarterdeck', rows: INLINE_ROWS, columns: 50 })
+  expect(INLINE_ROWS).toBeGreaterThanOrEqual(PICKER_ROWS + 6) // the map of a small crew and a box of 6 rows
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
+  await w.clock.advance(0)
+  const demo = w.journal.opens.filter((o) => o.id === 'quarterdeck').at(-1)!
+  expect(demo.rows).toBe(INLINE_ROWS)
 })
 
 test('an inline pane gets no blank rows and no cut, whatever bodyRows says', async ($, on) => {
