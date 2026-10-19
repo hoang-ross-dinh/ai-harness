@@ -67,6 +67,21 @@ WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterd
 - **WHEN** the pane opens
 - **THEN** the first line is `⎈ QUARTERDECK SETTINGS`, followed by the hint, the Preset, Time and Box rows, the section `Motion` with the Blink, Speed, Style and Refresh rows, the sample and the `Legend…` button
 
+### Requirement: Legend of the symbols in its own pane
+WHEN the captain presses Enter on the `Legend…` button of the settings pane, the mod SHALL open the legend in a pane of its own and SHALL close the settings pane, and SHALL start the close and the open together so that the new pane holds the keyboard. The legend pane SHALL be drawn in the saved preset, with a title, a hint, the legend rows and a `← Back` button that holds the ring. WHEN the captain presses Esc on the legend pane, or Enter on `← Back`, the legend pane SHALL close and the settings pane SHALL open again with the ring on `Legend…`, and nothing SHALL be saved. IF the host does not place the settings pane that comes back (Esc below 110 columns: the host places an open that answers a press at any width, and one that answers Esc only from 110), THEN the mod SHALL close it again, so that no hidden pane is left, and `← Back` is the way back below that width. WHEN the captain runs `/quarterdeck-settings` while the legend pane is open, the legend pane SHALL close and the settings pane SHALL NOT open. The legend SHALL have one row per symbol, the mark first and then its meaning, in this order: `⎈` firstmate, `●` working, `○` idle, `◆` waiting for your answer, `✖` stopped, `▼` instruction (messages), `▲` report (messages), the flight dot with its trail `●•∙·` in the instruction colour (an instruction moving down), the same in the report colour (a report moving up), the junction `┬─` of a second mate in the identity colour, the lane in the lane colour, and a second mate name in the identity colour of its deck. WHERE the preset has no identity palette, the name SHALL be drawn plain and say so. No legend row SHALL be wider than the pane. The legend SHALL use invented text only.
+
+#### Scenario: Legend follows the saved preset
+- **WHEN** the saved preset is `monochrome` and the captain presses Enter on `Legend…`
+- **THEN** every mark of the legend is drawn in a shade of gray, and the identity row reads `alpha-mate  no colour of its own here`
+
+#### Scenario: Back from the legend
+- **WHEN** the legend is open and the captain presses Esc, or Enter on `← Back`
+- **THEN** the legend closes, the settings pane is open again with the ring on `Legend…`, and the store is unchanged
+
+#### Scenario: Legend rows
+- **WHEN** the legend pane opens in the `default` preset
+- **THEN** the legend pane shows 12 rows, from `⎈  firstmate` to `alpha-mate  name colour = its deck`
+
 ### Requirement: The choice is kept per user
 The mod SHALL keep the chosen preset in `$.store` under `colours`. A new session SHALL read it and draw in it. A flight in the air SHALL take the new colour when the preset changes. The demo and the live pane SHALL both draw in the stored preset. The store entries `colours`, `blink`, `blinkSpeed`, `blinkStyle`, `refresh`, `timeFormat` and `boxRows` (and `mode`) SHALL be the only things the mod writes, and the mod SHALL still write no record, send no message and change no tmux window.
 
