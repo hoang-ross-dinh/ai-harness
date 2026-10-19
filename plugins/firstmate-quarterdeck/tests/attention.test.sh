@@ -81,7 +81,7 @@ for e in PostToolUse PostToolUseFailure PermissionDenied UserPromptSubmit Stop S
 done
 ok "hooks.json runs set on the permission_prompt notification only" "$(grep '^    "Notification": ' "$hooks" | grep '"matcher": "permission_prompt"' | grep -c 'attention.sh.. set')" "1"
 ok "hooks.json runs set once, and no other event" "$(grep -c 'attention.sh.. set' "$hooks"):$(grep -c '^    "' "$hooks")" "1:8"
-ok "hooks.json keeps the modules entry" "$(grep -c '"modules": \["./register.js"\]' "$hooks")" "1"
+ok "hooks.json keeps the modules entry" "$(grep -c '"modules": \["./register.ts"\]' "$hooks")" "1"
 
 echo "$n checks, $fails failed"
 [ "$fails" = 0 ]

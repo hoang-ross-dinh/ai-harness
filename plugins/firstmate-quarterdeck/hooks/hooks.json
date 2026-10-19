@@ -1,6 +1,6 @@
 {
   "description": "quarterdeck hooks module and attention marker",
-  "modules": ["./register.js"],
+  "modules": ["./register.ts"],
   "hooks": {
     "Notification": [{"matcher": "permission_prompt", "hooks": [{"type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/attention.sh\" set"}]}],
     "PostToolUse": [{"hooks": [{"type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/attention.sh\" clear"}]}],
