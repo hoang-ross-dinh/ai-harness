@@ -21,7 +21,7 @@ export const TIME_KEY = 'time:'
 export const LEGEND_KEY = 'legend' // the Legend… button
 export const LEGEND_PANE = 'quarterdeck-legend' // the pane of its own that the button opens
 export const LEGEND_ROWS = 15 // the rows of the legend pane: title and hint (2), the 12 legend rows and the Back button
-export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), the Preset and Time rows (2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
+export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at every wider width): title and hint (2), the Preset and Time rows (2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
 
 export interface SettingsOpts {
   saved: string

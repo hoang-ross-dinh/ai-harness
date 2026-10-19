@@ -6,6 +6,7 @@ import { settingsPane } from '../hooks/view/settings-pane.js'
 import { COMMAND, NOW, RENDER, START, started, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 import { buttonTable, drawTable } from './helpers/ui.ts'
+import type { Crew, Message } from '../hooks/types.js'
 
 const S = 1000
 const M = 60 * S
@@ -105,14 +106,14 @@ test('the sample log line follows the highlighted Time choice: 42 minutes old', 
 
 // --- the log rows ---
 
-const crew = { firstmate: { id: 'firstmate', name: 'firstmate', state: 'working', age: 'now', last: '' }, decks: [], messages: [] }
-const msg = (age: number, text: string) => ({ at: at(age), from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm', dir: 'down', text })
-const logTexts = (time: string | undefined, log: ReturnType<typeof msg>[]) => {
-  const tree = quarterdeck(drawTable, { crew, log, now: NOON, mode: 'collapse', time } as never)
+const crew: Crew = { firstmate: { id: 'firstmate', name: 'firstmate', state: 'working', age: 'now', last: '' }, decks: [], messages: [] }
+const msg = (age: number, text: string): Message => ({ id: text, at: at(age), from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm', dir: 'down', text })
+const logTexts = (time: string | undefined, log: Message[]) => {
+  const tree = quarterdeck(drawTable, { crew, log, now: NOON, mode: 'collapse', time })
   return walk(tree).filter((n) => n.type === 'Text' && n.props?.key?.startsWith('log-')).map(textOf)
 }
 
-test('the log rows use the Time setting, relative by default dynamic, and one time width for the rows shown', () => {
+test('the log rows use the Time setting, dynamic by default, and one time width for the rows shown', () => {
   const log = [msg(3 * M, 'a'), msg(2 * H + 40 * M, 'b'), msg(5 * H, 'c'), msg(2 * 24 * H, 'd')]
   expect(logTexts('relative', log).map((l) => l.split(' ')[0])).toEqual(['3m', '2h40m', '5h', '2d'])
   expect(logTexts('clock', log).map((l) => l.slice(0, 12).trim())).toEqual(['11:57', '09:20', '07:00', '17 Oct 12:00'])
@@ -122,8 +123,8 @@ test('the log rows use the Time setting, relative by default dynamic, and one ti
   expect(new Set(rows.map((l) => l.indexOf('[fm]'))).size).toBe(1) // the senders line up whatever the time text
 })
 
-test('the time of a row is read again at each redraw: 59 s, then 1 m', () => {
-  const draw = (now: number) => walk(quarterdeck(drawTable, { crew, log: [msg(0, 'a')], now, mode: 'collapse', time: 'relative' } as never)).filter((n) => n.type === 'Text' && n.props?.key === 'log-0').map(textOf)[0]!
+test('the time of a row follows the now of the refresh: 59 s, then 1 m', () => {
+  const draw = (now: number) => walk(quarterdeck(drawTable, { crew, log: [msg(0, 'a')], now, mode: 'collapse', time: 'relative' })).filter((n) => n.type === 'Text' && n.props?.key === 'log-0').map(textOf)[0]!
   expect(draw(NOON + 59 * S).startsWith('59s')).toBe(true)
   expect(draw(NOON + 61 * S).startsWith('1m')).toBe(true)
 })
@@ -131,6 +132,7 @@ test('the time of a row is read again at each redraw: 59 s, then 1 m', () => {
 // --- through the mod ---
 
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
+const focus = ($: any, key: string) => $.ui.focus({ requestId: 'quarterdeck-settings', key } as never)
 const PICKER = { ...RENDER, requestId: 'quarterdeck-settings', props: { ...RENDER.props, bodyColumns: 50 } }
 
 test('the saved choice is read at the session start, a store of an older round gives dynamic, and Enter saves timeFormat and redraws', async ($, on) => {
@@ -138,7 +140,7 @@ test('the saved choice is read at the session start, a store of an older round g
   await $.session.start(START)
   await $.command.run(SETTINGS)
   let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect((await ui.findAll({ type: 'Button', text: /✓/ })).map((b: any) => b.props.label)).toContain('relative ✓')
+  expect((await ui.findAll({ type: 'Button', text: /✓/ })).map((b) => b.props.label)).toContain('relative ✓')
   await ui.unmount()
   const before = w.journal.invalidations
   ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
@@ -154,13 +156,13 @@ test('IF the stored value names no choice, THEN the mod uses dynamic', async ($,
   await $.session.start(START)
   await $.command.run(SETTINGS)
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect((await ui.findAll({ type: 'Button', text: /✓/ })).map((b: any) => b.props.label)).toContain('dynamic ✓')
+  expect((await ui.findAll({ type: 'Button', text: /✓/ })).map((b) => b.props.label)).toContain('dynamic ✓')
   await ui.unmount()
 })
 
 test('the live pane draws the log in the stored time format', async ($, on) => {
   await started($, on, { store: { timeFormat: 'clock' } })
-  const tree = JSON.stringify(await $.ui.render({ ...RENDER, surface: 'terminal' } as never))
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER }))
   expect(tree).toMatch(/"children":\["\d\d:\d\d "\]/) // the time of the newest log row, the clock form
   expect(tree).not.toMatch(/"children":\["\d+m "\]/)
 })
@@ -169,10 +171,10 @@ test('the settings sample follows the focused Time choice, and goes back to the 
   world(on, { now: NOW, store: { timeFormat: 'relative' } })
   await $.session.start(START)
   await $.command.run(SETTINGS)
-  const sample = async () => textOf(walk(await $.ui.render({ ...PICKER, surface: 'terminal' } as never)).find((n) => n.type === 'Text' && /new task/.test(textOf(n)))!)
+  const sample = async () => textOf(walk(await $.ui.render({ ...PICKER })).find((n) => n.type === 'Text' && /new task/.test(textOf(n)))!)
   expect(await sample()).toMatch(/^42m /)
-  await $.ui.focus({ requestId: 'quarterdeck-settings', key: 'time:clock' } as never)
+  await focus($, 'time:clock')
   expect(await sample()).toMatch(/^\d\d:\d\d /)
-  await $.ui.focus({ requestId: 'quarterdeck-settings', key: 'legend' } as never)
+  await focus($, 'legend')
   expect(await sample()).toMatch(/^42m /)
 })

@@ -35,7 +35,7 @@ function clock(at: number, now: number) {
   return sameDay ? time : `${a.getDate()} ${MONTHS[a.getMonth()]} ${time}`
 }
 
-// The text of a message time `at` (epoch ms) at the time `now`, for the choice `choice` (any other value is the default). A
+// The text of a message time `at` (epoch ms) at the time `now`, for the choice `choice` (every other value is the default). A
 // future time is an age of 0. A time that is no number, or no Date, reads `--:--`. Days stop at 99d.
 export function timeText(at: unknown, now: number, choice: unknown): string {
   if (typeof at !== 'number' || !Number.isFinite(at) || !Number.isFinite(now)) return MISSING_TIME
