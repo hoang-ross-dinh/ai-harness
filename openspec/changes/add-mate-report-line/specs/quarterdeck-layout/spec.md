@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Second mate report line
-WHERE a second mate has a last report, the pane SHALL draw the report on a second line under the station line of the second mate, with the report indented to the column of the mate name (two columns: the width of the mark and the blank), dim and cut by display width to the pane width less the gutter with an ellipsis. The first line of the second mate SHALL keep the state mark, the short name and the age, and SHALL NOT carry the report. A second mate with no report (empty or blank after trimming) SHALL have one line. The report line SHALL follow the same rules in the open deck of the collapse mode and in every deck of the cap mode, and a remote deck SHALL show its text `remote, not shown` as its report line. WHILE a deck is collapsed, the pane SHALL draw its one summary line (`alpha-mate ▸ 1 worker · quiet 12m`) with no report and no second line, and the deck SHALL show the report line when it expands. The firstmate station SHALL keep its report at the end of its line. A second mate with a report SHALL take two rows of the map, so the cut with `+N more`, the blank rows above the box and the rows of the lanes SHALL count the report row. WHERE the line cuts the report, the pane SHALL draw a card with the whole report, in the hover group of the report line, under the line first, with the rules of the worker report card (see Worker report line). The lane gutter SHALL draw a `│` in the identity colour of the second mate on the report row, under the junction `┬`, WHEN the deck draws a worker line or a `+N more` line, and SHALL draw a blank there otherwise. A message flight to or from a second mate SHALL keep its cells on the first line of the mate, and a flight between a second mate and one of its workers SHALL cross the cell of the report row.
+WHERE a second mate has a last report, the pane SHALL draw the report on a second line under the station line of the second mate. The report SHALL be indented to the column of the mate name (two columns), drawn dim and cut by display width to the pane width less the gutter with an ellipsis. The first line of the second mate SHALL keep the state mark, the short name and the age, and SHALL NOT carry the report. IF the report is empty or blank after trimming, THEN the second mate SHALL have one line. The report line SHALL follow the same rules in the open deck of the collapse mode and in every deck of the cap mode. A remote deck SHALL show its text `remote, not shown` as its report line. The firstmate station SHALL keep its report at the end of its line.
 
 #### Scenario: Open deck with a report
 - **WHEN** alpha-mate is working, last reported 1 minute ago with "Round 6 archived" and its deck is open
@@ -10,10 +10,6 @@ WHERE a second mate has a last report, the pane SHALL draw the report on a secon
 #### Scenario: Cap mode
 - **WHEN** cap mode is on and a deck has a mate with a report and 4 workers
 - **THEN** the mate has its report line, then 2 worker stations with their report lines and `+2 more`
-
-#### Scenario: Collapsed deck
-- **WHEN** a deck is collapsed and its mate has a report
-- **THEN** the deck shows the one summary line `alpha-mate ▸ 1 worker · quiet 12m` and no report line, and the report line shows when the deck expands
 
 #### Scenario: Remote deck
 - **WHEN** a second mate lives on a remote host
@@ -31,9 +27,22 @@ WHERE a second mate has a last report, the pane SHALL draw the report on a secon
 - **WHEN** firstmate has a report
 - **THEN** the report stays at the end of the firstmate line, which takes one row
 
+### Requirement: Collapsed deck shows no mate report
+WHILE a deck is collapsed, the pane SHALL draw its one summary line (`alpha-mate ▸ 1 worker · quiet 12m`) with no report and no second line. WHEN the deck expands, the pane SHALL draw the report line of its second mate.
+
+#### Scenario: Collapsed deck
+- **WHEN** a deck is collapsed and its mate has a report
+- **THEN** the deck shows the one summary line `alpha-mate ▸ 1 worker · quiet 12m` and no report line, and the report line shows when the deck expands
+
+### Requirement: Second mate report rows
+A second mate with a report SHALL take two rows of the map. The cut with `+N more`, the blank rows above the box and the rows of the lanes SHALL count the report row. WHEN the pane cuts the map, it SHALL drop a second mate, its report line and its deck together.
+
 #### Scenario: Rows of the map
 - **WHEN** a deck has a mate with a report and 2 workers with reports
 - **THEN** the deck takes 6 rows, and one blank row less sits above the box than for a mate with no report
+
+### Requirement: Second mate report card
+WHERE the report line of a second mate cuts the report, the pane SHALL draw a card with the whole report in the hover group of the report line. The card SHALL follow the rules of the worker report card (see Worker report line): under the line first, the other side or the side with more rows when it does not fit, and never over the header or the firstmate line.
 
 #### Scenario: Hover card of a cut mate report
 - **WHEN** the report line of a mate cuts its report and the pointer is on that line
@@ -43,6 +52,9 @@ WHERE a second mate has a last report, the pane SHALL draw the report on a secon
 - **WHEN** the card does not fit under the report line of a mate
 - **THEN** the card goes over the line or is cut to the rows that the pane has there, and it never covers the header or the firstmate line
 
+### Requirement: Second mate report lane gutter
+WHEN a deck draws a worker line or a `+N more` line, the lane gutter SHALL draw a `│` in the identity colour of the second mate on its report row, under the junction `┬`. IF the deck draws no worker line, THEN the gutter SHALL draw a blank on the report row.
+
 #### Scenario: Junction continues
 - **WHEN** a deck has a mate with a report and a worker
 - **THEN** the lane gutter draws `┬` at the first line of the mate, `│` at its report line, and `└─` at the first line of the worker
@@ -50,6 +62,9 @@ WHERE a second mate has a last report, the pane SHALL draw the report on a secon
 #### Scenario: Mate with no worker
 - **WHEN** a deck has a mate with a report and no worker
 - **THEN** the junction at the first line of the mate is a plain `─` and the gutter at the report line is blank
+
+### Requirement: Flights through the mate report row
+A message flight to or from a second mate SHALL keep its cells on the first line of the mate. WHEN a message flies between a second mate and one of its workers, the dot SHALL cross the cell of the report row, one cell per frame.
 
 #### Scenario: Flight to a worker
 - **WHEN** a message flies from a second mate with a report to one of its workers
@@ -69,7 +84,7 @@ The pane SHALL draw the firstmate station at the top and one deck per registered
 - **THEN** the pane shows 1 firstmate station and 3 decks with 1, 2 and 2 worker stations
 
 #### Scenario: Lanes of three second mates
-- **WHEN** the crew is firstmate and 3 second mates, the first with 2 workers, the second with 1 and the third with none
+- **WHEN** the crew is firstmate and 3 second mates with no reports, the first with 2 workers, the second with 1 and the third with none
 - **THEN** the lane gutter reads `│││`, `││╰─┬─`, `││  ├─`, `││  └─`, `│╰──┬─`, `│   └─` and `╰─────` (the third mate has no worker, so its junction is a plain `─`), and the first mate owns the right-most lane
 
 #### Scenario: Many second mates

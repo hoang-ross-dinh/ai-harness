@@ -25,4 +25,4 @@ The `quarterdeck-messages` spec is not changed: the card rule for report lines a
 ## Impact
 
 - `plugins/firstmate-quarterdeck/hooks/view/` (`text.ts`, `draw.ts`, `plan.ts`, `lanes.ts`), `tests/`, `README.md` and `plugin.json` (version 0.3.1). `marketplace.json` holds no per-plugin version.
-- The journal literals do not move: no host call is added or reordered.
+- The live-pane journal moves by the one-cell-longer worker flights: a phase shift of the frame and arrival calls (450 to 448 calls, one fewer `ui.panes` check), and the demo hashes change. No new kind of host call.

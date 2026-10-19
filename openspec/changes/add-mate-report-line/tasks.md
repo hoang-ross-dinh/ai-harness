@@ -11,7 +11,7 @@
 
 ## 3. Delivery
 
-- [ ] 3.1 README: the mate line. The legend and the demo text where they mention the line.
+- [x] 3.1 README: the mate line (done). The legend and the demo need no change: the legend has no line text and the demo mates already carry reports.
 - [ ] 3.2 `plugin.json` to 0.3.1.
 - [ ] 3.3 One live run in a tmux server (130x50 docked, a 100-column inline pane and a 30-row pane).
 - [ ] 3.4 Rebase onto `origin/master` and run the whole gate, then archive the change as its own docs commit.
