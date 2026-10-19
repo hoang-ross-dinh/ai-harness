@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { DEFAULT_TIME, MISSING_TIME, TIME_NAMES, timeName, timeText } from '../hooks/model/time.js'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { settingsPane } from '../hooks/view/settings-pane.js'
-import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
+import { COMMAND, NOW, RENDER, START, started, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 import { buttonTable, drawTable } from './helpers/ui.ts'
 
@@ -156,4 +156,23 @@ test('IF the stored value names no choice, THEN the mod uses dynamic', async ($,
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   expect((await ui.findAll({ type: 'Button', text: /✓/ })).map((b: any) => b.props.label)).toContain('dynamic ✓')
   await ui.unmount()
+})
+
+test('the live pane draws the log in the stored time format', async ($, on) => {
+  await started($, on, { store: { timeFormat: 'clock' } })
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER, surface: 'terminal' } as never))
+  expect(tree).toMatch(/"children":\["\d\d:\d\d "\]/) // the time of the newest log row, the clock form
+  expect(tree).not.toMatch(/"children":\["\d+m "\]/)
+})
+
+test('the settings sample follows the focused Time choice, and goes back to the saved one when the ring leaves the row', async ($, on) => {
+  world(on, { now: NOW, store: { timeFormat: 'relative' } })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const sample = async () => textOf(walk(await $.ui.render({ ...PICKER, surface: 'terminal' } as never)).find((n) => n.type === 'Text' && /new task/.test(textOf(n)))!)
+  expect(await sample()).toMatch(/^42m /)
+  await $.ui.focus({ requestId: 'quarterdeck-settings', key: 'time:clock' } as never)
+  expect(await sample()).toMatch(/^\d\d:\d\d /)
+  await $.ui.focus({ requestId: 'quarterdeck-settings', key: 'legend' } as never)
+  expect(await sample()).toMatch(/^42m /)
 })
