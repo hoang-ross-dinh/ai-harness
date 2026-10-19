@@ -1,6 +1,7 @@
 // quarterdeck crew: the view model of the firstmate records (the record formats are model/parse.ts).
 // Pure functions: file text in, plain objects out. No I/O, no mods API.
 import type { Crew, CrewInput, Deck, HomeRecords, Kind, Message, Role, Station, StatusLine } from '../types.js'
+import { BOX_MAX } from './box.js'
 import { parseAttention, parseBusyRecord, parseBusyState, parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine } from './parse.js'
 
 
@@ -149,11 +150,11 @@ export function buildCrew(files: CrewInput = {}, now = Date.now()): Crew {
 }
 
 // prev and next are buildCrew results; prev is null on the first poll.
-// Returns the new flights (none on the first poll) and the 5 newest log rows.
+// Returns the new flights (none on the first poll) and the newest log rows (as many as the largest box, BOX_MAX: the pane shows as many as its Box setting holds).
 // Only a message under 30 s old flies, so a new agent's old history never bursts. It still shows in the log.
 // The caller keeps the last known crew and never passes a failed or empty read as `next`.
 export function diffMessages(prev: Crew | null, next: Crew, now = Date.now()): { flights: Message[]; log: Message[] } {
   const seen = new Set((prev?.messages ?? []).map((m) => m.id))
   const flights = prev ? next.messages.filter((m) => !seen.has(m.id) && now - m.at < 30000) : []
-  return { flights, log: next.messages.slice(0, 5) }
+  return { flights, log: next.messages.slice(0, BOX_MAX) }
 }

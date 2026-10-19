@@ -399,6 +399,16 @@ test('IF bodyRows is no finite number of 1 or more, THEN the pane is not docked,
   expect(shape(await render($, 30.9)).rows).toBe(30) // the fraction is floored: the tree is not taller than the room
 })
 
+test('a Box above 5 shows that many messages live: 9 messages and a Box of 8 draw 8 message rows', async ($, on) => {
+  const fs = tree()
+  for (let n = 3; n <= 10; n++) fs.set(`${ROOT}/state/alpha-mate.inbox/0${String(n).padStart(2, '0')}.msg`, MSG(iso(NOW - n * 60000), 'steer ' + n))
+  await started($, on, { fs, store: { boxRows: '8' } })
+  const root = asTree(JSON.parse(JSON.stringify(await render($, 30))))
+  const at = root.children!.findIndex((c) => typeof c === 'object' && /^── messages/.test(textOf(c)))
+  const rows = root.children!.slice(at + 1).map(textOf).filter((l) => /\[(fm|sm|w)\]/.test(l))
+  expect(rows).toHaveLength(8)
+})
+
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {
   await started($, on, { store: { boxRows: '40' } })
   expect(shape(await render($, 40))).toEqual({ rows: 40, box: 6 })
