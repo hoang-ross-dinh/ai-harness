@@ -146,6 +146,31 @@ test('the lane rows equal the drawn rows at every height and width, with mate re
   }
 })
 
+test('a collapsed deck above an open deck takes one lane row and no spacer row, and the later deck and its flights follow', () => {
+  const crew = crewOf([1, 1])
+  crew.decks[0]!.lastAt = NOW - 99 * 60000 // quiet: one summary line
+  const p = plan(crew, { now: NOW, cols: 50 })
+  expect(p.decks.map((d) => d.collapsed)).toEqual([true, false])
+  expect(p.decks.map((d) => d.mateRow)).toEqual([1, 2])
+  const tree = draw(crew, undefined)
+  expect(p.lanes.length).toBe(decksColumn(tree)) // the fan-out row, the summary line, then the 4 rows of the open deck
+  expect(laneRows(tree)).toBe(p.lanes.length)
+  expect(flightPath(p, { from: 'mate-1', to: 'w-1-0', dir: 'down' })!.cells.at(-1)![0]).toBe(4) // under the mate line (2) and its report line (3)
+})
+
+test('the cut test of a mate report uses the indent of 2: a report of width cols - gutter - 2 fits and has no card, one column more is cut and has one', () => {
+  for (const cols of [24, 50]) {
+    const gutter = plan(crewOf([0]), { now: NOW, cols }).gutter
+    const room = cols - gutter - MATE_REPORT_INDENT.length
+    const fits = draw(crewOf([0], { mate: 'x'.repeat(room) }), undefined, { cols, log: [] })
+    expect(screen(fits).some((l) => l === '  ' + 'x'.repeat(room))).toBe(true)
+    expect(cards(fits)).toEqual([])
+    const cut = draw(crewOf([0], { mate: 'x'.repeat(room + 1) }), undefined, { cols, log: [] })
+    expect(screen(cut).some((l) => l.endsWith('…'))).toBe(true)
+    expect(cards(cut)).toHaveLength(1)
+  }
+})
+
 test('a mate unit is cut whole with its report line, and the count of `+N more` counts agents, not rows', () => {
   // 12 rows, box 5 (6 rows): the map has 6 rows: the header, the firstmate line, the fan-out row, then room for 2 rows and the `+N more` line
   const s = screen(draw(crewOf([2, 2]), 12))
