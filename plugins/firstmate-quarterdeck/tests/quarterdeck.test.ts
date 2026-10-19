@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { MATE_HOME, RENDER, ROOT, tree, world as realWorld } from './support.ts'
+import { MATE_HOME, RENDER, ROOT, tree, world as realWorld } from './helpers/host.ts'
 
 const PANE = {
   plugin: 'firstmate-quarterdeck',

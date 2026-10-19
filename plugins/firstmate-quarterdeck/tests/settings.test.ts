@@ -6,9 +6,11 @@ import { DIR, STATE, width } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/theme.js'
 import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/blink.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
-import { COMMAND, RENDER, START, dE, world } from './support.ts'
+import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
+import { dE } from './helpers/colour.ts'
+import { textOf, walk } from './helpers/tree.ts'
+import { cellsOf } from './helpers/cells.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
 const hexOf = (n: number) => '#' + n.toString(16).padStart(6, '0')
@@ -88,14 +90,6 @@ const table = {
   Raster: (p: any) => ({ type: 'Raster', props: p }),
   Button: (p: any) => ({ type: 'Button', props: p }),
 }
-const walk = (n: any, out: any[] = []): any[] => {
-  if (typeof n === 'string') return out
-  out.push(n)
-  ;(n.children ?? []).forEach((c: any) => walk(c, out))
-  return out
-}
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
-const cellsOf = (b64: string) => new Uint32Array(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer)
 
 test('the picker lists the 4 presets as buttons, and the saved one holds the focus', () => {
   const tree = settingsPane(table as never, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {} })

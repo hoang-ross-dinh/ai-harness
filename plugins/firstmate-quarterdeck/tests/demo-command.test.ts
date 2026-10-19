@@ -1,19 +1,13 @@
 // /quarterdeck-demo through the mod with mock.clock: nothing read or written, the phases reach the pane, the toggle rules.
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS } from '../hooks/anim.js'
-import { COMMAND, RENDER, ROOT, START, world } from './support.ts'
+import { COMMAND, NOW, RENDER, ROOT, START, world } from './helpers/host.ts'
+import { cell } from './helpers/cells.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const DEMO = { ...COMMAND, command: 'quarterdeck-demo' }
 const BLUE = 0x87afff
 const GREEN = 0x00d75f
 const SEC = 1000
-
-const cell = (b: { cells: string; columns?: number }, r: number, c: number) => {
-  const words = new Uint32Array(Uint8Array.from(atob(b.cells), (ch) => ch.charCodeAt(0)).buffer)
-  const i = (r * b.columns! + c) * 3
-  return { ch: String.fromCodePoint(words[i]), fg: words[i + 1] }
-}
 
 // The demo in a directory that is no firstmate home, as the captain can run it.
 async function started($: any, on: any, over: Record<string, unknown> = {}) {

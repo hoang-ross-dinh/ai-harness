@@ -2,11 +2,11 @@
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS, TRAIL, flightPath, makeFlight, paintTriplets } from '../hooks/anim.js'
 import { collapsedString, isQuiet, plan } from '../hooks/layout.js'
-import { COMMAND, MATE_HOME, MSG, RENDER, ROOT, START, tree, world } from './support.ts'
+import { COMMAND, iso, MATE_HOME, MSG, NOW, RENDER, ROOT, START, started, statusOf, tree, world } from './helpers/host.ts'
+import { cell, pack } from './helpers/cells.ts'
+import { st } from './helpers/stations.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const MIN = 60_000
-const st = (id: string, state = 'idle') => ({ id, kind: 'ship', name: id, state, age: '1m', last: 'ok' })
 const deckOf = (id: string, lastAt: number | null, workers = [st('w1')], mateState = 'idle', extra: Record<string, unknown> = {}) => ({
   mate: { ...st(id, mateState), kind: 'secondmate' }, workers, lastAt, ...extra,
 })
@@ -113,19 +113,11 @@ test('a flight arrives after length-1 frames and is gone after its trail leaves'
   expect(f.pos).toBe(L + TRAIL)
 })
 
-const cell = (cells: string, columns: number, r: number, c: number) => {
-  const bytes = Uint8Array.from(atob(cells), (ch) => ch.charCodeAt(0))
-  const words = new Uint32Array(bytes.buffer)
-  const i = (r * columns + c) * 3
-  return { ch: String.fromCodePoint(words[i]), fg: words[i + 1] }
-}
-const pack = (words: number[]) => btoa(String.fromCharCode(...new Uint8Array(Uint32Array.from(words).buffer)))
-
 test('painting puts the dot at the head and a fading trail behind, and leaves the lane thin gray', () => {
   const rows = ['│ ', '├─', '└─']
   const path = { key: 'lanes', cells: [[0, 0], [1, 0], [1, 1], [2, 1]] }
   const f = Object.assign(makeFlight(path, { dir: 'down' }), { pos: 3 })
-  const at = (words: number[], r: number, c: number) => cell(pack(words), 2, r, c)
+  const at = (words: number[], r: number, c: number) => cell({ cells: pack(words), columns: 2 }, r, c)
   const w = paintTriplets(rows, 'lanes', [f])
   expect(at(w, 2, 1).ch).toBe('●')
   expect(at(w, 1, 1).ch).toBe('•')
@@ -140,17 +132,6 @@ test('painting puts the dot at the head and a fading trail behind, and leaves th
 })
 
 // --- timers through the mod ---
-
-const iso = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')
-const statusOf = (id: string) => `${id === 'alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
-
-async function started($: any, on: any, over: Record<string, unknown> = {}) {
-  const w = world(on, { now: NOW, ...over })
-  await $.session.start(START)
-  await $.command.run(COMMAND)
-  await w.clock.advance(0)
-  return w
-}
 
 test('the first poll flies nothing, and a new worker report flies up from its worker line frame by frame', async ($, on) => {
   const { clock, fs, journal } = await started($, on)
@@ -175,7 +156,7 @@ test('after arrival the lane returns to thin gray: no heavy glyph, no colour, an
   await clock.advance(FRAME_MS * 3) // arrived
   await clock.advance(FRAME_MS * 4) // the trail has left
   const last = journal.blits.at(-1)!
-  const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell(last.cells, 4, Math.floor(i / 4), i % 4))
+  const all = Array.from({ length: last.rows! * 4 }, (_, i) => cell({ cells: last.cells, columns: 4 }, Math.floor(i / 4), i % 4))
   expect(all.every((c) => c.fg === 0x808080 || c.fg === 0xd75fd7)).toBe(true) // the lane gray, or the identity colour of the one mate's junction and branch
   expect(all.map((c) => c.ch).join('')).not.toMatch(/[━┃┏┓┗┛┣┫┳┻╋●•∙·]/)
   const n = journal.blits.length
@@ -191,8 +172,8 @@ test('two messages in one refresh fly at the same time on their own paths', asyn
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(new Set(journal.blits.map((b) => b.key))).toEqual(new Set(['lanes'])) // one Raster: both dots are in the same blit
-  expect(grid(journal.blits[0], 1, 0)).toEqual({ ch: '●', fg: BLUE }) // the instruction, down the lane
-  expect(grid(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
+  expect(cell(journal.blits[0], 1, 0)).toEqual({ ch: '●', fg: BLUE }) // the instruction, down the lane
+  expect(cell(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
 })
 
 test('/quarterdeck cap and /quarterdeck collapse switch the mode and keep it in the store', async ($, on) => {
@@ -224,7 +205,6 @@ test('a stored cap mode applies at session start and caps a deck of 4 workers', 
 
 const BLUE = 0x87afff
 const GREEN = 0x00d75f
-const grid = (b: { cells: string; columns?: number }, r: number, c: number) => cell(b.cells, b.columns!, r, c)
 const append = (fs: Map<string, string>, path: string, line: string) => fs.set(path, (fs.get(path) ?? '') + line)
 
 test('an instruction flies down its lane in blue, one cell per frame', async ($, on) => {
@@ -234,10 +214,10 @@ test('an instruction flies down its lane in blue, one cell per frame', async ($,
   await clock.advance(FRAME_MS) // frame 1: the dot is on the second cell of the path
   const first = journal.blits[0]
   expect(first.key).toBe('lanes')
-  expect(grid(first, 1, 0)).toEqual({ ch: '●', fg: BLUE })
-  expect(grid(first, 0, 0).ch).toBe('•') // the trail behind it
+  expect(cell(first, 1, 0)).toEqual({ ch: '●', fg: BLUE })
+  expect(cell(first, 0, 0).ch).toBe('•') // the trail behind it
   await clock.advance(FRAME_MS)
-  expect(grid(journal.blits[1], 1, 1).ch).toBe('●') // round the corner and along the ─ to the ╮
+  expect(cell(journal.blits[1], 1, 1).ch).toBe('●') // round the corner and along the ─ to the ╮
 })
 
 test('a worker report flies up from its worker line in green and arrives on the last cell after length-1 frames', async ($, on) => {
@@ -246,9 +226,9 @@ test('a worker report flies up from its worker line in green and arrives on the 
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(journal.blits[0].key).toBe('lanes')
-  expect(grid(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN })
+  expect(cell(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN })
   await clock.advance(FRAME_MS)
-  expect(grid(journal.blits[1], 1, 2).ch).toBe('●') // the dot is over the ┬; the path has 4 cells and ends right of it after 3 frames
+  expect(cell(journal.blits[1], 1, 2).ch).toBe('●') // the dot is over the ┬; the path has 4 cells and ends right of it after 3 frames
 })
 
 test('closing the pane mid-flight stops every blit and timer', async ($, on) => {

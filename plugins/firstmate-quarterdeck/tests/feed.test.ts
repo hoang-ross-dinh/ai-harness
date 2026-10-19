@@ -1,8 +1,8 @@
 // Feed parsers and crew builder, on synthetic records in the real record formats.
 import { expect, test } from 'claude-code/testing'
 import { ageText, buildCrew, diffMessages, parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine, shortName } from '../hooks/feed.js'
+import { NOW } from './helpers/host.ts'
 
-const NOW = Date.parse('2026-01-02T10:00:00Z')
 const epoch = (iso: string) => Math.floor(Date.parse(iso) / 1000)
 
 const SECONDMATES = `# Secondmates

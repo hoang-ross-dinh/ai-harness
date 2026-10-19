@@ -8,17 +8,15 @@ import { PRESET_NAMES, PRESETS } from '../hooks/theme.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
 import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/settings.js'
 import { width } from '../hooks/layout.js'
-import { COMMAND, RENDER, START, world } from './support.ts'
+import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const table = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
   Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
   Raster: (p: any) => ({ type: 'Raster', props: p }),
   Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
 }
-const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const pickerAt = (bodyColumns: number) => ({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } })
 const PICKER = pickerAt(50)

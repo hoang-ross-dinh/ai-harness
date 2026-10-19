@@ -4,7 +4,8 @@ import { backFromLegend } from '../hooks/register.js'
 import { LEGEND_PANE, LEGEND_ROWS, SETTINGS_PANE, Legend, PICKER_ROWS, legendPane, settingsPane, treeRows } from '../hooks/settings.js'
 import { PRESETS, PRESET_NAMES } from '../hooks/theme.js'
 import { width } from '../hooks/layout.js'
-import { COMMAND, RENDER, START, world } from './support.ts'
+import { COMMAND, RENDER, START, world } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
 
 const table = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
@@ -12,8 +13,6 @@ const table = {
   Raster: (p: any) => ({ type: 'Raster', props: p }),
   Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
 }
-const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name]).draw(table as never, cols).slice(1) as any[]
 const colourOf = (row: any, i: number) => row.children[i].props.color

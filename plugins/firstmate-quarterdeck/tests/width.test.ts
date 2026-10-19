@@ -9,7 +9,8 @@ import { SETTINGS_PANE, sampleLines, settingsPane } from '../hooks/settings.js'
 import { BLINK_NAMES } from '../hooks/blink.js'
 import { REFRESH_NAMES } from '../hooks/refresh.js'
 import { FRAME_MS } from '../hooks/anim.js'
-import { COMMAND, MSG, RENDER, START, world } from './support.ts'
+import { COMMAND, MSG, RENDER, START, world } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
 
 const WIDTHS = [24, 50, 77, 140] // the minimum, the width asked at open, an odd width and a wide one
 const table = {
@@ -18,8 +19,6 @@ const table = {
   Raster: (p: any) => ({ type: 'Raster', props: p }),
   Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
 }
-const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 const texts = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
 
 const LONG = 'a long report text that goes on and on and on about the work in progress of the worker and then some more'

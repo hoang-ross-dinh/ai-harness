@@ -6,18 +6,16 @@ import { BLINK_CHOICES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPE
 import { Station, blinkProps } from '../hooks/draw.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/theme.js'
 import { SETTINGS_PANE, SPEED_KEY, STYLE_KEY, settingsPane } from '../hooks/settings.js'
-import { COMMAND, MATE_HOME, RENDER, ROOT, START, world } from './support.ts'
+import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, statusOf, world } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
 import { width } from '../hooks/layout.js'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const table = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
   Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
   Raster: (p: any) => ({ type: 'Raster', props: p }),
   Button: (p: any) => ({ type: 'Button', props: p, children: [p.label] }),
 }
-const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
 
@@ -134,7 +132,6 @@ test('a worker and the firstmate pulse from their plain colour to the arrow colo
 
 // --- the timers through the mod ---
 
-const statusOf = (id: string) => `${id === 'alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
 const nameProps = async ($: any, name: string) => walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && n.props.bold && textOf(n) === name)?.props
 async function started($: any, on: any, store: Record<string, unknown> = {}) {
   const w = world(on, { now: NOW, store })

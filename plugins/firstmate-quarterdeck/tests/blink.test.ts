@@ -5,14 +5,12 @@ import { plan } from '../hooks/layout.js'
 import { BLINK_CHOICES, BLINK_NAMES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_NAMES, blinkLook, blinkMs, blinkName, effectiveStyle, speedMs, speedName, styleName } from '../hooks/blink.js'
 import { Station } from '../hooks/draw.js'
 import { PRESET_NAMES } from '../hooks/theme.js'
-import { COMMAND, MATE_HOME, ROOT, MSG, RENDER, START, world } from './support.ts'
+import { COMMAND, MATE_HOME, MSG, NOW, RENDER, ROOT, START, started, statusOf, world } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const BLINK_STEP_MS = 250 // the speed the older tests keep
 const OLD = { blinkSpeed: '250', blinkStyle: 'reverse' } // the look of rounds 1 to 3: 250 ms steps, reverse video
 const table = { Text: (p: any) => ({ type: 'Text', props: p, children: p.children }) }
-const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 
 // --- the pure state ---
 
@@ -115,16 +113,8 @@ test('a blinking station reverses its name only: the mark, the age and the text 
 
 // --- the timers through the mod ---
 
-const statusOf = (id: string) => `${id === 'alpha-sample' ? MATE_HOME : ROOT}/state/${id}.status`
 const reversedNames = async ($: any) => walk(await $.ui.render({ ...RENDER } as never)).filter((n) => n.props?.inverse).map(textOf)
 
-async function started($: any, on: any, over: Record<string, unknown> = {}) {
-  const w = world(on, { now: NOW, ...over })
-  await $.session.start(START)
-  await $.command.run(COMMAND)
-  await w.clock.advance(0)
-  return w
-}
 // A report written in the file reaches the mate's name `ARRIVE` ms after the poll sees it: 3 frames (the dot ends right of the ┬).
 const ARRIVE = FRAME_MS * 3
 const report = (fs: Map<string, string>, id: string) => fs.set(statusOf(id), fs.get(statusOf(id)) + `working [at=${NOW / 1000}]: step\n`)

@@ -5,14 +5,14 @@ import { Flight, flightPath, makeFlight } from '../hooks/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/lanes.js'
 import { plan } from '../hooks/layout.js'
 import { PRESETS } from '../hooks/theme.js'
+import { st } from './helpers/stations.ts'
+import { textOf as text } from './helpers/tree.ts'
 
 const ui = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
   Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
   Raster: (p: any) => ({ type: 'Raster', props: p }),
 }
-const text = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(text).join(''))
-const st = (id: string, state = 'idle') => ({ id, kind: 'ship', name: id, state, age: '1m', last: 'ok' })
 const crew = {
   firstmate: st('firstmate', 'working'),
   decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working'), kind: 'secondmate' }, workers: [st('w1'), st('w2', 'waiting')] }],

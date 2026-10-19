@@ -4,22 +4,18 @@ import { Pane } from '../hooks/draw.js'
 import { paintTriplets, makeFlight, flightPath, mixColours } from '../hooks/anim.js'
 import { plan } from '../hooks/layout.js'
 import { PRESETS, PRESET_NAMES, identityOf } from '../hooks/theme.js'
-import { COMMAND, START, VIEWS, dE, world } from './support.ts'
+import { COMMAND, START, world } from './helpers/host.ts'
+import { VIEWS, dE } from './helpers/colour.ts'
+import { textOf as text, walk } from './helpers/tree.ts'
+import { cellsOf } from './helpers/cells.ts'
+import { st as stOf } from './helpers/stations.ts'
 
 const ui = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
   Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
   Raster: (p: any) => ({ type: 'Raster', props: p }),
 }
-const walk = (n: any, out: any[] = []): any[] => {
-  if (typeof n === 'string') return out
-  out.push(n)
-  ;(n.children ?? []).forEach((c: any) => walk(c, out))
-  return out
-}
-const text = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(text).join(''))
-const cellsOf = (b64: string) => new Uint32Array(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer)
-const st = (id: string, state = 'working') => ({ id, kind: 'ship', name: id, state, age: '1m', last: 'ok' })
+const st = (id: string, state = 'working') => stOf(id, state)
 const deck = (id: string, ws: string[]) => ({ lastAt: 0, mate: { ...st(id), kind: 'secondmate' }, workers: ws.map((w) => st(w)) })
 const crewOf = (n: number) => ({ firstmate: st('firstmate'), decks: Array.from({ length: n }, (_, i) => deck(`m${i}-mate`, [`m${i}-w1`, `m${i}-w2`])), messages: [] })
 

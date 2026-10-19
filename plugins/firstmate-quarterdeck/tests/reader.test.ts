@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { createCache, readFiles } from '../hooks/reader.js'
 import { fileSource } from '../hooks/source.js'
-import { COMMAND, fake, RENDER, ROOT, SECONDMATES, START, tree, world } from './support.ts'
+import { COMMAND, fake, RENDER, ROOT, SECONDMATES, START, tree, world } from './helpers/host.ts'
 
 test('reads the main home, each second-mate home, the handled inbox and the tmux windows', async () => {
   const { $, calls } = fake(tree())

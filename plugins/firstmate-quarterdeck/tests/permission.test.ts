@@ -3,9 +3,8 @@
 import { expect, test } from 'claude-code/testing'
 import { buildCrew, parseAttention, parseBusyRecord } from '../hooks/feed.js'
 import { createCache, readFiles } from '../hooks/reader.js'
-import { MATE_HOME, ROOT, fake, tree } from './support.ts'
+import { fake, MATE_HOME, NOW, ROOT, tree } from './helpers/host.ts'
 
-const NOW = Date.parse('2026-01-02T10:00:00Z')
 const epoch = (iso: string) => Math.floor(Date.parse(iso) / 1000)
 const busy = (state = 'busy', event = 'user-prompt-submit') => `v1 gen=g1 seq=3 state=${state} source=claude-hook event=${event} ts=1767344400\n`
 const marker = (iso: string, message = 'Claude needs your permission to use Bash') => `at=${epoch(iso)}\nsession=s1\nmessage=${message}\n`

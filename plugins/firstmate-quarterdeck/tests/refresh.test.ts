@@ -3,9 +3,9 @@ import { expect, test } from 'claude-code/testing'
 import { FRAME_MS } from '../hooks/anim.js'
 import { DEFAULT_REFRESH, REFRESH_CHOICES, REFRESH_NAMES, refreshMs, refreshName } from '../hooks/refresh.js'
 import { SETTINGS_PANE, settingsPane } from '../hooks/settings.js'
-import { COMMAND, MATE_HOME, RENDER, ROOT, START, world } from './support.ts'
+import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, world } from './helpers/host.ts'
+import { textOf, walk } from './helpers/tree.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const PICKER = { ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } }
 const LIST = `${ROOT}/data/secondmates.md` // read once per poll
@@ -15,8 +15,6 @@ const table = {
   Raster: (p: any) => ({ type: 'Raster', props: p }),
   Button: (p: any) => ({ type: 'Button', props: p }),
 }
-const walk = (n: any, out: any[] = []): any[] => (typeof n === 'string' ? out : (out.push(n), (n.children ?? []).forEach((c: any) => walk(c, out)), out))
-const textOf = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(textOf).join(''))
 
 // --- the choices, pure ---
 

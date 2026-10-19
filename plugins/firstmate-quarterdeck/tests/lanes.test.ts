@@ -3,10 +3,10 @@ import { expect, test } from 'claude-code/testing'
 import { FRAME_MS, flightPath, scheduleRelays, startPos } from '../hooks/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/lanes.js'
 import { plan } from '../hooks/layout.js'
-import { COMMAND, MATE_HOME, MSG, ROOT, START, world } from './support.ts'
+import { COMMAND, iso, MATE_HOME, MSG, NOW, ROOT, START, world } from './helpers/host.ts'
+import { glyph } from './helpers/cells.ts'
+import { st } from './helpers/stations.ts'
 
-const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
-const st = (id: string) => ({ id, kind: 'ship', name: id, state: 'idle', age: '1m', last: 'ok' })
 const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate' }, workers: ws.map(st), lastAt: NOW })
 const crew = (...decks: any[]) => ({ firstmate: st('firstmate'), decks, messages: [] })
 const twoDecks = plan(crew(deck('alpha-mate', ['w1', 'w2']), deck('beta-mate', ['w3'])), { now: NOW })
@@ -96,11 +96,6 @@ test('a relay starts on the frame after the hop before it arrives', () => {
   expect(startPos([{ ...a, pos: 4 }], { from: 'alpha-mate', to: 'firstmate', dir: 'up', at: 5 })).toBe(0) // it has arrived
 })
 
-const glyph = (b: { cells: string; columns?: number }, r: number, c: number) => {
-  const bytes = Uint8Array.from(atob(b.cells), (ch) => ch.charCodeAt(0))
-  return String.fromCodePoint(new Uint32Array(bytes.buffer)[(r * b.columns! + c) * 3])
-}
-
 test('a worker report relayed by its mate in the same refresh crosses the ┬ one cell per frame with no pause', async ($, on) => {
   const { clock, fs, journal } = world(on, { now: NOW })
   await $.session.start(START)
@@ -128,7 +123,6 @@ const heads = (b: { cells: string; columns?: number; rows?: number }) => {
   for (let r = 0; r < b.rows!; r++) for (let c = 0; c < b.columns!; c++) if (glyph(b, r, c) === '●') at.push([r, c])
   return at
 }
-const iso = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')
 
 test('a down relay with the same second as its instruction walks on the same way', async ($, on) => {
   const { clock, fs, journal } = world(on, { now: NOW })

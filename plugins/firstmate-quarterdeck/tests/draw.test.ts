@@ -3,7 +3,8 @@ import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/draw.js'
 import { PRESETS } from '../hooks/theme.js'
 import { DIR, FIRSTMATE_MARK, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, fit, logString, noHome, plan, stationParts, stationString, width } from '../hooks/layout.js'
-import { COMMAND, RENDER, START, world as realWorld } from './support.ts'
+import { COMMAND, RENDER, START, world as realWorld } from './helpers/host.ts'
+import { textOf as text } from './helpers/tree.ts'
 
 const crew = (workerCounts: number[]) => ({
   firstmate: { id: 'firstmate', name: 'firstmate', state: 'working', age: 'now', last: '' },
@@ -127,7 +128,6 @@ const table = {
   Text: (p: any) => ({ type: 'Text', props: p, children: p.children }),
   Raster: (p: any) => ({ type: 'Raster', props: p }),
 }
-const text = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(text).join(''))
 // Outermost Text lines, in order.
 const lines = (n: any, out: string[] = []): string[] => {
   if (typeof n === 'string') return out

@@ -3,9 +3,8 @@
 import { expect, test } from 'claude-code/testing'
 import { buildCrew, firstmateOf, parseBusyState } from '../hooks/feed.js'
 import { readFiles, createCache } from '../hooks/reader.js'
-import { COMMAND, MATE_HOME, RENDER, ROOT, START, fake, tree, world } from './support.ts'
+import { COMMAND, fake, MATE_HOME, NOW, RENDER, ROOT, START, tree, world } from './helpers/host.ts'
 
-const NOW = Date.parse('2026-01-02T10:00:00Z')
 const at = (iso: string) => `[at=${Math.floor(Date.parse(iso) / 1000)}]`
 const T1 = at('2026-01-02T06:00:00Z')
 const T2 = at('2026-01-02T08:00:00Z')
