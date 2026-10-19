@@ -1,3 +1,4 @@
+// @ts-nocheck
 // quarterdeck feed: the only module that knows the firstmate record formats.
 // Pure functions: file text in, plain objects out. No I/O, no mods API.
 

@@ -1,5 +1,5 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
-import { ageText, shortName } from './feed.js'
+import { ageText, shortName } from './model/feed.js'
 import { DEFAULT_THEME } from './view/theme.js'
 import { LaneGraph, gutterCols } from './view/lanes.js'
 

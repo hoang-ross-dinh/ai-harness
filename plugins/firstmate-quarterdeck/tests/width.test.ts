@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { Deck, quarterdeck } from '../hooks/draw.js'
 import { flightPath } from '../hooks/view/anim.js'
-import { shortName } from '../hooks/feed.js'
+import { shortName } from '../hooks/model/feed.js'
 import { MIN_COLS, MIN_TEXT, plan, stationParts, width } from '../hooks/layout.js'
 import { logString } from './helpers/text.ts'
 import { PRESETS } from '../hooks/view/theme.js'

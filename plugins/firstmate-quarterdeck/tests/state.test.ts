@@ -1,7 +1,7 @@
 // The state of each agent: activity from the busy-state record, a question only from an open needs-decision.
 // Synthetic names and records only: the four cases of the captain's bug report are the fixtures.
 import { expect, test } from 'claude-code/testing'
-import { buildCrew, firstmateOf, parseBusyState } from '../hooks/feed.js'
+import { buildCrew, firstmateOf, parseBusyState } from '../hooks/model/feed.js'
 import { readFiles, createCache } from '../hooks/reader.js'
 import { COMMAND, fake, MATE_HOME, NOW, RENDER, ROOT, START, tree, world } from './helpers/host.ts'
 

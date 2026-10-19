@@ -2,7 +2,7 @@
 // Synthetic names only, one hop per message, every phase reaches the drawing plan.
 import { expect, test } from 'claude-code/testing'
 import { flightPath } from '../hooks/view/anim.js'
-import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/feed.js'
+import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/model/feed.js'
 import { collapsedString, plan } from '../hooks/layout.js'
 import { MockDataSource, play } from '../hooks/mock.js'
 import { createCache, readFiles } from '../hooks/reader.js'

@@ -1,5 +1,5 @@
 // quarterdeck: live, read-only view of firstmate, second mates and workers. Active only with FM_QUARTERDECK=1.
-import { buildCrew, diffMessages } from './feed.js'
+import { buildCrew, diffMessages } from './model/feed.js'
 import { createCache, safeHome } from './reader.js'
 import { fileSource } from './source.js'
 import { quarterdeck } from './draw.js'
