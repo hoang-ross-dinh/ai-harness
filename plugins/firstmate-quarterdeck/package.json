@@ -2,6 +2,6 @@
   "name": "firstmate-quarterdeck",
   "private": true,
   "scripts": {
-    "test": "claude plugin test .; a=$?; sh tests/attention.test.sh; b=$?; [ $a -eq 0 ] && [ $b -eq 0 ]"
+    "test": "claude plugin test .; a=$?; sh tests/attention.test.sh; b=$?; npx -y -p typescript tsc -p tsconfig.check.json --noEmit; c=$?; [ $a -eq 0 ] && [ $b -eq 0 ] && [ $c -eq 0 ]"
   }
 }
