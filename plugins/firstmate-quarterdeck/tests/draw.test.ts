@@ -158,7 +158,7 @@ test('station lines fit 43 columns for wide characters, long ids and an unknown 
     expect(cols(stationString(a, false, 43))).toBeLessThanOrEqual(43)
     expect(width(stationString(a, false, 43))).toBe(cols(stationString(a, false, 43)))
   }
-  expect(stationString(cases[3]).startsWith('○ ')).toBe(true) // unknown state draws as idle
+  expect(stationString(cases[3]!).startsWith('○ ')).toBe(true) // unknown state draws as idle
   expect(stationString({ state: 'working', name: 'a', age: '1m' } as never)).toBe('● a  1m') // no last text
 })
 

@@ -10,7 +10,7 @@ import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/vie
 import { width } from '../hooks/view/width.js'
 import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
-import { buttonTable as table } from './helpers/ui.ts'
+import { buttonTable as table, settingsProps } from './helpers/ui.ts'
 
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const pickerAt = (bodyColumns: number) => ({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } })
@@ -45,17 +45,17 @@ test('the hint names the keys the ring really takes: Up, Down and Tab move, Ente
 })
 
 test('the hint says the arrows scroll while the pane is taller than its window, and that they walk when it fits', async ($, on) => {
-  const base = { saved: 'default', picked: 'default', cols: 50, press: () => {} }
+  const base = settingsProps()
   expect(treeRows(settingsPane(table, base) as never)).toBe(PICKER_ROWS)
-  const hint = (bodyRows?: number) => texts(settingsPane(table, { ...base, bodyRows } as never))[1]
+  const hint = (bodyRows?: number) => texts(settingsPane(table, { ...base, bodyRows }))[1]
   expect(hint(PICKER_ROWS)).toBe('↑↓ Tab move · Enter save · Esc close') // it fits: the arrows walk
   expect(hint(undefined)).toBe('↑↓ Tab move · Enter save · Esc close')
   expect(hint(16)).toBe('↑↓ Tab move · Enter save · Esc close') // the usual window of about 16 rows holds the whole pane
   expect(hint(PICKER_ROWS - 1)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close') // one row short: the arrows scroll
   expect(hint(10)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
-  for (const cols of [24, 37, 50, 140]) for (const bodyRows of [10, 200]) for (const l of texts(settingsPane(table, { ...base, cols, bodyRows } as never))) expect(width(l)).toBeLessThanOrEqual(cols)
+  for (const cols of [24, 37, 50, 140]) for (const bodyRows of [10, 200]) for (const l of texts(settingsPane(table, { ...base, cols, bodyRows }))) expect(width(l)).toBeLessThanOrEqual(cols)
   await opened($, on) // through the mod: the window the host reports is `scroll.bodyRows`
-  const at = async (bodyRows: number) => texts(await $.ui.render({ ...PICKER, props: { ...PICKER.props, scroll: { offset: 0, bodyRows } } } as never))[1]
+  const at = async (bodyRows: number) => texts(await $.ui.render({ ...PICKER, props: { ...PICKER.props, scroll: { offset: 0, bodyRows } } }))[1]
   expect(await at(10)).toBe('Tab move · ↑↓ scroll · Enter save · Esc close')
   expect(await at(16)).toBe('↑↓ Tab move · Enter save · Esc close')
   expect(await at(60)).toBe('↑↓ Tab move · Enter save · Esc close')

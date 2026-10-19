@@ -7,7 +7,7 @@ import { PRESETS, PRESET_NAMES } from '../hooks/view/theme.js'
 import { width } from '../hooks/view/width.js'
 import { COMMAND, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
-import { buttonTable as table } from './helpers/ui.ts'
+import { buttonTable as table, settingsProps } from './helpers/ui.ts'
 
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name]).draw(table, cols).slice(1) as any[]
@@ -71,7 +71,7 @@ test('the settings pane ends with a Legend… button after the sample, and its r
 
 test('Enter on Legend… calls pressLegend, and the button holds the ring at once when the ring is on it', () => {
   let pressed = 0
-  const at = (focused: string) => walk(settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {}, pressLegend: () => pressed++, focused } as never)).find((n: any) => n.type === 'Button' && n.props.key === 'legend')
+  const at = (focused: string) => walk(settingsPane(table, settingsProps({ pressLegend: () => pressed++, focused }))).find((n: any) => n.type === 'Button' && n.props.key === 'legend')
   at('').props.onPress()
   expect(pressed).toBe(1)
   expect(at('').props.autoFocus).toBeUndefined()
@@ -79,7 +79,7 @@ test('Enter on Legend… calls pressLegend, and the button holds the ring at onc
 })
 
 test('exactly one element holds the ring at the opening: the saved preset, or Legend… when the pane comes back from the legend', () => {
-  const autos = (focused: string) => walk(settingsPane(table, { saved: 'monochrome', picked: 'monochrome', cols: 50, press: () => {}, focused } as never)).filter((n: any) => n.type === 'Button' && n.props.autoFocus).map((n: any) => n.props.key)
+  const autos = (focused: string) => walk(settingsPane(table, settingsProps({ saved: 'monochrome', picked: 'monochrome', focused }))).filter((n: any) => n.type === 'Button' && n.props.autoFocus).map((n: any) => n.props.key)
   expect(autos('')).toEqual(['preset:monochrome'])
   expect(autos('preset:monochrome')).toEqual(['preset:monochrome'])
   expect(autos('legend')).toEqual(['legend']) // the live run showed the preset winning when both had it
