@@ -194,9 +194,12 @@ test('the demo blinks the receiver name as each demo message arrives: reverse, n
     await clock.advance(50)
   }
   expect(Object.keys(seen).sort()).toEqual(expect.arrayContaining(['alpha-mate', 'beta-mate', 'gamma-mate', 'alpha-worker-1']))
-  for (const times of Object.values(seen)) {
+  for (const [name, times] of Object.entries(seen)) {
     const runs = times.reduce<number[][]>((r, t) => (r.length && t - r.at(-1)!.at(-1)! <= 50 ? (r.at(-1)!.push(t), r) : [...r, [t]]), [])
-    for (const run of runs) expect(run.length).toBeLessThanOrEqual(2 * 5 + 1) // a reverse period is 250 ms (5 samples); two reports to one receiver can arrive 250 ms apart and join their runs (the mate report rows set the gap)
+    // a reverse period is 250 ms (5 samples). The firstmate gets the reports of two mates in one poll, and the mate report rows put their
+    // arrivals 250 ms apart, so its runs join: the bound is two periods. Every other receiver gets one flight in the window.
+    const limit = name === 'firstmate' ? 2 * 5 + 1 : 5 + 1
+    for (const run of runs) expect(run.length).toBeLessThanOrEqual(limit)
   }
   await clock.advance(60 * SEC)
   // after the last message of the script (58 s) and its blink nothing stays reversed
