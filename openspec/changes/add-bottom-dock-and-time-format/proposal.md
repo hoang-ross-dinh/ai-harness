@@ -4,7 +4,7 @@ The captain uses few workers and wants the height of the pane used. Two things g
 
 ## What Changes
 
-- Add a **Time** setting with three choices: `relative`, `clock` and `dynamic` (default `dynamic`: relative under 3 hours, then the clock form). The clock form adds the day (`17 Oct 10:42`) for a message of another day. The log rows use it and read it again at each redraw.
+- Add a **Time** setting with three choices: `relative`, `clock` and `dynamic` (default `dynamic`: relative under 3 hours, then the clock form). The clock form adds the day (`17 Oct 10:42`) for a message of another day. The log rows use it. Times are computed from the records of the latest refresh, so they advance at each refresh.
 - Dock the **messages box** (the rule and its rows) to the bottom edge of the pane at a fixed height N. Blank rows sit between the agents map and the box, so the box does not move when agents come and go. N is a new **Box** setting, 3 to 15, default 5.
 - When the pane is too short for the whole map and the box, **cut the map first**: the box keeps its N rows, the map drops its lowest lines and one `+N more` line replaces them. The line shows a yellow `◆` and a count when a hidden agent waits for the captain (`+4 more, 1 ◆`). When the pane is too short even for the header and the box, the box shrinks toward 3 rows.
 - Give each **worker a second line** with its last report, indented under the name and cut to the pane width with an ellipsis. The first line keeps the state mark, the name and the age.
