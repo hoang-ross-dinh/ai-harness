@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { Pane } from '../hooks/view/draw.js'
 import { paintTriplets, makeFlight, flightPath, mixColours } from '../hooks/view/anim.js'
-import { plan } from '../hooks/view/layout.js'
+import { plan } from '../hooks/view/plan.js'
 import { PRESETS, PRESET_NAMES, identityOf } from '../hooks/view/theme.js'
 import { COMMAND, START, world } from './helpers/host.ts'
 import { VIEWS, dE } from './helpers/colour.ts'

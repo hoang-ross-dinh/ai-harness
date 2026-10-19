@@ -4,7 +4,10 @@
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
 import type { BlinkStyle, Dir, LogMessage, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
-import { COLUMNS, DIR, clean, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
+import { COLUMNS, DIR, logParts, NO_MESSAGES, stationParts } from './text.js'
+import { clean, fit, fitSegments } from './width.js'
+import { packCells } from './anim.js'
+import { plan } from './plan.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
 const WRAP = 'truncate-end'

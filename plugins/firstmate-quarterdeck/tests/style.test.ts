@@ -8,7 +8,7 @@ import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { SETTINGS_PANE, SPEED_KEY, STYLE_KEY, settingsPane } from '../hooks/view/settings.js'
 import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, statusOf, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
-import { width } from '../hooks/view/layout.js'
+import { width } from '../hooks/view/width.js'
 
 const table = {
   Box: (p: any) => ({ type: 'Box', props: p, children: p.children }),
