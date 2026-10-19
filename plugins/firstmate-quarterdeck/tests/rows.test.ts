@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { PICKER_ROWS, settingsPane, treeRows } from '../hooks/settings.js'
 import { width } from '../hooks/layout.js'
-import { PRESETS, PRESET_NAMES } from '../hooks/theme.js'
+import { PRESETS, PRESET_NAMES } from '../hooks/view/theme.js'
 import { textOf, walk } from './helpers/tree.ts'
 
 const table = {

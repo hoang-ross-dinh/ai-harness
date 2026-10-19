@@ -1,6 +1,6 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
 import { ageText, shortName } from './feed.js'
-import { DEFAULT_THEME } from './theme.js'
+import { DEFAULT_THEME } from './view/theme.js'
 import { LaneGraph, gutterCols } from './lanes.js'
 
 // Width budget at 50 columns: the lane gutter takes n + 4 columns for n second mates, a mate line gets the rest and a
@@ -26,7 +26,7 @@ export const STATE = {
 }
 export const FIRSTMATE_MARK = '⎈'
 export const DIR = { down: { mark: '▼' }, up: { mark: '▲' } }
-export { LINE_COLOR } from './theme.js'
+export { LINE_COLOR } from './view/theme.js'
 
 // --- display width: the 50-column guarantee does not depend on the host's truncation ---
 

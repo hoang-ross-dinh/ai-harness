@@ -4,7 +4,7 @@ import { Deck, LogRow, Pane, Station, quarterdeck } from '../hooks/draw.js'
 import { Flight, flightPath, makeFlight } from '../hooks/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/lanes.js'
 import { plan } from '../hooks/layout.js'
-import { PRESETS } from '../hooks/theme.js'
+import { PRESETS } from '../hooks/view/theme.js'
 import { st } from './helpers/stations.ts'
 import { textOf as text } from './helpers/tree.ts'
 

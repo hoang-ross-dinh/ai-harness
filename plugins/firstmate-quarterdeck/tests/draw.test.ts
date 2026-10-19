@@ -1,7 +1,7 @@
 // The live quarterdeck drawing: layout plan, marks, station and log rows, and the pane through the mod.
 import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/draw.js'
-import { PRESETS } from '../hooks/theme.js'
+import { PRESETS } from '../hooks/view/theme.js'
 import { DIR, FIRSTMATE_MARK, NO_MESSAGES, NO_READ, READING, STATE, clock, gutterCols, logParts, fit, noHome, plan, stationParts, width } from '../hooks/layout.js'
 import { logString, stationString } from './helpers/text.ts'
 import { COMMAND, RENDER, START, world as realWorld } from './helpers/host.ts'

@@ -2,7 +2,7 @@
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
-import { DEFAULT_THEME, identityOf } from './theme.js'
+import { DEFAULT_THEME, identityOf } from './view/theme.js'
 import { COLUMNS, DIR, clean, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.

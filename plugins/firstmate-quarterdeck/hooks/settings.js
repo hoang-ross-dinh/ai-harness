@@ -7,7 +7,7 @@ import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColour
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES } from './refresh.js'
-import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
+import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './view/theme.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'

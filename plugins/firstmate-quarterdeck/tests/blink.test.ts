@@ -4,7 +4,7 @@ import { FRAME_MS, flightPath, makeFlight } from '../hooks/anim.js'
 import { plan } from '../hooks/layout.js'
 import { BLINK_CHOICES, BLINK_NAMES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_NAMES, blinkLook, blinkMs, blinkName, effectiveStyle, speedMs, speedName, styleName } from '../hooks/blink.js'
 import { Station } from '../hooks/draw.js'
-import { PRESET_NAMES } from '../hooks/theme.js'
+import { PRESET_NAMES } from '../hooks/view/theme.js'
 import { COMMAND, MATE_HOME, MSG, NOW, RENDER, ROOT, START, started, statusOf, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 

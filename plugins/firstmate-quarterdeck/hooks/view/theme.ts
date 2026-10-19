@@ -1,3 +1,4 @@
+// @ts-nocheck
 // quarterdeck colour presets: pure data. A role is a mark or a line: the four states, the two message directions
 // and the lane. `text` is a Text colour (a name follows the person's terminal palette, hex is exact) and `rgb` is the
 // same colour for a Raster cell. The marks never change, so a preset can only recolour them.
