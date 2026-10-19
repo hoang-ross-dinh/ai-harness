@@ -12,7 +12,14 @@ import { COLUMNS } from '../view/text.js'
 // What the pane draws: the crew with its log, or the one line that says why there is none.
 export type Shown = { crew: Crew; log: Message[]; now: number; mode: Mode; error?: undefined } | { crew?: undefined; error: string; mode?: undefined }
 
+// The five settings of the settings pane. `saved` is what the store holds and what the drawing uses. `picked` is what the
+// ring has highlighted in the pane (the sample follows it): the refresh row has none.
+export interface Saved { preset: string; blink: string; speed: string; style: BlinkStyle; refresh: string }
+export type Picked = Omit<Saved, 'refresh'>
+
 interface Session {
+  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`) and record read interval name (`refresh`)
+  picked: Picked // what the settings pane has highlighted
   root: string // the firstmate home: the session working directory when it is one; empty means no polling
   dir: string // the session working directory last looked at, for the line of a directory that is no home
   timer: Timer | undefined // the refresh; runs only while the pane is open
@@ -26,27 +33,20 @@ interface Session {
   cache: Cache // the reader cache of the home last started; a new home gets a new cache
   cachedRoot: string
   mode: Mode // or 'cap'; stored with $.store
-  colours: string // the saved colour preset name; stored with $.store under `colours`
   theme: Theme // the preset the drawing and the flights use
-  picked: string // the preset the picker has highlighted
   demo: boolean // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
   paneCols: number // the body width the pane last drew with: the flight plan uses it, so flights agree with the drawn lanes
   lastPlan: Plan | null // the plan of the current drawing: flight paths and blits use its rows
   flights: Flight[] // active flights: Flight instances (see view/anim.ts)
   frameTimer: Timer | undefined // the frame timer; runs only while a flight is active
   frames: number
-  blink: string // the saved blink time name; stored with $.store under `blink`
-  pickedBlink: string // the blink time the settings pane has highlighted
-  speed: string // the saved blink speed (ms per step); stored with $.store under `blinkSpeed`
-  pickedSpeed: string
-  style: BlinkStyle // the saved blink style; stored with $.store under `blinkStyle`
-  pickedStyle: BlinkStyle
   focused: string // the key of the element the ring holds in the settings pane (the row marker follows it)
-  refresh: string // the saved record read interval name; stored with $.store under `refresh`
   pollMs: number // the interval the poll timer runs at now
 }
 
 export const session: Session = {
+  saved: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, refresh: DEFAULT_REFRESH },
+  picked: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE },
   root: '', // the firstmate home: the session working directory when it is one; empty means no polling
   dir: '', // the session working directory last looked at, for the line of a directory that is no home
   timer: undefined, // the refresh; runs only while the pane is open
@@ -60,22 +60,13 @@ export const session: Session = {
   cache: createCache(), // the reader cache of the home last started; a new home gets a new cache
   cachedRoot: '',
   mode: 'collapse', // or 'cap'; stored with $.store
-  colours: DEFAULT_PRESET, // the saved colour preset name; stored with $.store under `colours`
   theme: DEFAULT_THEME, // the preset the drawing and the flights use
-  picked: DEFAULT_PRESET, // the preset the picker has highlighted
   demo: false, // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
   paneCols: COLUMNS, // the body width the pane last drew with: the flight plan uses it, so flights agree with the drawn lanes
   lastPlan: null, // the plan of the current drawing: flight paths and blits use its rows
   flights: [], // active flights: Flight instances (see view/anim.ts)
   frameTimer: undefined, // the frame timer; runs only while a flight is active
   frames: 0,
-  blink: DEFAULT_BLINK, // the saved blink time name; stored with $.store under `blink`
-  pickedBlink: DEFAULT_BLINK, // the blink time the settings pane has highlighted
-  speed: DEFAULT_SPEED, // the saved blink speed (ms per step); stored with $.store under `blinkSpeed`
-  pickedSpeed: DEFAULT_SPEED,
-  style: DEFAULT_STYLE, // the saved blink style; stored with $.store under `blinkStyle`
-  pickedStyle: DEFAULT_STYLE,
   focused: '', // the key of the element the ring holds in the settings pane (the row marker follows it)
-  refresh: DEFAULT_REFRESH, // the saved record read interval name; stored with $.store under `refresh`
   pollMs: 0, // the interval the poll timer runs at now
 }

@@ -121,7 +121,7 @@ export async function startPolling($: Host) {
     session.cache = createCache() // the last good texts and the route list belong to one home
     session.cachedRoot = session.root
   }
-  await startPane($, fileSource($, session.root, session.cache), () => refreshMs(session.refresh))
+  await startPane($, fileSource($, session.root, session.cache), () => refreshMs(session.saved.refresh))
 }
 
 export function stopPolling() {

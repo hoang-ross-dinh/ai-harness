@@ -25,7 +25,7 @@ export function applyMode($: Host, next: Mode) {
 
 // A new preset redraws at once: the live flights take its colours, and the next drawing paints the lanes in it.
 export function applyColours($: Host, name: string) {
-  session.colours = name
+  session.saved.preset = name
   session.theme = themeOf(name)
   session.flights = session.flights.map((f) => f.recolour(session.theme))
   $.ui.invalidate('ui.render')
@@ -34,7 +34,7 @@ export function applyColours($: Host, name: string) {
 // The sample of the settings pane blinks its receiver for the highlighted blink time, at the opening and at each move
 // of the ring onto a blink choice.
 export async function restartSample($: Host) {
-  sample.setMs(blinkMs(session.pickedBlink), speedMs(session.pickedSpeed))
+  sample.setMs(blinkMs(session.picked.blink), speedMs(session.picked.speed))
   await arrive($, sample, SAMPLE_RECEIVER, 'down') // the sample name gets an instruction
 }
 
@@ -42,8 +42,8 @@ export async function restartSample($: Host) {
 export async function chooseBlink($: Host, name: string) {
   try {
     await $.store.set('blink', name)
-    session.blink = name
-    live.setMs(blinkMs(name), speedMs(session.speed))
+    session.saved.blink = name
+    live.setMs(blinkMs(name), speedMs(session.saved.speed))
     sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {
@@ -55,8 +55,8 @@ export async function chooseBlink($: Host, name: string) {
 export async function chooseSpeed($: Host, name: string) {
   try {
     await $.store.set('blinkSpeed', name)
-    session.speed = name
-    live.setMs(blinkMs(session.blink), speedMs(name))
+    session.saved.speed = name
+    live.setMs(blinkMs(session.saved.blink), speedMs(name))
     sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {
@@ -67,7 +67,7 @@ export async function chooseSpeed($: Host, name: string) {
 export async function chooseStyle($: Host, name: string) {
   try {
     await $.store.set('blinkStyle', name)
-    session.style = name as BlinkStyle
+    session.saved.style = name as BlinkStyle
     sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {
@@ -79,7 +79,7 @@ export async function chooseStyle($: Host, name: string) {
 export async function chooseRefresh($: Host, name: string) {
   try {
     await $.store.set('refresh', name)
-    session.refresh = name
+    session.saved.refresh = name
     sample.stop()
     await $.ui.close({ id: SETTINGS_PANE })
   } catch {

@@ -61,11 +61,11 @@ export async function runSettings($: Host, e: CommandRunInput) {
     if (settingsUp) await $.ui.close({ id: SETTINGS_PANE })
     return {}
   }
-  session.picked = session.colours
-  session.pickedBlink = session.blink
-  session.pickedSpeed = session.speed
-  session.pickedStyle = session.style
-  session.focused = PRESET_KEY + session.colours // the saved preset holds the ring at the opening
+  session.picked.preset = session.saved.preset
+  session.picked.blink = session.saved.blink
+  session.picked.speed = session.saved.speed
+  session.picked.style = session.saved.style
+  session.focused = PRESET_KEY + session.saved.preset // the saved preset holds the ring at the opening
   await openSettings($)
   await restartSample($)
   return {}
