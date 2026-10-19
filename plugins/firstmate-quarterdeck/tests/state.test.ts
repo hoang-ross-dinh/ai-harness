@@ -134,7 +134,7 @@ test('the pane draws ◆ only for a question and the mate line from its own busy
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  const tree_ = await $.ui.render({ ...RENDER } as never)
+  const tree_ = await $.ui.render({ ...RENDER })
   expect(lineOf(tree_, 'alpha-mate')).toMatch(/^● alpha-mate/)
   expect(lineOf(tree_, 'alpha-sample')).toMatch(/^ ◆ alpha-sample/)
   expect(journal.writes).toBe(0)
@@ -264,10 +264,10 @@ test('F2 through the pane: a retired worker stops showing as working', async ($,
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  expect(lineOf(await $.ui.render({ ...RENDER } as never), 'alpha-sample')).toMatch(/^ ● alpha-sample/)
+  expect(lineOf(await $.ui.render({ ...RENDER }), 'alpha-sample')).toMatch(/^ ● alpha-sample/)
   fs.delete(path)
   await clock.advance(2000)
-  expect(lineOf(await $.ui.render({ ...RENDER } as never), 'alpha-sample')).toMatch(/^ ○ alpha-sample/)
+  expect(lineOf(await $.ui.render({ ...RENDER }), 'alpha-sample')).toMatch(/^ ○ alpha-sample/)
 })
 
 test('F4: the firstmate row takes its state from its busy-state when there is one, else from the message recency', () => {

@@ -117,14 +117,14 @@ test('the pane through the mod draws to the body width it reports, 24 and up wit
   await clock.advance(0)
   expect((journal.opens[0] as any).columns).toBe(50) // the width asked
   for (const bodyColumns of [10, 24, 50, 77, 140, 300]) {
-    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
+    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } })
     const cols = Math.max(MIN_COLS, bodyColumns) // below 24 the pane draws 24
     for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(cols)
     expect(width(texts(tree).find((l) => l.startsWith('── messages'))!)).toBe(cols)
   }
   await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
   for (const bodyColumns of [24, 50, 77, 140]) {
-    const tree = await $.ui.render({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } } as never)
+    const tree = await $.ui.render({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } })
     for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(bodyColumns)
     expect(width(texts(tree).find((l) => l.startsWith('── sample'))!)).toBe(bodyColumns)
   }
@@ -155,7 +155,7 @@ for (const [mates, cols, lanes] of [[9, 24, false], [9, 50, true], [40, 50, fals
     await $.session.start(START)
     await $.command.run(COMMAND)
     await clock.advance(0)
-    const render = () => $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns: cols } } as never)
+    const render = () => $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns: cols } })
     expect(drawnLanes(await render()) > 0).toBe(lanes)
     fs.set('/fm/state/m0-mate.inbox/001.msg', MSG('2026-01-02T09:00:00Z', 'go'))
     await clock.advance(2000)
@@ -171,7 +171,7 @@ test('a width change in the air moves the flight onto the new lanes', async ($, 
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  const render = (bodyColumns: number) => $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
+  const render = (bodyColumns: number) => $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } })
   await render(50)
   fs.set('/fm/state/m0-mate.inbox/001.msg', MSG('2026-01-02T09:00:00Z', 'go'))
   await clock.advance(2000)
@@ -190,7 +190,7 @@ test('a body width that is not a finite number falls back to the open width', as
   await $.command.run(COMMAND)
   await clock.advance(0)
   for (const bodyColumns of [NaN, Infinity, -Infinity, undefined, null, 'wide']) {
-    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
+    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns: bodyColumns as number } })
     expect(width(texts(tree).find((l) => l.startsWith('── messages'))!)).toBe(50)
   }
 })

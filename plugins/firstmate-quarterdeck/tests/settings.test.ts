@@ -174,7 +174,7 @@ test('Enter on a preset saves it in the store, closes the picker and recolours t
   expect(journal.writes).toBe(0) // the mod writes no record: the store holds the one choice
   await $.command.run(COMMAND)
   await clock.advance(0)
-  const tree = JSON.stringify(await $.ui.render({ ...RENDER, props: { ...RENDER.props } } as never))
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER, props: { ...RENDER.props } }))
   expect(tree).toContain('"color":"#00ff00"') // working mate, in the high-contrast green
   expect(tree).not.toContain('"color":"green"')
 })
@@ -197,7 +197,7 @@ test('the choice survives a restart: a new session draws the stored preset', asy
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER }))
   expect(tree).toContain(`"color":"${hexOf(PRESETS.monochrome!.working.rgb)}"`)
   expect(tree).not.toContain('"color":"green"')
   await $.command.run({ ...SETTINGS, args: 'high-contrast' })
@@ -205,7 +205,7 @@ test('the choice survives a restart: a new session draws the stored preset', asy
   await $.session.start(START) // a restart reads the store again
   await $.command.run(COMMAND)
   await clock.advance(0)
-  expect(JSON.stringify(await $.ui.render({ ...RENDER } as never))).toContain('"color":"#00ff00"')
+  expect(JSON.stringify(await $.ui.render({ ...RENDER }))).toContain('"color":"#00ff00"')
 })
 
 test('a stored value that names no preset draws the default', async ($, on) => {
@@ -213,7 +213,7 @@ test('a stored value that names no preset draws the default', async ($, on) => {
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  expect(JSON.stringify(await $.ui.render({ ...RENDER } as never))).toContain('"color":"green"')
+  expect(JSON.stringify(await $.ui.render({ ...RENDER }))).toContain('"color":"green"')
 })
 
 const fgs = (b: any) => new Set(Array.from(cellsOf(b.cells)).filter((_, i) => i % 3 === 1))

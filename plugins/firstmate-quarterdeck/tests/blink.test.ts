@@ -113,7 +113,7 @@ test('a blinking station reverses its name only: the mark, the age and the text 
 
 // --- the timers through the mod ---
 
-const reversedNames = async ($: any) => walk(await $.ui.render({ ...RENDER } as never)).filter((n) => n.props?.inverse).map(textOf)
+const reversedNames = async ($: any) => walk(await $.ui.render({ ...RENDER })).filter((n) => n.props?.inverse).map(textOf)
 
 // A report written in the file reaches the mate's name `ARRIVE` ms after the poll sees it: 3 frames (the dot ends right of the ┬).
 const ARRIVE = FRAME_MS * 3

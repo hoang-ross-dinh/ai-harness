@@ -129,11 +129,11 @@ test('every poll draws, never writes, and runs only the one tmux command', async
   await $.session.start(START)
   await $.command.run(COMMAND)
   await clock.advance(0)
-  await $.ui.render(RENDER as never)
+  await $.ui.render(RENDER)
   const first = journal.invalidations
   expect(first).toBeGreaterThan(0)
   await clock.advance(2000)
-  await $.ui.render(RENDER as never)
+  await $.ui.render(RENDER)
   await clock.advance(2000)
   expect(journal.invalidations).toBeGreaterThan(first)
   expect(journal.writes).toBe(0)

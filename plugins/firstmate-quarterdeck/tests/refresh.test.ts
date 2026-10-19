@@ -136,7 +136,7 @@ test('the animation and the blink do not follow the refresh interval', async ($,
   const before = journal.blits.length
   await clock.advance(FRAME_MS * 3)
   expect(journal.blits.length - before).toBe(3) // 83 ms frames, as with the 2 s rhythm
-  const names = async () => walk(await $.ui.render({ ...RENDER } as never)).filter((n) => n.props?.inverse).map(textOf)
+  const names = async () => walk(await $.ui.render({ ...RENDER })).filter((n) => n.props?.inverse).map(textOf)
   expect(await names()).toEqual(['alpha-mate']) // arrived: reverse
   await clock.advance(250)
   expect(await names()).toEqual([]) // 250 ms later: normal

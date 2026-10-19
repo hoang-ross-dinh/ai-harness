@@ -132,7 +132,7 @@ test('a worker and the firstmate pulse from their plain colour to the arrow colo
 
 // --- the timers through the mod ---
 
-const nameProps = async ($: any, name: string) => walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && n.props.bold && textOf(n) === name)?.props
+const nameProps = async ($: any, name: string) => walk(await $.ui.render({ ...RENDER })).find((n) => n.type === 'Text' && n.props.bold && textOf(n) === name)?.props
 async function started($: any, on: any, store: Record<string, unknown> = {}) {
   const w = world(on, { now: NOW, store })
   await $.session.start(START)
@@ -189,12 +189,12 @@ test('the pulse takes the colour of the arriving arrow: a report is green and an
   const seen: unknown[] = []
   for (let f = 0; f < 2000 / FRAME_MS + 8; f++) { // the instruction flies down to the worker, then its name pulses
     await clock.advance(FRAME_MS)
-    seen.push(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color)
+    seen.push(walk(await $.ui.render({ ...RENDER })).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color)
   }
   expect(seen).toContain(PRESETS.default!.down.text) // an instruction: the down colour, not the report colour
   expect(seen).not.toContain(PRESETS.default!.up.text)
   await clock.advance(1000)
-  expect(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color).not.toBe(PRESETS.default!.down.text) // the off step: plain again
+  expect(walk(await $.ui.render({ ...RENDER })).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color).not.toBe(PRESETS.default!.down.text) // the off step: plain again
 })
 
 test('a pulse in monochrome shows bold and underline', async ($, on) => {

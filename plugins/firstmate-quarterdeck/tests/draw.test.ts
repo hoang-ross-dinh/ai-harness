@@ -369,7 +369,7 @@ test('the pane draws to the body width its props report', async ($, on) => {
   await $.command.run(COMMAND)
   await clock.advance(0)
   for (const bodyColumns of [24, 45, 50, 80, 140]) {
-    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } } as never)
+    const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns } })
     const rule = lines(tree).find((l) => l.startsWith('── messages'))!
     expect(rule.length).toBe(bodyColumns) // the body width the host reports: no upper limit
   }

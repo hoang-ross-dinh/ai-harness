@@ -93,7 +93,7 @@ test('the warning is cut to the pane width', async ($, on) => {
   await clock.advance(0)
   expect(journal.toasts).toEqual([`quarterdeck is off: ${long} is not a firstmate home`])
   const text = (n: any): string => (typeof n === 'string' ? n : (n.children ?? []).map(text).join(''))
-  const line = text(await $.ui.render({ ...RENDER } as never))
+  const line = text(await $.ui.render({ ...RENDER }))
   expect([...line].length).toBeLessThanOrEqual(50)
   expect(line).toMatch(/^quarterdeck is off: .*…$/)
 })
@@ -105,7 +105,7 @@ test('in a firstmate home the live pane works and there is no warning', async ($
   await clock.advance(2000)
   expect(journal.toasts).toEqual([])
   expect(calls.reads.length).toBeGreaterThan(0)
-  const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER }))
   expect(tree).toContain('alpha-mate')
   expect(tree).not.toContain('quarterdeck is off')
 })
@@ -118,7 +118,7 @@ test('in a second mate home the live pane works and shows its own records', asyn
   expect(journal.toasts).toEqual([])
   expect(calls.reads.some((p: string) => p.startsWith(MATE_HOME + '/state/'))).toBe(true) // its own state
   expect(calls.reads.some((p: string) => p.startsWith(ROOT))).toBe(false) // not the main home
-  const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  const tree = JSON.stringify(await $.ui.render({ ...RENDER }))
   expect(tree).toContain('alpha-sample') // its own worker, from its own state
   expect(tree).not.toContain('quarterdeck is off')
   expect(journal.writes).toBe(0)
@@ -141,7 +141,7 @@ test('a missing session working directory gives a readable warning and reads not
   await $.session.start(START)
   await $.command.run(COMMAND)
   expect(journal.toasts).toEqual(['quarterdeck is off: the working directory is not a firstmate home'])
-  const line = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  const line = JSON.stringify(await $.ui.render({ ...RENDER }))
   expect(line).toContain('quarterdeck is off: the working directory is not …') // cut to the 50 columns of the pane
   expect(calls.reads).toEqual([])
   expect(calls.lists).toEqual([])
@@ -179,7 +179,7 @@ test('/quarterdeck-demo and /quarterdeck-settings work in a plain directory: no 
   await $.session.start(START)
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(5000)
-  const demo = JSON.stringify(await $.ui.render({ ...RENDER } as never))
+  const demo = JSON.stringify(await $.ui.render({ ...RENDER }))
   expect(demo).not.toContain('quarterdeck is off')
   expect(demo).toContain('alpha-mate') // the invented crew
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' }) // close

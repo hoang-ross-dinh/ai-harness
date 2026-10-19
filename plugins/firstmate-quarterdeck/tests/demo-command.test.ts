@@ -184,7 +184,7 @@ test('the demo blinks the receiver name as each demo message arrives: reverse, n
       if (n.props?.inverse) out.push((n.children ?? []).join(''))
       ;(n.children ?? []).forEach(walk)
     }
-    walk(await $.ui.render({ ...RENDER } as never))
+    walk(await $.ui.render({ ...RENDER }))
     return out
   }
   // sample every 50 ms over the first 10 s of the script: every receiver blinks in 250 ms steps and ends normal
