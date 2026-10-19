@@ -28,6 +28,7 @@ export type Cell = readonly [row: number, col: number]
 export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cell[] }
 export type Line = { kind: 'mate' | 'worker'; a: Station } | { kind: 'more'; text: string }
 export interface PlanDeck { deck: Deck; collapsed: boolean; lines: Line[]; text?: string; workers?: Station[]; mateRow?: number }
+export interface Plan { lanes: string[]; gutter: number; decks: PlanDeck[]; graph: LaneGraph | null }
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
 
 // The slice of the host `$` that the reader uses. A small structural type, so a test fake satisfies it without a cast.
