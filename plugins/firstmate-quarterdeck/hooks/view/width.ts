@@ -53,8 +53,9 @@ const unitWidth = (u: string) => (u.includes('\uFE0F') ? 2 : charWidth(u))
 export const width = (str: string) => units(str).reduce((n, u) => n + unitWidth(u), 0)
 
 // Record text: control, format and bidi characters become spaces: C0 and C1, soft hyphen, Arabic letter
-// mark, bidi marks and overrides, line and paragraph separators, BOM.
-export const clean = (s: unknown) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
+// mark, bidi marks and overrides, line and paragraph separators, BOM. An ANSI escape sequence (ESC, `[`, parameters, a final byte) is
+// dropped with its text, so a coloured report does not show `[31m`.
+export const clean = (s: unknown) => String(s ?? '').replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
 
 // Cut a string to at most n columns by display unit; a cut ends with `…`.
 export function fit(str: string, n: number) {

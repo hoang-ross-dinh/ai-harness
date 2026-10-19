@@ -6,7 +6,7 @@ import { quarterdeck } from '../hooks/view/draw.js'
 import { plan } from '../hooks/view/plan.js'
 import { treeRows, type Tree } from '../hooks/view/settings-pane.js'
 import { CARD_ROWS, cardRows, reportLine } from '../hooks/view/text.js'
-import { width } from '../hooks/view/width.js'
+import { clean, width } from '../hooks/view/width.js'
 import { NOW } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 import { drawTable } from './helpers/ui.ts'
@@ -174,4 +174,13 @@ test('a card with no room on either side is cut to the rows it has, with an elli
     expect(card.props.top + n).toBeLessThanOrEqual(rowsOf(tree).length)
     expect(textOf(card)).toContain('…')
   }
+})
+
+test('clean drops an ANSI escape sequence with its parameters and keeps the text, and the card shows the clean text', () => {
+  expect(clean('a\u001b[31mred\u001b[0m b')).toBe('ared b')
+  expect(clean('x\u001b[1;38;5;196my\u001b[?25lz')).toBe('xyz')
+  expect(clean('tab\there\nnext\u202eend')).toBe('tab here next end') // the other controls still become blanks
+  expect(clean('[31m no escape byte')).toBe('[31m no escape byte')
+  const tree = draw(crewOf('\u001b[31m' + LONG + '\u001b[0m'), 50)
+  expect(textOf(cards(tree)[0]!)).not.toContain('[31m')
 })
