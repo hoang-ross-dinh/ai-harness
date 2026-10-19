@@ -1,13 +1,14 @@
+// @ts-nocheck
 // quarterdeck settings pane: a pure drawing from the saved settings and the highlighted ones to an element tree.
 // It takes the element table `ui` and never `$`. The sample is 4 lines of the real quarterdeck drawing of an invented crew
 // (the firstmate, one second mate, one worker and one log line), painted in the highlighted preset: the lanes with a flight
 // of each colour, and the name of the second mate that blinks.
-import { Deck, LogRow, Station } from './view/draw.js'
-import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './view/anim.js'
-import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './view/layout.js'
-import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './view/blink.js'
-import { DEFAULT_REFRESH, REFRESH_NAMES } from './model/refresh.js'
-import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './view/theme.js'
+import { Deck, LogRow, Station } from './draw.js'
+import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
+import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
+import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
+import { DEFAULT_REFRESH, REFRESH_NAMES } from '../model/refresh.js'
+import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'

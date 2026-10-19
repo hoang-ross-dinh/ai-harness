@@ -1,7 +1,7 @@
 // Round 5: the settings pane is short enough that the arrows walk its rows at a usual terminal height. One row for the
 // presets, one row for each setting, no wait note, so the pane is PICKER_ROWS rows at 50 columns and wider.
 import { expect, test } from 'claude-code/testing'
-import { PICKER_ROWS, settingsPane, treeRows } from '../hooks/settings.js'
+import { PICKER_ROWS, settingsPane, treeRows } from '../hooks/view/settings.js'
 import { width } from '../hooks/view/layout.js'
 import { PRESETS, PRESET_NAMES } from '../hooks/view/theme.js'
 import { textOf, walk } from './helpers/tree.ts'
