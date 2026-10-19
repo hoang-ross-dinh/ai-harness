@@ -3,6 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { Crew, Message, Station } from '../hooks/types.js'
 import { quarterdeck } from '../hooks/view/draw.js'
+import { plan } from '../hooks/view/plan.js'
 import { treeRows, type Tree } from '../hooks/view/settings-pane.js'
 import { CARD_ROWS, cardRows, reportLine } from '../hooks/view/text.js'
 import { width } from '../hooks/view/width.js'
@@ -38,7 +39,10 @@ test('the card wraps the whole report at blanks, pads every row to one width and
   expect(rows.map((r) => r.trim()).join(' ')).toBe(LONG) // no word is cut in two, nothing is lost
   expect(cardRows('x'.repeat(100), 20).every((r) => width(r) === 20)).toBe(true) // a word wider than a row is broken
   const huge = cardRows('word '.repeat(200), 30)
-  expect(huge).toHaveLength(CARD_ROWS)
+  expect(CARD_ROWS).toBe(6)
+  expect(huge).toHaveLength(6)
+  expect(Math.max(...huge.map((r) => r.trim().length))).toBeLessThanOrEqual(28) // one blank column at each end
+  expect(cardRows('aaaa bbbb cccc', 8)).toEqual([' aaaa   ', ' bbbb   ', ' cccc   ']) // the blank at a break is dropped
   expect(huge.at(-1)!.trim().endsWith('…')).toBe(true)
   expect(cardRows('日本語のレポート'.repeat(6), 21).every((r) => width(r) === 21)).toBe(true) // wide marks, two columns each
   expect(cardRows('a', 1).every((r) => width(r) >= 1)).toBe(true) // no room: no crash
@@ -91,6 +95,28 @@ test('the cut pane keeps a card only for a worker that is drawn', () => {
 
 // The rows of the pane, top down, as plain text: the cards take no row, the decks block gives the rows of its text column.
 const rowsOf = (tree: Tree): string[] => tree.children!.flatMap((c) => (typeof c === 'string' ? [c] : c.props?.position === 'absolute' ? [] : c.type === 'Box' && c.props.flexDirection === 'row' ? walkLines(c) : [textOf(c)]))
+
+test('the card starts at the column of the report text, and a collapsed deck above it takes one row', () => {
+  const quiet = { lastAt: NOW - 99 * 60000, mate: { ...station('quiet-mate', ''), kind: 'secondmate' as const }, workers: [station('q-w', 'done')] }
+  const crew = crewOf('a', LONG)
+  crew.decks.unshift(quiet)
+  const tree = draw(crew, 50, 40)
+  const rows = rowsOf(tree)
+  const line = rows.findIndex((l) => l.startsWith('   wrote the') && l.endsWith('…'))
+  const card = cards(tree)[0]!
+  expect(card.props.top).toBe(line + 1) // the collapsed deck is one row, not zero
+  const gutter = plan(crew, { now: NOW, cols: 50 }).gutter
+  expect(gutter).toBeGreaterThan(0)
+  expect(card.props.left + 1).toBe(gutter + 3) // the blank column of the card, then the report text
+})
+
+test('a report that fits the pane but not the text column is cut and has its card: the gutter takes columns from the line', () => {
+  const crew = crewOf('x'.repeat(44))
+  crew.decks.push({ ...crew.decks[0]!, mate: { ...station('mate-1', ''), kind: 'secondmate' as const, state: 'working' as const }, workers: [] })
+  const tree = draw(crew, 50, 40)
+  expect(rowsOf(tree).some((l) => l.startsWith('   x') && l.endsWith('…'))).toBe(true)
+  expect(cards(tree)).toHaveLength(1)
+})
 
 test('a cut log line gets a card above it, in the hover group of the line; a whole line gets none', () => {
   const log = [msg(0, 'short'), msg(1, LONG), msg(2, 'short too')]

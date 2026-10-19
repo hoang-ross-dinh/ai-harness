@@ -132,6 +132,15 @@ test('a hidden agent that waits shows `, W ◆` on the line, and no waiting agen
   expect(screen(draw(crewOf([3, 3, 3, 3], ['w-0-0']), 16)).find((l) => /more/.test(l))).toMatch(/^ \+\d+ more$/)
 })
 
+test('the `+N more` line of a hidden waiting agent fits 12, 16, 20 and 24 columns, keeps its diamond and its indent', () => {
+  for (const cols of [12, 16, 20, 24]) {
+    const line = screen(draw(crewOf([3, 3, 3, 3, 3, 3, 3, 3], ['w-7-2']), 12, { cols })).find((l) => /◆/.test(l))!
+    expect(line).toBeDefined()
+    expect(line.startsWith(' +')).toBe(true) // one column in
+    expect(width(line)).toBeLessThanOrEqual(cols === 24 ? 12 : cols) // only at 24 columns do 8 mates keep their lanes (a gutter of 12); below it the lanes are dropped
+  }
+})
+
 test('at 24 columns the `+N more` line cuts its count and never its diamond (8 mates, one hidden waiting agent)', () => {
   const crew = crewOf([3, 3, 3, 3, 3, 3, 3, 3], ['w-7-2'])
   const s = screen(draw(crew, 12, { cols: 24 }))
@@ -338,6 +347,13 @@ test('Enter on a Box height re-plans at once: the next render at the same rows h
   expect(shape(await render($, 20))).toEqual({ rows: 20, box: 13 }) // no size change and no refresh in between
 })
 
+test('the pane draws the plan it is given and plans only when it gets none', () => {
+  const given = plan(crewOf([1]), { now: NOW, cols: 50 })
+  const s = screen(draw(crewOf([3, 3]), undefined, { plan: given }))
+  expect(s.filter((l) => /^[●○◆✖] mate-/.test(l))).toHaveLength(1) // the plan of one mate, not the crew of two
+  expect(screen(draw(crewOf([3, 3]), undefined)).filter((l) => /^[●○◆✖] mate-/.test(l))).toHaveLength(2)
+})
+
 test('an inline pane gets no blank rows and no cut, whatever bodyRows says', async ($, on) => {
   await started($, on, {})
   const inline = shape(await renderWith($, { placement: 'inline', scroll: { offset: 0, bodyRows: 40 } }))
@@ -399,7 +415,7 @@ test('a message to a mate that the cut hides makes no flight, one to a drawn mat
 
 test('IF bodyRows is no finite number of 1 or more, THEN the pane is not docked, and a fraction is floored', async ($, on) => {
   expect([NaN, Infinity, -Infinity, 0, -3, 0.5, '12', null, undefined].map(dockRows)).toEqual(Array(9).fill(undefined))
-  expect([dockRows(1.5), dockRows(12), dockRows(30.9)]).toEqual([1, 12, 30])
+  expect([dockRows(1), dockRows(1.5), dockRows(12), dockRows(30.9)]).toEqual([1, 1, 12, 30])
   await started($, on, {})
   for (const bad of [NaN, Infinity, 0, -3]) {
     const s = shape(await render($, bad))
