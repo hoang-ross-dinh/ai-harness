@@ -1,5 +1,7 @@
 // Shared shapes of the quarterdeck. Types only: every import of this file is `import type`, so nothing here exists at run time.
 
+import type { LaneGraph } from './view/lanes.js'
+
 export type State = 'working' | 'idle' | 'waiting' | 'stopped'
 export type Role = 'fm' | 'sm' | 'w'
 export type Dir = 'down' | 'up'
@@ -25,6 +27,7 @@ export interface Theme { label: string; working: Rgb; idle: Rgb; waiting: Rgb; s
 export type Cell = readonly [row: number, col: number]
 export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cell[] }
 export type Line = { kind: 'mate' | 'worker'; a: Station } | { kind: 'more'; text: string }
+export interface PlanDeck { deck: Deck; collapsed: boolean; lines: Line[]; text?: string; workers?: Station[]; mateRow?: number }
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
 
 // The slice of the host `$` that the reader uses. A small structural type, so a test fake satisfies it without a cast.
