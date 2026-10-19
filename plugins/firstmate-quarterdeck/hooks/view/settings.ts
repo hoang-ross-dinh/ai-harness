@@ -2,17 +2,16 @@
 // It takes the element table `ui` and never `$`. The sample is 4 lines of the real quarterdeck drawing of an invented crew
 // (the firstmate, one second mate, one worker and one log line), painted in the highlighted preset: the lanes with a flight
 // of each colour, and the name of the second mate that blinks.
-import type { BlinkStyle, Crew, LogMessage, Message, Reversed, SettingsUi, State, Station as StationData, Theme, Ui } from '../types.js'
-import { Deck, LogRow, Station } from './draw.js'
-import { flightPath, makeFlight, paintTriplets, toBase64 } from './anim.js'
+import type { BlinkStyle, Reversed, SettingsUi, Ui } from '../types.js'
 import { COLUMNS } from './text.js'
 import { fit, fitSegments, width } from './width.js'
-import { plan } from './plan.js'
+import { sampleLines } from './sample.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES } from '../model/refresh.js'
 import { PRESETS, PRESET_NAMES, themeOf } from './theme.js'
 
-export * from './legend.js' // until the importers name legend.js themselves
+export * from './legend.js' // until the importers name legend.js and sample.js themselves
+export * from './sample.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
@@ -23,7 +22,6 @@ export const STYLE_KEY = 'style:'
 export const LEGEND_KEY = 'legend' // the Legend… button
 export const LEGEND_PANE = 'quarterdeck-legend' // the pane of its own that the button opens
 export const LEGEND_ROWS = 15 // the rows of the legend pane: title and hint (2), the 12 legend rows and the Back button
-export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
 export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
 
 export interface SettingsOpts {
@@ -46,42 +44,6 @@ export interface SettingsOpts {
   pressStyle?: (name: string) => void
   pressRefresh?: (name: string) => void
   pressLegend?: () => void
-}
-
-const st = (id: string, state: State, last = ''): StationData => ({ id, name: id, kind: 'ship', state, age: '1m', last })
-const SAMPLE: Crew = {
-  firstmate: { ...st('firstmate', 'working'), age: 'now' },
-  decks: [{ lastAt: 0, mate: { ...st('alpha-mate', 'working', 'on track'), kind: 'secondmate' }, workers: [st('alpha-worker-1', 'waiting', 'need a call')] }],
-  messages: [],
-}
-const SAMPLE_MESSAGE: LogMessage = { at: 0, from: 'firstmate', fromRole: 'fm', to: 'alpha-mate', toRole: 'sm', dir: 'down', text: 'new task' }
-// One instruction and one report frozen mid-flight, so the sample shows both colours and a trail.
-const FLIGHTS: [Pick<Message, 'from' | 'to' | 'dir'>, number][] = [
-  [{ from: 'firstmate', to: 'alpha-mate', dir: 'down' }, 2],
-  [{ from: 'alpha-worker-1', to: 'alpha-mate', dir: 'up' }, 1],
-]
-
-// The 4 lines of the sample: the lanes Raster (3 rows) beside the firstmate, the second mate and its worker, then one log line.
-// The firstmate line sits on the fan-out row of the lanes, which is how 3 lane rows serve 3 lines.
-export function sampleLines(ui: Ui, theme: Theme, cols: number, reversed: (id: string) => Reversed = () => false) {
-  const { Box, Raster } = ui
-  const p = plan(SAMPLE, { now: 0, cols })
-  const flights = FLIGHTS.map(([m, pos]) => Object.assign(makeFlight(flightPath(p, m as Message)!, m as Message, theme), { pos })) // the sample message has no id and no time, and the flight reads neither
-  const cells = toBase64(paintTriplets(p.lanes, 'lanes', flights, theme.lane.rgb, p.graph!.colours(theme)))
-  return [
-    Box({
-      flexDirection: 'row',
-      children: [
-        Raster({ key: 'lanes', columns: p.gutter, rows: p.lanes.length, cells }),
-        Box({
-          flexDirection: 'column',
-          flexGrow: 1,
-          children: [new Station(SAMPLE.firstmate, { firstmate: true, theme, reversed: reversed('firstmate') }).draw(ui, 'fm', cols - p.gutter), ...new Deck(p.decks[0]!, 0, theme, reversed).draw(ui, cols, p.gutter)],
-        }),
-      ],
-    }),
-    new LogRow(SAMPLE_MESSAGE, 0, theme).draw(ui, cols),
-  ]
 }
 
 // The short text of a preset in its row of choices (the full label is in the sample title and in the command answer). Every
