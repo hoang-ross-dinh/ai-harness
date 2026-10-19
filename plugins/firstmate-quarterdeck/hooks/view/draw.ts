@@ -5,7 +5,7 @@
 import type { LogMessage, Plan, PlanDeck, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
 import { COLUMNS, DIR, hasReport, logParts, NO_MESSAGES, REPORT_INDENT, stationParts, STATE, WRAP } from './text.js'
-import { clean, fit, fitSegments } from './width.js'
+import { clean, fit, fitSegments, width } from './width.js'
 import { packCells } from './anim.js'
 import { blinkProps } from './blink.js'
 import { plan } from './plan.js'
@@ -148,7 +148,9 @@ export class Pane {
     const { Text } = ui
     const { more } = this.plan
     if (!more) return []
-    const text = fit(more.text, cols)
+    // A line too wide for the column loses its count first and its words next, never its `◆`.
+    const bare = more.text.replace(/, \d+ ◆$/, '')
+    const text = !more.waiting || width(more.text) <= cols ? fit(more.text, cols) : width(bare + ' ◆') <= cols ? bare + ' ◆' : fit(bare, cols - 2) + ' ◆'
     const at = more.waiting ? text.lastIndexOf('◆') : -1
     if (at < 0) return [Text({ key: 'more', wrap: WRAP, dimColor: true, children: [text] })]
     return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]

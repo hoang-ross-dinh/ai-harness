@@ -122,6 +122,16 @@ test('a hidden agent that waits shows `, W ◆` on the line, and no waiting agen
   expect(screen(draw(crewOf([3, 3, 3, 3], ['w-0-0']), 16)).find((l) => /more/.test(l))).toMatch(/^\+\d+ more$/)
 })
 
+test('at 24 columns the `+N more` line cuts its count and never its diamond (8 mates, one hidden waiting agent)', () => {
+  const crew = crewOf([3, 3, 3, 3, 3, 3, 3, 3], ['w-7-2'])
+  const s = screen(draw(crew, 12, { cols: 24 }))
+  const line = s.find((l) => /more|◆/.test(l))!
+  expect(line).toContain('◆')
+  expect(width(line)).toBeLessThanOrEqual(24 - 12) // the gutter of 8 mates is 12 columns
+  const wide = screen(draw(crewOf([3, 3, 3, 3, 3, 3, 3, 3], ['w-7-2']), 12, { cols: 50 })).find((l) => /more/.test(l))!
+  expect(wide).toMatch(/^\+\d+ more, 1 ◆$/) // the room of 50 columns keeps the count
+})
+
 test('a dropped collapsed deck counts its mate and its workers, and a dropped cap-mode line counts the workers it hides', () => {
   const quiet = crewOf([2, 2, 2, 2])
   quiet.decks.forEach((d) => (d.lastAt = NOW - 99 * 60000)) // every deck is quiet: one line each in collapse mode
