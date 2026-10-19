@@ -13,5 +13,5 @@
 
 - [x] 3.1 README: the mate line (done). The legend and the demo need no change: the legend has no line text and the demo mates already carry reports.
 - [x] 3.2 `plugin.json` to 0.3.1.
-- [ ] 3.3 One live run in a tmux server (130x50 docked, a 100-column inline pane and a 30-row pane).
+- [x] 3.3 One live run in a tmux server (130x50 docked, a 100x40 inline pane and a 130x30 docked pane): two lines for a mate with a report in all three, the hover card for a cut mate report in the docked pane, gone when the pointer left.
 - [ ] 3.4 Rebase onto `origin/master` and run the whole gate, then archive the change as its own docs commit.
