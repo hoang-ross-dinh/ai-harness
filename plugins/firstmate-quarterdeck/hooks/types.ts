@@ -16,6 +16,13 @@ export interface Message { id: string; at: number; from: string; to: string; fro
 export interface Deck { mate: Station; workers: Station[]; lastAt?: number | null; remote?: true }
 export interface Crew { firstmate: Station; decks: Deck[]; messages: Message[] }
 
+// What the parsers of model/feed return.
+export interface Route { id: string; summary: string; home: string; remote: boolean }
+export interface StatusLine { state: string; key: string | null; at: number | null; text: string }
+export interface InboxMessage { schema: string; at: number | null; body: string; firstLine: string }
+export interface BusyRecord { state: 'busy' | 'idle' | 'unknown'; event: string; ts: number }
+export interface Attention { at: number; message: string }
+
 // The raw records a data source reads.
 export interface HomeRecords { meta: Rec; status: Rec; busy: Rec; attention: Rec; inbox: Record<string, Rec> }
 export interface RawRecords { secondmates: string; windows: string[] | null; homes: Record<string, HomeRecords> }
