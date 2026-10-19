@@ -76,3 +76,6 @@ declare global {
     toBase64(): string
   }
 }
+
+// A clock timer of the host: the mod only cancels it.
+export interface Timer { cancel(): void }

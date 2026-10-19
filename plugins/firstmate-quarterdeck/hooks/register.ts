@@ -1,6 +1,6 @@
 // quarterdeck: live, read-only view of firstmate, second mates and workers. Active only with FM_QUARTERDECK=1.
 import type { EngineInterface as Host, On, RenderElement } from 'claude-code'
-import type { BlinkStyle, Crew, DataSource, Dir, Message, Mode, Plan, SettingsUi, Theme } from './types.js'
+import type { BlinkStyle, Crew, DataSource, Message, Mode, Plan, SettingsUi, Timer } from './types.js'
 import { buildCrew, diffMessages } from './model/crew.js'
 import { createCache, safeHome } from './data/reader.js'
 import { fileSource } from './data/source.js'
@@ -15,10 +15,11 @@ import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, theme
 import { COLUMNS, MIN_COLS, NO_READ, noHome, READING } from './view/text.js'
 import { fit } from './view/width.js'
 import { plan } from './view/plan.js'
-import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
+import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
+import { arrive, live, sample } from './app/blinker.js'
+import { PANE, paneIsUp, paneUp } from './app/panes.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './view/anim.js'
 
-const PANE = 'quarterdeck'
 // The width the pane draws to: the body width the host reports, at least MIN_COLS and with no upper limit. COLUMNS (50) is
 // only the width asked at open.
 const bodyCols = (e: { props?: { bodyColumns?: number } }) => {
@@ -31,7 +32,6 @@ const DEMO_MS = 100 // the demo refresh: fixed, the Refresh setting is for the l
 
 let root = '' // the firstmate home: the session working directory when it is one; empty means no polling
 let dir = '' // the session working directory last looked at, for the line of a directory that is no home
-interface Timer { cancel(): void }
 // What the pane draws: the crew with its log, or the one line that says why there is none.
 type Shown = { crew: Crew; log: Message[]; now: number; mode: Mode; error?: undefined } | { crew?: undefined; error: string; mode?: undefined }
 
@@ -86,65 +86,6 @@ async function paintKeys($: Host, keys: Set<string>) {
   }
 }
 
-// The blinking names of one drawing. One timer serves every blinking receiver: it wakes at the next change of any of them,
-// so each step falls 250 ms after its own arrival. `now` is the time of the last arrival or wake, and the drawing reads
-// the phase at that time. The live pane and the sample of the settings pane each have one.
-class Blinker {
-  pane?: string
-  now: number
-  blinks!: Blinks
-  timer?: Timer
-
-  constructor(ms: number, step: number, pane?: string) {
-    this.pane = pane // the pane that shows this blink, when it has its own: its timer ends with the pane
-    this.now = 0
-    this.setMs(ms, step)
-  }
-
-  setMs(ms: number, step: number) {
-    this.stop()
-    this.blinks = new Blinks(ms, step)
-  }
-
-  // false while the name is normal, else { style, dir } for the drawing
-  look(id: string, style: BlinkStyle, theme: Theme) {
-    return blinkLook(this.blinks, id, this.now, style, theme)
-  }
-
-  stop() {
-    this.timer?.cancel()
-    this.timer = undefined
-    this.blinks?.clear()
-  }
-}
-
-// A message arrived at `id`: its name starts to blink, or starts again. (`$` is never passed to a method, so these are
-// functions of the mod, not methods of Blinker.)
-async function arrive($: Host, b: Blinker, id: string, dir: Dir) {
-  b.now = await $.clock.now()
-  b.blinks.start(id, b.now, dir)
-  $.ui.invalidate('ui.render') // also with blink off: the settings pane names the highlighted time in its sample line
-  schedule($, b) // sets no timer when no name blinks (blink off)
-}
-
-function schedule($: Host, b: Blinker) {
-  b.timer?.cancel()
-  b.timer = undefined
-  const wait = b.blinks.untilNext(b.now)
-  if (wait === null) return
-  b.timer = $.clock.after(wait, async () => {
-    b.timer = undefined
-    if (b.pane && !(await paneUp($, b.pane))) return b.stop() // a pane closed with Escape skips the ui.close hook
-    b.now = await $.clock.now()
-    b.blinks.prune(b.now)
-    $.ui.invalidate('ui.render')
-    schedule($, b)
-  })
-}
-
-const live = new Blinker(blinkMs(DEFAULT_BLINK), speedMs(DEFAULT_SPEED)) // the names that blink in the pane
-const sample = new Blinker(blinkMs(DEFAULT_BLINK), speedMs(DEFAULT_SPEED), SETTINGS_PANE) // the name that blinks in the sample of the settings pane
-
 async function frame($: Host) {
   try {
     if (++frames % PANE_CHECK_FRAMES === 0 && !(await paneIsUp($))) {
@@ -181,9 +122,6 @@ function stopFlights() {
   flights = []
   frames = 0
 }
-
-const paneUp = async ($: Host, id: string) => (await $.ui.panes()).some((p) => p.id === id)
-const paneIsUp = ($: Host) => paneUp($, PANE)
 
 // Take a new crew into the drawing: diff it against the last one, plan the layout and make the flights.
 // The caller redraws and starts the frame timer.
