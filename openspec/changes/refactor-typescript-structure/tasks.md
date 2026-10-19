@@ -23,7 +23,7 @@
 
 ## 5. Settings table
 
-- [ ] 5.1 One `SETTINGS` table, one `choose(setting, name)` and a pure settings reducer, with the journal literals unchanged.
+- [x] 5.1 One `SETTINGS` table, one `choose(setting, name)` and a pure settings reducer (`moveRing`), with the journal literals unchanged.
 
 ## 6. Close
 
