@@ -66,6 +66,14 @@ test('dynamic: relative under 3 hours, the clock form from 3 hours and the day f
 
 // --- edge values ---
 
+test('a time outside the range of a Date reads --:-- in every choice, and the days stop at 99d', () => {
+  for (const choice of TIME_NAMES) for (const bad of [1e18, -1e18, 1e300, -1e300]) expect(timeText(bad, NOON, choice)).toBe(MISSING_TIME)
+  for (const choice of TIME_NAMES) expect(timeText(NOON, 1e18, choice)).toBe(MISSING_TIME)
+  expect(timeText(at(500 * 24 * H), NOON, 'relative')).toBe('99d')
+  expect(timeText(at(99 * 24 * H), NOON, 'relative')).toBe('99d')
+  expect(timeText(at(98 * 24 * H), NOON, 'relative')).toBe('98d')
+})
+
 test('a future time is an age of 0, and a missing time reads --:--', () => {
   expect(timeText(NOON + 5 * M, NOON, 'relative')).toBe('now')
   expect(timeText(NOON + 5 * M, NOON, 'dynamic')).toBe('now')
