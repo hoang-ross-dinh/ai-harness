@@ -139,6 +139,28 @@ test('Enter saves the focused choice of each row, writes that one key only and c
   }
 })
 
+test('IF the write is refused, THEN a choice of any row leaves the pane open, the saved mark where it was and nothing applied', async ($, on) => {
+  const refuse = ((name: string, ...rest: unknown[]) => (name === 'store.set' ? on('store.set', async () => ({ deny: 'read only' })) : (on as any)(name, ...rest))) as typeof on
+  const w = world(refuse, { now: NOW })
+  await $.session.start(START)
+  await $.command.run(SETTINGS)
+  const marks = async () => walk(await render($)).filter((n) => n.type === 'Button' && / ✓$/.test(n.props.label)).map((n) => n.props.label)
+  const before = await marks()
+  expect(before).toHaveLength(5) // one saved mark in each row
+  for (const key of ['preset:high-contrast', 'blink:5s', 'speed:250', 'style:bold', 'refresh:10s']) {
+    await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
+    const ui = await $.ui.mount({ ...pickerAt(50), surface: 'terminal' })
+    await ui.press({ key })
+    await ui.unmount()
+    expect(w.journal.closed).toBe(0) // the pane stays open
+    expect(w.pane.ups.has(SETTINGS_PANE)).toBe(true)
+    expect(w.stored).toEqual({})
+  }
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' } as never) // the ring leaves the rows: the sample shows what is saved
+  expect(await marks()).toEqual(before) // no saved mark moved: nothing was applied
+  expect(await sampleTitle($)).toContain('sample: default · blink 2s')
+})
+
 test('Escape closes the pane with nothing saved, after any walk of the ring, and stops the sample', async ($, on) => {
   const { stored, journal, escape, clock } = await opened($, on)
   for (const key of ['preset:monochrome', 'blink:5s', 'speed:250', 'style:dim', 'refresh:10s', 'preset:colour-blind']) await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
