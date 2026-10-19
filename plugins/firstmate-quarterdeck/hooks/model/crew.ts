@@ -1,6 +1,6 @@
 // quarterdeck crew: the view model of the firstmate records (the record formats are model/parse.ts).
 // Pure functions: file text in, plain objects out. No I/O, no mods API.
-import type { Crew, Deck, HomeRecords, Kind, Message, RawRecords, Role, Station, StatusLine } from '../types.js'
+import type { Crew, CrewInput, Deck, HomeRecords, Kind, Message, Role, Station, StatusLine } from '../types.js'
 import { parseAttention, parseBusyRecord, parseBusyState, parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine } from './parse.js'
 
 
@@ -80,7 +80,7 @@ const byDispatch = (meta: Record<string, string>) => (a: string, b: string) => {
 // Sequence numbers are never reused, so a file keeps its message id when it moves into handled/.
 // windows is null (not []) when the tmux window list is unknown.
 // Returns { firstmate, decks: [{ mate, workers, lastAt }], messages } with the newest message first.
-export function buildCrew(files: Partial<RawRecords> = {}, now = Date.now()): Crew {
+export function buildCrew(files: CrewInput = {}, now = Date.now()): Crew {
   const windows = files.windows ? new Set(files.windows) : null
   const messages: Message[] = []
 

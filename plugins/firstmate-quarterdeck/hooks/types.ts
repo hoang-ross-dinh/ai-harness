@@ -27,6 +27,8 @@ export interface Attention { at: number; message: string }
 // The raw records a data source reads.
 export interface HomeRecords { meta: Rec; status: Rec; busy: Rec; attention: Rec; inbox: Record<string, Rec> }
 export interface RawRecords { secondmates: string; windows: string[] | null; homes: Record<string, HomeRecords> }
+// What buildCrew reads: the raw records, where a home may lack a part (a record that was never read).
+export interface CrewInput { secondmates?: string; windows?: string[] | null; homes?: Record<string, Partial<HomeRecords>> }
 export interface DataSource { read(): Promise<RawRecords | null>; mode?: Mode }
 
 // The demo scenario: a roster and events by second. Which fields an event has says what it is (see data/scenario).

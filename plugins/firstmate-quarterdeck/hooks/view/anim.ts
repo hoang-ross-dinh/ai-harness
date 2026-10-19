@@ -4,7 +4,7 @@
 import type { Cell, Dir, FlightPath, Message, Plan, Theme } from '../types.js'
 import { DEFAULT_THEME, LINE_COLOR } from './theme.js'
 
-type Msg = Pick<Message, 'at' | 'from' | 'to' | 'dir'>
+type Msg = Pick<Message, 'from' | 'to' | 'dir'> & Partial<Pick<Message, 'at'>> // a sample message has no time
 type Triplet = [codePoint: number, colour: number, base: number]
 
 export const FRAME_MS = 83 // about 12 frames per second
@@ -97,7 +97,7 @@ export const makeFlight = (path: FlightPath, msg: Msg, theme?: Theme) => new Fli
 // `first` is the first cell of the new flight: when the flight before ends on that same cell (the mate's stub), the new
 // flight starts on the frame the other arrives, so the dot stands on that cell for one frame and walks on.
 export function startPos(flights: Flight[], msg: Msg, first?: Cell): number {
-  const a = flights.find((f) => f.dir === msg.dir && f.msg.to === msg.from && f.msg.at <= msg.at && f.pos <= f.cells.length - 1)
+  const a = flights.find((f) => f.dir === msg.dir && f.msg.to === msg.from && f.msg.at! <= msg.at! && f.pos <= f.cells.length - 1)
   if (!a) return 0
   return a.pos - a.cells.length + (first && String(a.cells.at(-1)) === String(first) ? 1 : 0)
 }
@@ -109,7 +109,7 @@ const depth = (f: Flight) => (f.msg.from === 'firstmate' || f.msg.to === 'firstm
 const rank = (f: Flight) => (f.dir === 'up' ? -depth(f) : depth(f))
 export function scheduleRelays(flights: Flight[], fresh: Set<Flight>) {
   const pool: Flight[] = []
-  for (const f of [...flights].sort((a, b) => a.msg.at - b.msg.at || rank(a) - rank(b))) {
+  for (const f of [...flights].sort((a, b) => a.msg.at! - b.msg.at! || rank(a) - rank(b))) {
     if (fresh.has(f) || f.pos < 0) f.pos = startPos(pool, f.msg, f.cells[0])
     pool.push(f)
   }
