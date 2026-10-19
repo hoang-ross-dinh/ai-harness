@@ -42,7 +42,7 @@ The mod is TypeScript. `hooks/register.ts` is the entry that `hooks/hooks.json` 
 - `hooks/view/`: drawing, plan, text, colours, blink and flights. Pure functions of their input.
 - `hooks/app/`: the one stateful layer: the session, the poll and frame timers, the blinkers, the commands and the settings handlers.
 
-Imports point down: `app -> view -> model` and `app -> data -> model`. `types.ts` imports nothing, and only `register.ts` imports `app/`. `sh tests/layers.test.sh` fails on any other import. Run `npm test` after a change: it runs the plugin tests (including the host-call journal in `tests/journal.test.ts`), the hook script test, the layer test, `claude plugin validate .` and the type gate.
+Imports point down: `app -> view -> model` and `app -> data -> model`. `types.ts` imports nothing, and only `register.ts` and the files of `app/` import `app/`. A file of `app/` may import any layer. `sh tests/layers.test.sh` fails on any other import. Run `npm test` after a change: it runs the plugin tests (including the host-call journal in `tests/journal.test.ts`), the hook script test, the layer test, `claude plugin validate .` and the type gate.
 
 ## Tests
 

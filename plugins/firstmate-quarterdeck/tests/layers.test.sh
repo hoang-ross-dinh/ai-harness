@@ -1,6 +1,6 @@
 #!/bin/sh
 # Layer rule of hooks/: model imports only model and types; data imports model, data and types; view imports model, view and types;
-# types.ts imports nothing; only register.ts imports app. A file in app/ may import anything.
+# types.ts imports nothing; only register.ts and the files of app/ import app. A file in app/ may import anything.
 # `claude plugin test` runs only *.test.ts files in a sandbox that cannot read files, so this check has its own entry in `npm test`.
 cd "$(dirname "$0")/../hooks" || exit 1
 fails=0 n=0
