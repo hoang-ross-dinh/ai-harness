@@ -162,6 +162,16 @@ test('diffMessages returns no flights on the first poll, then only new messages'
   expect(diffMessages(next, next, NOW).flights).toEqual([])
 })
 
+test('the log of diffMessages holds at most BOX_MAX (15) messages, the newest first, whatever the crew has', () => {
+  const f = files()
+  f.homes['alpha-mate'].status['alpha-sample'] = Array.from({ length: 20 }, (_, i) => `working [at=${epoch('2026-01-02T09:00:00Z') + i * 10}]: step ${i}\n`).join('')
+  const crew = buildCrew(f, NOW)
+  expect(crew.messages.length).toBeGreaterThan(20)
+  const { log } = diffMessages(null, crew)
+  expect(log).toHaveLength(15)
+  expect(log.map((m) => m.text)).toEqual(crew.messages.slice(0, 15).map((m) => m.text)) // the newest 15, in order
+})
+
 test('parseStatusLine accepts a corr token and a key at the head of the text', () => {
   expect(parseStatusLine('needs-decision corr=0123456789abcdef [key=k] [at=1767344400]: summary')).toMatchObject({ state: 'needs-decision', key: 'k', text: 'summary' })
   expect(parseStatusLine('needs-decision: [key=k] pick one')).toMatchObject({ key: 'k', text: 'pick one' })

@@ -2,7 +2,7 @@
 // Pane, only a declarative hover (a Box and its card share a scope), so the card is drawn in the tree and the host shows it.
 import { expect, test } from 'claude-code/testing'
 import type { Crew, Message, Station } from '../hooks/types.js'
-import { quarterdeck } from '../hooks/view/draw.js'
+import { Pane, quarterdeck } from '../hooks/view/draw.js'
 import { plan } from '../hooks/view/plan.js'
 import { treeRows, type Tree } from '../hooks/view/settings-pane.js'
 import { CARD_ROWS, cardRows, reportLine } from '../hooks/view/text.js'
@@ -192,4 +192,82 @@ test('clean drops an ANSI escape sequence with its parameters and keeps the text
   expect(clean('[31m no escape byte')).toBe('[31m no escape byte')
   const tree = draw(crewOf('\u001b[31m' + LONG + '\u001b[0m'), 50)
   expect(textOf(cards(tree)[0]!)).not.toContain('[31m')
+})
+
+// --- the pins of the card placement and of the cut test ---
+
+// The card of a cut line from the Pane itself, with the row of the line and the rows of the pane given by hand.
+const cardOf = (over: { line: number; total: number; prefer: 'below' | 'above'; text?: string; left?: number }) => {
+  const pane = new Pane({ crew: { ...crewOf(), decks: [] }, log: [], now: NOW, mode: 'collapse', cols: 50, box: 5 })
+  const text = over.text ?? LONG
+  return walk(pane.card(drawTable, { scope: 's', key: 'k', text, left: over.left ?? 0, line: over.line, prefer: over.prefer }, over.total))[0]!
+}
+const N = cardRows(LONG, 50).length // the rows of the card of LONG at 50 columns
+
+test('a card takes its preferred side when that side holds it exactly, and the other side when only that side holds it exactly', () => {
+  expect(N).toBeGreaterThan(2)
+  const exactBelow = cardOf({ line: 10, total: 11 + N, prefer: 'below' }) // N rows below, plenty above
+  expect([exactBelow.props.top, exactBelow.children!.length]).toEqual([11, N])
+  const exactAbove = cardOf({ line: 2 + N, total: 3 + N + (N - 1), prefer: 'below' }) // N - 1 rows below, exactly N above
+  expect([exactAbove.props.top, exactAbove.children!.length]).toEqual([2, N])
+  const exactPrefAbove = cardOf({ line: 2 + N, total: 3 + N + 20, prefer: 'above' }) // exactly N above, plenty below
+  expect([exactPrefAbove.props.top, exactPrefAbove.children!.length]).toEqual([2, N])
+})
+
+test('a card with no row on either side is still one row, never none', () => {
+  const none = cardOf({ line: 2, total: 3, prefer: 'below' }) // no row above the line (the header and the firstmate line) and none below
+  expect(none.children).toHaveLength(1)
+  const above = cardOf({ line: 2, total: 3, prefer: 'above' })
+  expect(above.children).toHaveLength(1)
+  expect(above.props.top + (above.children as unknown[]).length).toBe(2) // an above card ends on the row above its line
+})
+
+test('a report card counts the rows through the box: blank rows between the map and the box give it room', () => {
+  const long = 'word '.repeat(200) // a card of the full 6 rows
+  const tree = draw(crewOf(long), 50, 40, [], 3)
+  const [card] = cards(tree)
+  expect(card!.children).toHaveLength(CARD_ROWS)
+  expect(card!.props.top).toBe(6) // under the report row, which is row 5: the 4 rows of the box and the 29 blank rows are room enough
+})
+
+test('a log card ends on the row above its cut line, with a `+N more` line, blank rows and the plain map', () => {
+  for (const [crew, rows] of [[crewOf(LONG, LONG, LONG, LONG, LONG, LONG), 14], [crewOf(LONG, LONG, LONG, LONG, LONG, LONG), 12], [crewOf('a'), 40], [crewOf('a'), undefined]] as const) {
+    const tree = draw(crew, 50, rows, [msg(0, LONG), msg(1, 'short')], 5)
+    const s = rowsOf(tree)
+    const line = s.findIndex((l) => l.includes('[fm] firstmate') && l.endsWith('…'))
+    const log = cards(tree).filter((c) => c.props.left === 0)
+    expect(line).toBeGreaterThan(0)
+    expect(log).toHaveLength(1)
+    expect(log[0]!.props.top + (log[0]!.children as unknown[]).length).toBe(line)
+  }
+})
+
+test('only the message rows that the box shows get a card, however many messages exist', () => {
+  const many = Array.from({ length: 20 }, (_, i) => msg(i, LONG))
+  expect(cards(draw(crewOf('a'), 50, 40, many, 3))).toHaveLength(3)
+  expect(cards(draw(crewOf('a'), 50, 40, many, 15))).toHaveLength(15)
+})
+
+test('the cut test of a log line uses the time column: a text that fits only without the time gets a card, and a whole line gets none', () => {
+  const text = 'x'.repeat(18) // the line holds 16 columns of text after `now [fm] firstmate ▼ [sm] mate-0  `
+  expect(cards(draw(crewOf('a'), 50, 30, [msg(0, text)]))).toHaveLength(1)
+  expect(cards(draw(crewOf('a'), 50, 30, [msg(0, 'x'.repeat(16))]))).toHaveLength(0)
+})
+
+test('blanks around a text and control marks in it do not make a cut: the line shows the cleaned text whole and has no card and no hover group', () => {
+  for (const text of ['   short', 'short   ', '\n short \t', 'tab\there', 'a\u001b[31mred\u001b[0m b']) {
+    const tree = draw(crewOf('a'), 50, 30, [msg(0, text)])
+    expect(cards(tree)).toEqual([])
+    expect(hoverScopes(tree)).toEqual([])
+  }
+})
+
+test('a log card stays above its line when the rows under the line also hold it: Box 15 with the cut line first', () => {
+  const log = Array.from({ length: 15 }, (_, i) => msg(i, i === 0 ? LONG : 'short'))
+  const tree = draw(crewOf('a'), 50, 40, log, 15)
+  const s = rowsOf(tree)
+  const line = s.findIndex((l) => l.includes('[fm] firstmate') && l.endsWith('…'))
+  expect(line).toBe(s.findIndex((l) => l.startsWith('── messages')) + 1) // the first message row
+  const [card] = cards(tree)
+  expect(card!.props.top + (card!.children as unknown[]).length).toBe(line) // above, though 14 rows are free below
 })

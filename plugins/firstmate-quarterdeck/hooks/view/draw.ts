@@ -215,7 +215,7 @@ export class Pane {
     const room = { below: total - first, above: c.line - HEAD_ROWS }
     const lines = cardRows(c.text, width)
     const other = c.prefer === 'below' ? 'above' : 'below'
-    const side = room[c.prefer] >= lines.length ? c.prefer : room[other] >= lines.length || room[other] > room[c.prefer] ? other : c.prefer // neither side holds the card: the side with more rows
+    const side = room[c.prefer] >= lines.length || room[other] <= room[c.prefer] ? c.prefer : other // the preferred side, unless it cannot hold the card and the other side has more rows
     const n = Math.max(1, Math.min(lines.length, room[side]))
     const shown = n === lines.length ? lines : cardRows(c.text, width, n)
     return Box({ position: 'absolute', top: side === 'below' ? first : c.line - n, left: c.left, width, display: 'none', hover: { scope: c.scope, display: 'flex' }, flexDirection: 'column', children: shown.map((t, k) => ui.Text({ key: `tip-${c.key}-${k}`, children: [t] })) })
