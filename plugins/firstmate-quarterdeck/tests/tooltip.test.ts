@@ -176,6 +176,15 @@ test('a card with no room on either side is cut to the rows it has, with an elli
   }
 })
 
+test('a card that fits neither side goes to the side with more rows', () => {
+  // no map, no row count, a box of 3 message rows: the cut line is the first message, with 1 row above it (under the firstmate line) and 2 below
+  const tree = draw({ ...crewOf(), decks: [] }, 24, undefined, [msg(0, LONG)], 3)
+  const [card] = cards(tree)
+  const line = rowsOf(tree).findIndex((l) => l.includes('[fm] firstmate') && l.endsWith('…'))
+  expect((card!.children as unknown[]).length).toBe(2) // cut to the rows of the side with room
+  expect(card!.props.top).toBe(line + 1) // below the line: 2 rows there, 1 above
+})
+
 test('clean drops an ANSI escape sequence with its parameters and keeps the text, and the card shows the clean text', () => {
   expect(clean('a\u001b[31mred\u001b[0m b')).toBe('ared b')
   expect(clean('x\u001b[1;38;5;196my\u001b[?25lz')).toBe('xyz')
