@@ -91,7 +91,7 @@ function cutMap(decks: PlanDeck[], fan0: number, rows: number | undefined, want:
   const units = unitsOf(decks)
   const body = decks.length ? fan + units.reduce((sum, u) => sum + u.rows, 0) : 0
   const dock = dockLayout(rows, want, HEAD_ROWS + body)
-  if (!dock.cut) return { decks, more: null, hidden: 0, bare: false, dock: { box: dock.box, blanks: dock.blanks } }
+  if (!dock.cut || !units.length) return { decks, more: null, hidden: 0, bare: false, dock: { box: dock.box, blanks: dock.blanks } }
   const bare = dock.budget < HEAD_ROWS + fan + 1 // no room for the fan-out row of the lanes and the `+N more` line: draw the line alone
   if (bare) fan = 0
   const room = Math.max(0, dock.budget - HEAD_ROWS - fan - 1) // the rows for units: the `+N more` line takes one

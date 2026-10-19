@@ -132,6 +132,14 @@ test('at 24 columns the `+N more` line cuts its count and never its diamond (8 m
   expect(wide).toMatch(/^\+\d+ more, 1 ◆$/) // the room of 50 columns keeps the count
 })
 
+test('a pane with no agents never draws `+0 more`, however short the pane is', () => {
+  for (const rows of [3, 4, 5, 6, 8]) {
+    const s = screen(draw(crewOf([]), rows, { box: 3 }))
+    expect(s.some((l) => /more/.test(l))).toBe(false)
+    expect(s).toHaveLength(Math.max(6, rows)) // the header and the firstmate line over the box of 3 message rows and the rule, which cannot shrink further, and blank rows between them in a taller pane
+  }
+})
+
 test('a dropped collapsed deck counts its mate and its workers, and a dropped cap-mode line counts the workers it hides', () => {
   const quiet = crewOf([2, 2, 2, 2])
   quiet.decks.forEach((d) => (d.lastAt = NOW - 99 * 60000)) // every deck is quiet: one line each in collapse mode
