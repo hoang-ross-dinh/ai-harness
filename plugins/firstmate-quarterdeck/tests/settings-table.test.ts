@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { moveRing, pickedOf, SETTINGS } from '../hooks/app/settings-table.js'
 import type { Picked, Saved } from '../hooks/app/session.js'
 
-const saved: Saved = { preset: 'monochrome', blink: '3s', speed: '500', style: 'bold', refresh: '5s', time: 'clock' }
+const saved: Saved = { preset: 'monochrome', blink: '3s', speed: '500', style: 'bold', refresh: '5s', time: 'clock', box: '8' }
 const picked: Picked = { preset: 'default', blink: '1s', speed: '250', style: 'dim', time: 'relative' }
 
 test('the ring on a choice highlights it and sends every other row back to its saved value', () => {
@@ -30,8 +30,8 @@ test('the pane opens with the saved value of each row highlighted', () => {
 })
 
 test('the table gives each setting a store key, a key prefix and a parser that agrees with its fallback', () => {
-  expect(Object.keys(SETTINGS)).toEqual(['preset', 'blink', 'speed', 'style', 'refresh', 'time'])
-  expect(Object.values(SETTINGS).map((s) => s.store)).toEqual(['colours', 'blink', 'blinkSpeed', 'blinkStyle', 'refresh', 'timeFormat'])
+  expect(Object.keys(SETTINGS)).toEqual(['preset', 'blink', 'speed', 'style', 'refresh', 'time', 'box'])
+  expect(Object.values(SETTINGS).map((s) => s.store)).toEqual(['colours', 'blink', 'blinkSpeed', 'blinkStyle', 'refresh', 'timeFormat', 'boxRows'])
   for (const s of Object.values(SETTINGS)) {
     expect(s.parse(s.fallback)).toBe(s.fallback)
     expect(s.parse('no such choice')).toBeNull()

@@ -5,9 +5,10 @@ import { collapsedString } from '../hooks/view/text.js'
 import { isQuiet, plan } from '../hooks/view/plan.js'
 import { COMMAND, iso, MATE_HOME, MSG, NOW, RENDER, ROOT, START, started, statusOf, tree, world } from './helpers/host.ts'
 import { cell, pack } from './helpers/cells.ts'
-import { st } from './helpers/stations.ts'
+import { st as station } from './helpers/stations.ts'
 
 const MIN = 60_000
+const st = (id: string, state?: Parameters<typeof station>[1]) => ({ ...station(id, state), last: '' }) // no report: a worker has one line, so the lane rows are the lines (the report row is tested in dock.test.ts)
 const deckOf = (id: string, lastAt: number | null, workers = [st('w1')], mateState = 'idle', extra: Record<string, unknown> = {}) => ({
   mate: { ...st(id, mateState as never), kind: 'secondmate' }, workers, lastAt, ...extra,
 })

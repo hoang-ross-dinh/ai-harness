@@ -1,8 +1,9 @@
-// quarterdeck settings table: the six settings of the settings pane in one table, and the pure step that follows the ring.
+// quarterdeck settings table: the seven settings of the settings pane in one table, and the pure step that follows the ring.
 // No `$`, no timers: the handlers that save and apply a setting are in settings.ts.
 import { refreshName } from '../model/refresh.js'
 import { DEFAULT_TIME, timeName } from '../model/time.js'
-import { BLINK_KEY, PRESET_KEY, REFRESH_KEY, SPEED_KEY, STYLE_KEY, TIME_KEY } from '../view/settings-pane.js'
+import { DEFAULT_BOX, boxName } from '../model/box.js'
+import { BLINK_KEY, BOX_KEY, PRESET_KEY, REFRESH_KEY, SPEED_KEY, STYLE_KEY, TIME_KEY } from '../view/settings-pane.js'
 import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkName, speedName, styleName } from '../view/blink.js'
 import { DEFAULT_PRESET, presetName } from '../view/theme.js'
 import { DEFAULT_REFRESH } from '../model/refresh.js'
@@ -17,6 +18,7 @@ export const SETTINGS = {
   style: { store: 'blinkStyle', prefix: STYLE_KEY, parse: styleName, fallback: DEFAULT_STYLE },
   refresh: { store: 'refresh', prefix: REFRESH_KEY, parse: refreshName, fallback: DEFAULT_REFRESH },
   time: { store: 'timeFormat', prefix: TIME_KEY, parse: timeName, fallback: DEFAULT_TIME }, // a store of an older round has no such key
+  box: { store: 'boxRows', prefix: BOX_KEY, parse: boxName, fallback: DEFAULT_BOX }, // the height of the messages box; the ring and the store take any whole number from 3 to 15
 }
 export type SettingKey = keyof typeof SETTINGS
 

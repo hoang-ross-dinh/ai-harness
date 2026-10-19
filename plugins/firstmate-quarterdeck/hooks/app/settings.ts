@@ -2,14 +2,14 @@
 // pane closes. The legend opens in a pane of its own and Esc on it brings the settings pane back.
 import type { EngineInterface as Host } from 'claude-code'
 import type { Mode } from '../types.js'
-import { plan } from '../view/plan.js'
 import { LEGEND_KEY, LEGEND_PANE, LEGEND_ROWS, PICKER_ROWS, SETTINGS_PANE } from '../view/settings-pane.js'
+import type { Flight } from '../view/anim.js'
 import { SAMPLE_RECEIVER } from '../view/sample.js'
 import { themeOf } from '../view/theme.js'
 import { COLUMNS } from '../view/text.js'
 import { blinkMs, speedMs } from '../view/blink.js'
 import { arrive, live, sample } from './blinker.js'
-import { stopFlights } from './flights.js'
+import { planOf, stopFlights } from './flights.js'
 import { session, type Saved } from './session.js'
 import { SETTINGS, type SettingKey } from './settings-table.js'
 
@@ -25,7 +25,7 @@ export function applyMode($: Host, next: Mode) {
   stopFlights()
   if (session.shown?.crew) {
     session.shown = { ...session.shown, mode: session.mode }
-    session.lastPlan = plan(session.shown.crew, { mode: session.mode, now: session.shown.now, cols: session.paneCols })
+    session.lastPlan = planOf(session.shown.crew, session.shown.now, session.mode)
   }
   $.ui.invalidate('ui.render')
 }
@@ -93,6 +93,14 @@ function applySetting($: Host, key: SettingKey, name: string) {
   session.saved[key] = name as never
   if (key === 'blink' || key === 'speed') live.setMs(blinkMs(session.saved.blink), speedMs(session.saved.speed))
   if (key === 'time') $.ui.invalidate('ui.render')
+  if (key === 'box') {
+    // a new box height moves the cut of the map: the plan, and the flights with it, follow at once
+    if (session.shown?.crew) {
+      session.lastPlan = planOf(session.shown.crew, session.shown.now, session.shown.mode)
+      session.flights = session.flights.map((f) => f.follow(session.lastPlan!)).filter((f): f is Flight => f !== null)
+    }
+    $.ui.invalidate('ui.render')
+  }
 }
 
 // Enter on a choice of any row: save it, apply it and close the pane. A failed write leaves the pane open and the old value in

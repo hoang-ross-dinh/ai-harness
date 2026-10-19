@@ -41,6 +41,10 @@ export function stationParts(a: Pick<Station, 'name' | 'state' | 'age' | 'last'>
   return { mark: m, color: theme[key].text, name, tail: t }
 }
 
+// A worker has a second line when it has a report: the report, indented under the name.
+export const REPORT_INDENT = '   ' // the width of ` ` and the mark of the line above
+export const hasReport = (a: Pick<Station, 'last'>) => clean(a.last).trim() !== ''
+
 export function collapsedString(deck: Deck, now: number, cols = COLUMNS) {
   const n = deck.workers.length
   const quiet = deck.lastAt == null ? 'quiet' : 'quiet ' + ageText(now - deck.lastAt)

@@ -26,7 +26,7 @@ test('a Station draws one line with the mark in its state colour', () => {
 
 test('a Deck draws its mate line and one line per worker, or one collapsed line', () => {
   const p = plan(crew as never, { mode: 'cap', now: 0 })
-  expect(new Deck(p.decks[0]!, 0).draw(ui, 50, p.gutter).map(text)).toEqual(['● alpha-mate  1m  ok', ' ○ w1  1m  ok', ' ◆ w2  1m  ok'])
+  expect(new Deck(p.decks[0]!, 0).draw(ui, 50, p.gutter).map(text)).toEqual(['● alpha-mate  1m  ok', ' ○ w1  1m', '   ok', ' ◆ w2  1m', '   ok']) // a worker has its report on a second line
   expect(new Deck({ collapsed: true, deck: { mate: st('alpha-mate') }, text: 'alpha-mate ▸ 2 workers · quiet' } as never, 0).draw(ui, 50, 5).map(text)).toEqual(['alpha-mate ▸ 2 workers · quiet'])
 })
 
@@ -58,7 +58,7 @@ test('the lane graph is made of Lane and Junction objects that draw themselves',
   const g = new LaneGraph(plan(crew as never, { mode: 'cap', now: 0 }).decks)
   expect(g.lanes[0]).toBeInstanceOf(Lane)
   expect(g.junctions.every((j: unknown) => j instanceof Junction)).toBe(true)
-  expect(g.rows()).toEqual(['│    ', '╰─┬─ ', '  ├─ ', '  └─ '])
+  expect(g.rows()).toEqual(['│    ', '╰─┬─ ', '  ├─ ', '  │  ', '  └─ ', '     ']) // the branch goes on through the report row of w1
 })
 
 test('the header legend is drawn in the colours of the flight dots, per preset', () => {

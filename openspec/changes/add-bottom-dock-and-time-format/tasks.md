@@ -6,11 +6,11 @@
 
 ## 2. Group B: the bottom dock
 
-- [ ] 2.1 The Box setting (3 to 15, default 5): table row, pane row, store key `boxRows`.
-- [ ] 2.2 `view/dock.ts`: the pure layout of the pane rows (box height, map budget, blank rows).
-- [ ] 2.3 The worker report line: the second line, the lane continuation row and the flight cells.
-- [ ] 2.4 The docked box, the blank rows, the map cut and the `+N more` line with the waiting count.
-- [ ] 2.5 Tests at heights 10, 16, 24 and 40 and widths 50 and 100, with a hidden waiting agent, with no agents, with more messages than the box holds, and with the settings pane inside 16 rows.
+- [x] 2.1 The Box setting (3 to 15, default 5): table row, pane row, store key `boxRows`.
+- [x] 2.2 `view/dock.ts`: the pure layout of the pane rows (box height, map budget, blank rows).
+- [x] 2.3 The worker report line: the second line, the lane continuation row and the flight cells.
+- [x] 2.4 The docked box, the blank rows, the map cut and the `+N more` line with the waiting count.
+- [x] 2.5 Tests at heights 10, 16, 24 and 40 and widths 50 and 100, with a hidden waiting agent, with no agents, with more messages than the box holds, and with the settings pane inside 16 rows.
 
 ## 3. Group C: the tooltip probe
 

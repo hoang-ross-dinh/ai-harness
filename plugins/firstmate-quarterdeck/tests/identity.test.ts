@@ -69,7 +69,8 @@ test('the junction and the branch lines of a deck take its identity colour, the 
   const ids = [0xd75fd7, 0xff8700, 0xaf87ff]
   p.decks.forEach((d: any, i: number) => {
     expect([fg(d.mateRow, n + 1), fg(d.mateRow, n + 2)]).toEqual([ids[i], ids[i]]) // the junction and its stub
-    for (const k of [1, 2]) expect([fg(d.mateRow + k, n + 1), fg(d.mateRow + k, n + 2)]).toEqual([ids[i], ids[i]]) // ├─ and └─
+    for (const k of [1, 3]) expect([fg(d.mateRow + k, n + 1), fg(d.mateRow + k, n + 2)]).toEqual([ids[i], ids[i]]) // ├─ and └─ (a report row sits under each worker)
+    expect(fg(d.mateRow + 2, n + 1)).toBe(ids[i]) // the branch goes on through the report row of the first worker
     for (let c = 0; c <= n; c++) if (c < n - i) expect(fg(d.mateRow, c)).toBe(0x808080) // lanes of the mates below on its left
   })
   for (let c = 0; c < n; c++) expect(fg(0, c)).toBe(0x808080) // the fan-out

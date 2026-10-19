@@ -7,19 +7,20 @@ import { createCache, type Cache } from '../data/reader.js'
 import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE } from '../view/blink.js'
 import { DEFAULT_REFRESH } from '../model/refresh.js'
 import { DEFAULT_TIME } from '../model/time.js'
+import { DEFAULT_BOX } from '../model/box.js'
 import { DEFAULT_PRESET, DEFAULT_THEME } from '../view/theme.js'
 import { COLUMNS } from '../view/text.js'
 
 // What the pane draws: the crew with its log, or the one line that says why there is none.
 export type Shown = { crew: Crew; log: Message[]; now: number; mode: Mode; error?: undefined } | { crew?: undefined; error: string; mode?: undefined }
 
-// The six settings of the settings pane. `saved` is what the store holds and what the drawing uses. `picked` is what the
+// The seven settings of the settings pane. `saved` is what the store holds and what the drawing uses. `picked` is what the
 // ring has highlighted in the pane (the sample follows it): the refresh row has none.
-export interface Saved { preset: string; blink: string; speed: string; style: BlinkStyle; refresh: string; time: string }
-export type Picked = Omit<Saved, 'refresh'>
+export interface Saved { preset: string; blink: string; speed: string; style: BlinkStyle; refresh: string; time: string; box: string }
+export type Picked = Omit<Saved, 'refresh' | 'box'>
 
 interface Session {
-  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`), record read interval name (`refresh`) and log time format (`timeFormat`)
+  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`), record read interval name (`refresh`) log time format (`timeFormat`) and messages box height (`boxRows`)
   picked: Picked // what the settings pane has highlighted
   root: string // the firstmate home: the session working directory when it is one; empty means no polling
   dir: string // the session working directory last looked at, for the line of a directory that is no home
@@ -37,6 +38,7 @@ interface Session {
   theme: Theme // the preset the drawing and the flights use
   demo: boolean // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
   paneCols: number // the body width the pane last drew with: the flight plan uses it, so flights agree with the drawn lanes
+  paneRows: number | undefined // the rows the host gave the pane when it last drew: the plan cuts the map to them, and the flight plan uses it too
   lastPlan: Plan | null // the plan of the current drawing: flight paths and blits use its rows
   flights: Flight[] // active flights: Flight instances (see view/anim.ts)
   frameTimer: Timer | undefined // the frame timer; runs only while a flight is active
@@ -46,7 +48,7 @@ interface Session {
 }
 
 export const session: Session = {
-  saved: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, refresh: DEFAULT_REFRESH, time: DEFAULT_TIME },
+  saved: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, refresh: DEFAULT_REFRESH, time: DEFAULT_TIME, box: DEFAULT_BOX },
   picked: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, time: DEFAULT_TIME },
   root: '', // the firstmate home: the session working directory when it is one; empty means no polling
   dir: '', // the session working directory last looked at, for the line of a directory that is no home
@@ -64,6 +66,7 @@ export const session: Session = {
   theme: DEFAULT_THEME, // the preset the drawing and the flights use
   demo: false, // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
   paneCols: COLUMNS, // the body width the pane last drew with: the flight plan uses it, so flights agree with the drawn lanes
+  paneRows: undefined, // the rows the host gave the pane when it last drew: the plan cuts the map to them, and the flight plan uses it too
   lastPlan: null, // the plan of the current drawing: flight paths and blits use its rows
   flights: [], // active flights: Flight instances (see view/anim.ts)
   frameTimer: undefined, // the frame timer; runs only while a flight is active

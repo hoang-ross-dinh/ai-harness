@@ -1,10 +1,13 @@
 // quarterdeck plan: pure function from a crew to a drawing plan (the lane rows and the lines of each deck). No `$`, no I/O.
-import type { Crew, Deck, Line, Mode, Plan, PlanDeck } from '../types.js'
+import type { Crew, Deck, Line, Mode, Plan, PlanDeck, Station } from '../types.js'
+import { DEFAULT_BOX, boxRows } from '../model/box.js'
+import { dockLayout } from './dock.js'
 import { LaneGraph, gutterCols } from './lanes.js'
-import { COLUMNS, collapsedString } from './text.js'
+import { COLUMNS, collapsedString, hasReport } from './text.js'
 
 const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
 const CAP_WORKERS = 2
+const HEAD_ROWS = 2 // the header and the firstmate line, above the decks
 const URGENCY: Record<string, number> = { waiting: 0, stopped: 1, working: 2, idle: 3 }
 
 // A quiet deck draws as one line: no message in the last 10 minutes and nobody waiting or stopped.
@@ -34,7 +37,9 @@ export const MIN_TEXT = 12
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
 // 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
-export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS }: { mode?: Mode; now?: number; cols?: number } = {}): Plan {
+// `rows` is the rows the host gives the pane and `box` the height of the messages box: the box is docked to the bottom edge,
+// and when the map does not fit above it the plan cuts the map (see cut below). Without `rows` nothing is cut.
+export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, rows, box = boxRows(DEFAULT_BOX) }: { mode?: Mode; now?: number; cols?: number; rows?: number; box?: number } = {}): Plan {
   const n = crew.decks.length
   const gutter = gutterCols(n) <= cols - MIN_TEXT ? gutterCols(n) : 0
   const decks = crew.decks.map((deck): PlanDeck => {
@@ -52,6 +57,56 @@ export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS }:
     if (more) lines.push({ kind: 'more', text: `+${more} more` })
     return { deck, collapsed: false, lines, workers }
   })
-  const graph = gutter ? new LaneGraph(decks) : null
-  return { lanes: graph ? graph.rows() : [], gutter, decks, graph }
+  const fan = gutter ? 1 : 0 // the blank row of the fan-out beside the firstmate lines, over the first deck
+  const cut = cutMap(decks, fan, rows, box)
+  const drawn = cut.bare ? 0 : gutter // a map of the header, the firstmate line and the `+N more` line has no lanes
+  const graph = drawn ? new LaneGraph(cut.decks, n, cut.hidden > 0) : null
+  return { lanes: graph ? graph.rows() : [], gutter: drawn, decks: cut.decks, graph, more: cut.more, dock: cut.dock }
+}
+
+// One unit of the map: what the cut drops or keeps whole. A mate line, a worker with its report line, a collapsed deck and
+// the cap-mode `+k more` line are one unit each. `count` is the agents it holds and `waiting` how many of them wait.
+interface Unit { deck: number; line: number; rows: number; count: number; waiting: number }
+const waits = (...a: Station[]) => a.filter((s) => s.state === 'waiting').length
+
+function unitsOf(decks: PlanDeck[]): Unit[] {
+  return decks.flatMap((d, deck): Unit[] => {
+    if (d.collapsed) return [{ deck, line: 0, rows: 1, count: 1 + d.deck.workers.length, waiting: waits(d.deck.mate, ...d.deck.workers) }]
+    return d.lines.map((l, line): Unit => {
+      if (l.kind === 'more') {
+        const hidden = d.deck.workers.filter((w) => !d.workers!.includes(w)) // the workers that the cap leaves out
+        return { deck, line, rows: 1, count: hidden.length, waiting: waits(...hidden) }
+      }
+      return { deck, line, rows: l.kind === 'worker' && hasReport(l.a) ? 2 : 1, count: 1, waiting: waits(l.a) }
+    })
+  })
+}
+
+// The dock: the box takes its rows at the bottom edge and the map keeps the rest. When the map is too tall, it keeps the units
+// that fit above a `+N more` line, in order, and drops the rest whole. N counts the agents of the dropped units, and the line
+// ends in `, W ◆` when W of them wait for the captain, so a waiting agent is never out of sight. The lanes of a second mate below
+// the cut run down to that line (LaneGraph).
+function cutMap(decks: PlanDeck[], fan0: number, rows: number | undefined, want: number) {
+  let fan = fan0
+  const units = unitsOf(decks)
+  const body = decks.length ? fan + units.reduce((sum, u) => sum + u.rows, 0) : 0
+  const dock = dockLayout(rows, want, HEAD_ROWS + body)
+  if (!dock.cut) return { decks, more: null, hidden: 0, bare: false, dock: { box: dock.box, blanks: dock.blanks } }
+  const bare = dock.budget < HEAD_ROWS + fan + 1 // no room for the fan-out row of the lanes and the `+N more` line: draw the line alone
+  if (bare) fan = 0
+  const room = Math.max(0, dock.budget - HEAD_ROWS - fan - 1) // the rows for units: the `+N more` line takes one
+  let used = 0
+  let kept = 0
+  while (kept < units.length && used + units[kept]!.rows <= room) used += units[kept++]!.rows
+  const dropped = units.slice(kept)
+  const [count, waiting] = [dropped.reduce((s, u) => s + u.count, 0), dropped.reduce((s, u) => s + u.waiting, 0)]
+  const keptDecks = decks.flatMap((d, i): PlanDeck[] => {
+    const mine = units.filter((u, k) => k < kept && u.deck === i).length
+    if (!mine) return []
+    if (d.collapsed || mine === d.lines.length) return [d]
+    const lines = d.lines.slice(0, mine)
+    return [{ ...d, lines, workers: d.workers!.slice(0, lines.filter((l) => l.kind === 'worker').length) }]
+  })
+  const more = { text: `+${count} more` + (waiting ? `, ${waiting} ◆` : ''), waiting: waiting > 0 }
+  return { decks: keptDecks, more, hidden: decks.length - keptDecks.length, bare, dock: { box: dock.box, blanks: Math.max(0, dock.budget - HEAD_ROWS - fan - used - 1) } }
 }

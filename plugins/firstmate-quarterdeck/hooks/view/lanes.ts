@@ -5,6 +5,7 @@
 
 import type { Cell, LaneRoutes, Message, PlanDeck, Theme } from '../types.js'
 import { identityOf } from './theme.js'
+import { hasReport } from './text.js'
 
 type Step = 'u' | 'd' | 'l' | 'r'
 const STEP: Record<Step, Cell> = { u: [-1, 0], d: [1, 0], l: [0, -1], r: [0, 1] }
@@ -64,7 +65,9 @@ export class Junction {
 // Width of the lane gutter: n lanes, the corner and run, the junction, its stub and one blank column.
 export const gutterCols = (n: number) => (n ? n + 4 : 0)
 
-interface Hop { index: number; top: Lane; joint: Junction; branches: { id: string | undefined; junction: Junction }[] }
+// A branch is a worker line (or a `+N more` line): its junction, and the cells of the report row under it, where the branch goes on.
+interface Branch { id: string | undefined; junction: Junction; under: Cell[] }
+interface Hop { index: number; top: Lane; joint: Junction; branches: Branch[] }
 
 export class LaneGraph implements LaneRoutes {
   width: number
@@ -73,9 +76,11 @@ export class LaneGraph implements LaneRoutes {
   hops: Map<string, Hop>
   rowCount: number
 
-  // `decks` come from the plan: { collapsed, lines, workers }. The graph sets each deck's `mateRow`.
-  constructor(decks: PlanDeck[]) {
-    const n = decks.length
+  // `decks` come from the plan: { collapsed, lines, workers }. The graph sets each deck's `mateRow`. `total` is the number of second
+  // mates, also those below the cut of the map (their lanes keep the width and run down to the `+N more` row, which `more` says is
+  // drawn). A worker with a report takes two rows: its branch goes on through the second one.
+  constructor(decks: PlanDeck[], total = decks.length, more = false) {
+    const n = total
     this.width = gutterCols(n)
     this.lanes = []
     this.junctions = []
@@ -89,14 +94,23 @@ export class LaneGraph implements LaneRoutes {
       for (let r = 0; r <= mateRow; r++) cells.push([r, c])
       for (let col = c + 1; col <= n; col++) cells.push([mateRow, col])
       const joint = new Junction(mateRow, n + 1, 'l' + (tail ? 'd' : ''))
-      const branches: Hop['branches'] = []
-      for (let k = 0; k < tail; k++) branches.push({ id: d.workers?.[k]?.id, junction: new Junction(row++, n + 1, 'u' + (k < tail - 1 ? 'd' : '')) })
+      const branches: Branch[] = []
+      for (let k = 0; k < tail; k++) {
+        const line = d.lines[k + 1]!
+        const junction = new Junction(row++, n + 1, 'u' + (k < tail - 1 ? 'd' : ''))
+        const under: Cell[] = line.kind === 'worker' && hasReport(line.a) ? [[row++, n + 1]] : []
+        branches.push({ id: d.workers?.[k]?.id, junction, under })
+      }
       const top = new Lane(cells, 'u', joint.cell)
       this.lanes.push(top)
       this.junctions.push(joint, ...branches.map((b) => b.junction))
       this.hops.set(d.deck.mate.id, { index: i, top, joint, branches })
     })
-    this.rowCount = row
+    for (let i = decks.length; i < n; i++) {
+      const c = n - 1 - i
+      this.lanes.push(new Lane(Array.from({ length: row + 1 }, (_, r): Cell => [r, c]), 'u', [row + 1, c])) // a hidden second mate: its lane runs down to the `+N more` row
+    }
+    this.rowCount = more ? row + 1 : row
   }
 
   // The lane rows as strings: row 0 and then one row per drawn line.
@@ -105,6 +119,7 @@ export class LaneGraph implements LaneRoutes {
     const grid = Array.from({ length: this.rowCount }, () => Array(this.width).fill(' '))
     for (const l of this.lanes) l.draw(grid)
     for (const j of this.junctions) j.draw(grid)
+    for (const hop of this.hops.values()) hop.branches.slice(0, -1).forEach((b) => b.under.forEach(([r, c]) => (grid[r]![c] = '│')))
     return grid.map((r) => r.join(''))
   }
 
@@ -116,6 +131,7 @@ export class LaneGraph implements LaneRoutes {
       const id = identityOf(theme, hop.index)
       if (!id) continue
       for (const j of [hop.joint, ...hop.branches.map((b) => b.junction)]) grid[j.row]![j.col] = grid[j.row]![j.col + 1] = id.rgb
+      for (const b of hop.branches.slice(0, -1)) for (const [r, c] of b.under) grid[r]![c] = id.rgb
     }
     return grid
   }
@@ -140,7 +156,7 @@ export class LaneGraph implements LaneRoutes {
     const hop = this.hops.get(mate)
     const k = hop ? hop.branches.findIndex((b) => b.id === worker) : -1
     if (k < 0 || !hop) return null
-    const run = hop.branches.slice(0, k + 1).map((b) => b.junction.cell)
+    const run = hop.branches.slice(0, k + 1).flatMap((b, i) => [...(i ? hop.branches[i - 1]!.under : []), b.junction.cell]) // the report row of a worker is a cell of the branch
     const cells = down ? [hop.joint.stub, hop.joint.cell, ...run, hop.branches[k]!.junction.stub] : [hop.branches[k]!.junction.stub, ...run.reverse(), hop.joint.cell, hop.joint.stub]
     return { id: mate + '>' + worker, cells }
   }

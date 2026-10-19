@@ -36,7 +36,7 @@ WHEN the pane is too short for the header, the firstmate line, the whole map and
 
 #### Scenario: Pane shorter than the box
 - **WHEN** the pane is 7 rows and the box is 5 rows
-- **THEN** the box is 4 rows, and the map is the header, the firstmate line and the `+N more` line
+- **THEN** the box is 4 rows, and the map is the header, the firstmate line and the `+N more` line, with no lanes
 
 #### Scenario: Whole map fits
 - **WHEN** the map and the box fit the pane

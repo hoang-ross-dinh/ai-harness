@@ -7,6 +7,7 @@ import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/view/blink.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'
 import { TIME_NAMES } from '../hooks/model/time.js'
+import { BOX_NAMES } from '../hooks/model/box.js'
 import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/view/settings-pane.js'
 import { width } from '../hooks/view/width.js'
 import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
@@ -16,7 +17,7 @@ import { buttonTable as table, settingsProps } from './helpers/ui.ts'
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 const pickerAt = (bodyColumns: number) => ({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns } })
 const PICKER = pickerAt(50)
-const ORDER = [...PRESET_NAMES.map((n) => 'preset:' + n), ...TIME_NAMES.map((n) => 'time:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...SPEED_NAMES.map((n) => 'speed:' + n), ...STYLE_NAMES.map((n) => 'style:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n), 'legend']
+const ORDER = [...PRESET_NAMES.map((n) => 'preset:' + n), ...TIME_NAMES.map((n) => 'time:' + n), ...BOX_NAMES.map((n) => 'box:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...SPEED_NAMES.map((n) => 'speed:' + n), ...STYLE_NAMES.map((n) => 'style:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n), 'legend']
 const texts = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
 
 async function opened($: any, on: any, store: Record<string, unknown> = {}) {
@@ -64,7 +65,7 @@ test('the hint says the arrows scroll while the pane is taller than its window, 
 
 // --- the order of the ring ---
 
-test('the ring walks every choice in the order of the pane: the Preset and Time rows, the Blink, Speed, Style and Refresh rows, then the Legend… button, at every width', () => {
+test('the ring walks every choice in the order of the pane: the Preset, Time and Box rows, the Blink, Speed, Style and Refresh rows, then the Legend… button, at every width', () => {
   for (const cols of [24, 50, 77, 140]) {
     const tree = settingsPane(table, { saved: 'default', picked: 'default', cols, press: () => {} })
     expect(walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)).toEqual(ORDER) // wrapped rows keep the order
@@ -147,8 +148,8 @@ test('IF the write is refused, THEN a choice of any row leaves the pane open, th
   await $.command.run(SETTINGS)
   const marks = async () => walk(await render($)).filter((n) => n.type === 'Button' && / ✓$/.test(n.props.label)).map((n) => n.props.label)
   const before = await marks()
-  expect(before).toHaveLength(6) // one saved mark in each row
-  for (const key of ['preset:high-contrast', 'time:relative', 'blink:5s', 'speed:250', 'style:bold', 'refresh:10s']) {
+  expect(before).toHaveLength(7) // one saved mark in each row
+  for (const key of ['preset:high-contrast', 'time:relative', 'box:8', 'blink:5s', 'speed:250', 'style:bold', 'refresh:10s']) {
     await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
     const ui = await $.ui.mount({ ...pickerAt(50), surface: 'terminal' })
     await ui.press({ key })

@@ -17,7 +17,7 @@ const crew = (workerCounts: number[]) => ({
   decks: workerCounts.map((n, i) => ({
     lastAt: 0,
     mate: { id: `m${i}`, name: `mate-${i}`, state: 'idle', age: '1m', last: 'ok' },
-    workers: Array.from({ length: n }, (_, j) => ({ id: `w${i}${j}`, name: `w-${i}-${j}`, state: 'working', age: '2m', last: 'x' })),
+    workers: Array.from({ length: n }, (_, j) => ({ id: `w${i}${j}`, name: `w-${i}-${j}`, state: 'working', age: '2m', last: '' })), // no report: one line per worker
   })),
   messages: [],
 })
@@ -203,10 +203,10 @@ function drawn(c: any, log: any[] = [], extra: Record<string, unknown> = {}) {
 }
 const deckLinesOf = (d: Node[]) => d.map(text)
 
-test('3 second mates with 1, 2 and 2 workers draw 3 decks with 2, 3 and 3 station lines on one lane gutter', () => {
+test('3 second mates with 1, 2 and 2 workers draw 3 decks with 3, 5 and 5 lines (a worker has a report line) on one lane gutter', () => {
   const { lanes, decks, tree } = drawn(crewOf([1, 2, 2]))
-  expect(decks.map((d: Node[]) => d.length)).toEqual([2, 3, 3])
-  expect(lanes!.props).toMatchObject({ columns: 7, rows: 1 + 2 + 3 + 3 })
+  expect(decks.map((d: Node[]) => d.length)).toEqual([3, 5, 5])
+  expect(lanes!.props).toMatchObject({ columns: 7, rows: 1 + 3 + 5 + 5 })
   expect(find(tree, (n) => n.type === 'Raster')).toHaveLength(1) // one gutter Raster: no shared spine, no per-deck branch
   expect(find(tree, (n) => n.type === 'Box' && n.props.borderStyle)).toHaveLength(0) // no deck border
   const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
@@ -222,8 +222,8 @@ test('a worker line sits one column right of its mate line', () => {
 
 test('10 workers in one deck, an empty crew, a deck with no workers and a remote deck all fit', () => {
   const big = drawn(crewOf([10]))
-  expect(big.decks[0]).toHaveLength(11)
-  expect(big.lanes!.props.rows).toBe(1 + 11)
+  expect(big.decks[0]).toHaveLength(21) // the mate and 10 workers of 2 lines
+  expect(big.lanes!.props.rows).toBe(1 + 21)
   const empty = drawn(crewOf([]))
   expect(empty.decks).toEqual([])
   expect(empty.lanes).toBeUndefined() // no second mate: no lanes
@@ -266,12 +266,12 @@ test('the lanes are dropped past the cap and every row still fits', () => {
   expectFits(crewOf(Array(8).fill(1)), 24)
 })
 
-test('the log shows 5 rows newest first, and a line when it is empty', () => {
+test('the log shows the 4 message rows of the default box, newest first, and a line when it is empty', () => {
   const six = Array.from({ length: 6 }, (_, i) => msg(5 - i)) // newest first
   const rows = find(drawn(crewOf([1]), six).tree, (n) => String(n.props.key).startsWith('log-'))
-  expect(rows).toHaveLength(5)
+  expect(rows).toHaveLength(4)
   expect(text(rows[0])).toContain('steer 5')
-  expect(text(rows[4])).toContain('steer 1')
+  expect(text(rows[3])).toContain('steer 2')
   expect(lines(drawn(crewOf([1]), []).tree)).toContain(NO_MESSAGES)
 })
 

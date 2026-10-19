@@ -204,7 +204,7 @@ test('a pulse in monochrome shows bold and underline', async ($, on) => {
 test('the Motion section has the Speed row and the Style row after Blink and before Refresh, with the saved choice marked', () => {
   const tree = settingsPane(table, { saved: 'default', picked: 'default', speed: '1000', style: 'bold', cols: 50, press: () => {} })
   const rows = walk(tree).filter((n) => n.type === 'Box' && /:row/.test(n.props.key ?? '')).map((n) => n.props.key)
-  expect(rows).toEqual(['preset:row', 'time:row', 'blink:row', 'speed:row', 'style:row', 'refresh:row']) // every row is one row at 50 columns
+  expect(rows).toEqual(['preset:row', 'time:row', 'box:row', 'blink:row', 'speed:row', 'style:row', 'refresh:row']) // every row is one row at 50 columns
   const labels = (prefix: string) => walk(tree).filter((n) => n.type === 'Button' && n.props.key.startsWith(prefix)).map((b) => b.props.label)
   expect(labels(SPEED_KEY)).toEqual(['250 ms', '500 ms', '1000 ms ✓'])
   expect(labels(STYLE_KEY)).toEqual(['reverse', 'colour pulse', 'underline ✓', 'dim'])

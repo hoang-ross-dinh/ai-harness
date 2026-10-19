@@ -65,7 +65,7 @@ test('the settings pane ends with a Legend… button after the sample, and its r
   expect(last.props).toMatchObject({ key: 'legend', label: 'Legend…', plain: true })
   expect(kids.findIndex((n: any) => /^── sample:/.test(textOf(n)))).toBeLessThan(kids.length - 1)
   expect(treeRows(tree)).toBe(PICKER_ROWS) // equal, not a floor
-  expect(PICKER_ROWS).toBe(15)
+  expect(PICKER_ROWS).toBe(16)
   expect(walk(tree).some((n: any) => /^── legend/.test(textOf(n)))).toBe(false)
 })
 

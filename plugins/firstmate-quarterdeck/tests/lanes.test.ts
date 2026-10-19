@@ -7,7 +7,7 @@ import { COMMAND, iso, MATE_HOME, MSG, NOW, ROOT, START, world } from './helpers
 import { glyph } from './helpers/cells.ts'
 import { st } from './helpers/stations.ts'
 
-const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate' }, workers: ws.map(st as never), lastAt: NOW })
+const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate' }, workers: ws.map((w) => ({ ...st(w), last: '' })), lastAt: NOW }) // no report: a worker has one line (the report row is tested in dock.test.ts)
 const crew = (...decks: any[]) => ({ firstmate: st('firstmate'), decks, messages: [] })
 const twoDecks = plan(crew(deck('alpha-mate', ['w1', 'w2']), deck('beta-mate', ['w3'])), { now: NOW })
 const adjacent = (a: number[], b: number[]) => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) === 1

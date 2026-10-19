@@ -4,11 +4,12 @@
 // The lanes beside the decks are the LaneGraph of the plan (view/lanes.ts).
 import type { LogMessage, Plan, PlanDeck, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
-import { COLUMNS, DIR, logParts, NO_MESSAGES, stationParts, WRAP } from './text.js'
+import { COLUMNS, DIR, hasReport, logParts, NO_MESSAGES, REPORT_INDENT, stationParts, STATE, WRAP } from './text.js'
 import { clean, fit, fitSegments } from './width.js'
 import { packCells } from './anim.js'
 import { blinkProps } from './blink.js'
 import { plan } from './plan.js'
+import { BOX_RULE } from './dock.js'
 import { timeText } from '../model/time.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
@@ -72,9 +73,18 @@ export class Deck {
     return d.lines.map((l, j) => {
       const key = `st-${i}-${j}`
       if (l.kind === 'mate') return new Station(l.a, { theme, identity: identityOf(theme ?? DEFAULT_THEME, i), reversed: reversed(l.a.id) }).draw(ui, key, cols - gutter)
-      if (l.kind === 'worker') return new Station(l.a, { theme, reversed: reversed(l.a.id) }).draw(ui, key, cols - gutter, ' ')
+      if (l.kind === 'worker') return this.worker(ui, key, l.a, cols - gutter)
       return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
-    })
+    }).flat()
+  }
+
+  // A worker: the line with the mark, the name and the age, and under it, when it has a report, the report indented under the
+  // name and cut to the width with an ellipsis.
+  worker(ui: Ui, key: string, a: StationData, cols: number) {
+    const { Text } = ui
+    const line = new Station({ ...a, last: '' }, { theme: this.theme, reversed: this.reversed(a.id) }).draw(ui, key, cols, ' ')
+    if (!hasReport(a)) return [line]
+    return [line, Text({ key: key + '-report', wrap: WRAP, dimColor: true, children: [REPORT_INDENT + fit(clean(a.last).trim(), cols - REPORT_INDENT.length)] })]
   }
 }
 
@@ -121,7 +131,7 @@ export class Pane {
   constructor(view: View) {
     this.view = view
     this.cols = view.cols ?? COLUMNS
-    this.plan = plan(view.crew, { mode: view.mode, now: view.now, cols: this.cols })
+    this.plan = plan(view.crew, { mode: view.mode, now: view.now, cols: this.cols, rows: view.rows, box: view.box })
   }
 
   lanes(ui: Ui) {
@@ -131,6 +141,17 @@ export class Pane {
     const colours = this.plan.graph!.colours(theme)
     const cells = this.view.paint ? this.view.paint('lanes', lanes, colours) : packCells(lanes, theme.lane.rgb, colours)
     return Raster({ key: 'lanes', columns: gutter, rows: lanes.length, cells })
+  }
+
+  // The `+N more` line of the cut map: dim, and its `◆` in the waiting colour when a hidden agent waits.
+  moreLine(ui: Ui, cols: number) {
+    const { Text } = ui
+    const { more } = this.plan
+    if (!more) return []
+    const text = fit(more.text, cols)
+    const at = more.waiting ? text.lastIndexOf('◆') : -1
+    if (at < 0) return [Text({ key: 'more', wrap: WRAP, dimColor: true, children: [text] })]
+    return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]
   }
 
   decks(ui: Ui) {
@@ -143,19 +164,26 @@ export class Pane {
         Box({
           flexDirection: 'column',
           flexGrow: 1,
-          children: [...(gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...decks.flatMap((d, i) => new Deck(d, i, this.view.theme, this.view.reversed).draw(ui, this.cols, gutter))],
+          children: [...(gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...decks.flatMap((d, i) => new Deck(d, i, this.view.theme, this.view.reversed).draw(ui, this.cols, gutter)), ...this.moreLine(ui, this.cols - gutter)],
         }),
       ],
     })
   }
 
-  // The newest messages, each with its time text. The time texts of the rows shown have one width, so the senders line up.
+  // The message rows of the box: the newest messages, each with its time text, then blank rows up to the height of the box. The
+  // time texts of the rows shown have one width, so the senders line up.
   logRows(ui: Ui) {
+    const { Text } = ui
     const { view, cols } = this
-    const rows = view.log.slice(0, 5)
+    const room = this.plan.dock.box - BOX_RULE
+    const rows = view.log.slice(0, room)
     const whens = rows.map((m) => timeText(m.at, view.now, view.time))
     const w = Math.max(...whens.map((s) => s.length))
-    return rows.map((m, i) => new LogRow(m, i, view.theme, whens[i]!.padEnd(w)).draw(ui, cols))
+    return [...rows.map((m, i) => new LogRow(m, i, view.theme, whens[i]!.padEnd(w)).draw(ui, cols)), ...this.blanks(ui, 'log-blank-', room - rows.length)]
+  }
+
+  blanks(ui: Ui, key: string, n: number) {
+    return Array.from({ length: Math.max(0, n) }, (_, i) => ui.Text({ key: key + i, wrap: WRAP, children: [' '] }))
   }
 
   draw(ui: Ui) {
@@ -169,9 +197,10 @@ export class Pane {
       children: [
         Text({ wrap: WRAP, children: [Text({ bold: true, children: [title] }), Text({ color: theme.down.text, children: [down] }), gap, Text({ color: theme.up.text, children: [up] })] }),
         new Station(view.crew.firstmate, { firstmate: true, theme: view.theme, reversed: view.reversed?.(view.crew.firstmate.id) }).draw(ui, 'fm', cols),
-        ...(this.plan.decks.length ? [this.decks(ui)] : []),
+        ...(this.plan.decks.length || this.plan.more ? [this.decks(ui)] : []),
+        ...this.blanks(ui, 'dock-blank-', this.plan.dock.blanks), // the box stays on the bottom rows of the pane
         Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),
-        ...(view.log.length ? this.logRows(ui) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
+        ...(view.log.length ? this.logRows(ui) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] }), ...this.blanks(ui, 'log-blank-', this.plan.dock.box - BOX_RULE - 1)]),
       ],
     })
   }
