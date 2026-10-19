@@ -3,6 +3,7 @@
 // and busy-state lines. It returns raw texts, never crew objects, so buildCrew runs on them as it runs on the live files.
 // All `at=` values are whole seconds, like real records. No `$`, no timers, no I/O: `now` is a function the caller gives.
 import type { DataSource, HomeRecords, Mode, RawRecords, Scenario } from '../types.js'
+import { emptyHome } from './reader.js'
 
 const MATE_HOME = '/mock'
 const SECONDMATES = (decks: Scenario['decks']) => Object.keys(decks).map((id) => `- ${id} - Owns ${id.split('-')[0]}. (home: ${MATE_HOME}/${id}; scope: demo; projects: none; added 2026-01-01)\n`).join('')
@@ -26,8 +27,8 @@ export function play(scenario: Scenario, baseMs: number, elapsedMs: number): { f
   const ages = events.filter((e) => e.deck)
   // what `deckOf(id)` wrote or received at second `t` reads as older by the ages that came after it
   const at = (id: string, t: number) => base + t - 60 * ages.filter((a) => a.deck === deckOf(id) && a.t > t).reduce((n, a) => n + a.minutes!, 0)
-  const out: Record<string, HomeRecords> = { firstmate: { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} } }
-  for (const mate of Object.keys(scenario.decks)) out[mate] = { meta: {}, status: {}, busy: {}, attention: {}, inbox: {} }
+  const out: Record<string, HomeRecords> = { firstmate: emptyHome() }
+  for (const mate of Object.keys(scenario.decks)) out[mate] = emptyHome()
   const homeOf = (id: string) => out[parent[id]!]!
   let i = 0
   for (const id of Object.keys(parent)) {

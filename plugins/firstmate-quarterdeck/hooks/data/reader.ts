@@ -5,7 +5,16 @@ import type { HomeRecords, RawRecords, ReaderHost, Route } from '../types.js'
 import { parseSecondmates } from '../model/parse.js'
 
 const TMUX_TIMEOUT_MS = 1500
+const META = '.meta' // the files of `state/`, one per agent id
+const STATUS = '.status'
+const BUSY = '.busy-state'
+const ATTENTION = '.inbox.attention'
 const TMUX = ['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_name}']
+
+// A home with no records. Null-prototype maps: an id like `__proto__` is a plain key.
+export function emptyHome(): HomeRecords {
+  return { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), attention: Object.create(null), inbox: Object.create(null) }
+}
 
 // A cache keeps each path's last good answer, so a file that is missing, unreadable or unlistable
 // shows its last known state. `once` holds immutable files (inbox messages), read one time.
@@ -68,18 +77,17 @@ async function readInbox($: ReaderHost, cache: Cache, state: string, id: string)
 // One home: meta, status, busy-state and permission marker per id, and the inbox of every id (`*.msg` and `handled/*.msg`).
 async function readHome($: ReaderHost, cache: Cache, root: string, only?: Set<string>): Promise<HomeRecords | null> {
   const state = root + '/state'
-  const listed = await names($, cache, state, '.meta')
+  const listed = await names($, cache, state, META)
   if (!listed) return null
-  let ids = listed.map((n) => n.slice(0, -5))
+  let ids = listed.map((n) => n.slice(0, -META.length))
   if (only) ids = ids.filter((id) => only.has(id))
-  // null-prototype maps: an id like `__proto__` is a plain key
-  const out: HomeRecords = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), attention: Object.create(null), inbox: Object.create(null) }
+  const out = emptyHome()
   await Promise.all(
     ids.map(async (id) => {
-      out.meta[id] = (await text($, cache, `${state}/${id}.meta`)) ?? ''
-      out.status[id] = (await text($, cache, `${state}/${id}.status`)) ?? ''
-      out.busy[id] = (await text($, cache, `${state}/${id}.busy-state`, true)) ?? ''
-      out.attention[id] = (await text($, cache, `${state}/${id}.inbox.attention`, true, true)) ?? ''
+      out.meta[id] = (await text($, cache, `${state}/${id}${META}`)) ?? ''
+      out.status[id] = (await text($, cache, `${state}/${id}${STATUS}`)) ?? ''
+      out.busy[id] = (await text($, cache, `${state}/${id}${BUSY}`, true)) ?? ''
+      out.attention[id] = (await text($, cache, `${state}/${id}${ATTENTION}`, true, true)) ?? ''
       out.inbox[id] = await readInbox($, cache, state, id)
     }),
   )
@@ -112,9 +120,8 @@ async function readSelf($: ReaderHost, cache: Cache, root: string): Promise<RawR
   const home = await readHome($, cache, root)
   if (!home) return null
   const name = root.split('/').filter(Boolean).pop()?.replace(/[^A-Za-z0-9._-]/g, '-') || 'home'
-  const none: HomeRecords = { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), attention: Object.create(null), inbox: Object.create(null) }
   const homes: Record<string, HomeRecords> = Object.create(null)
-  homes.firstmate = none
+  homes.firstmate = emptyHome()
   homes[name] = home
   return { secondmates: `- ${name} - this home (home: ${root}; scope: here; projects: none; added 1970-01-01)\n`, windows: await readWindows($), homes }
 }
