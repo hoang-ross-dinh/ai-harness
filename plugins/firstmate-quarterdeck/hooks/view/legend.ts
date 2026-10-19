@@ -28,8 +28,8 @@ export class Legend {
     return [
       row([{ text: FIRSTMATE_MARK, color: t.working.text }], 'firstmate'),
       ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped' }).map(([k, m]) => row([{ text: STATE[k as State].mark, color: t[k as State].text }], m)),
-      row([{ text: DIR.down.mark, color: t.down.text }], 'instruction (log)'),
-      row([{ text: DIR.up.mark, color: t.up.text }], 'report (log)'),
+      row([{ text: DIR.down.mark, color: t.down.text }], 'instruction (messages)'),
+      row([{ text: DIR.up.mark, color: t.up.text }], 'report (messages)'),
       row(dots('down'), 'instruction, moving down'),
       row(dots('up'), 'report, moving up'),
       row([{ text: '┬─', color: id?.text ?? t.lane.text }], 'second mate junction'),

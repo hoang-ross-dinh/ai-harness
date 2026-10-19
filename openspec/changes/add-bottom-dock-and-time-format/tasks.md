@@ -19,7 +19,7 @@
 
 ## 4. Delivery
 
-- [ ] 4.1 README: the new settings and what the box does. The demo still tells its story. The legend text.
-- [ ] 4.2 `plugin.json` and `marketplace.json` to 0.3.0 together.
+- [x] 4.1 README: the new settings and what the box does. The demo still tells its story. The legend text.
+- [x] 4.2 `plugin.json` to 0.3.0. The marketplace entry of the plugin holds no version, so there is nothing to change in `marketplace.json`.
 - [ ] 4.3 One live run in a tmux server (130x50 and a short pane): `/quarterdeck-demo` and `/quarterdeck-settings`.
 - [ ] 4.4 Rebase onto `origin/master` and run the whole gate.

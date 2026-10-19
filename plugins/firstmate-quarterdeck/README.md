@@ -20,7 +20,16 @@ In any other directory the live `/quarterdeck` stays off. A toast says so once p
 
 - `/quarterdeck` opens or closes the live pane. `/quarterdeck cap` and `/quarterdeck collapse` set the layout mode.
 - `/quarterdeck-demo` runs an invented crew. It reads no record and works in any directory.
-- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
+- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, a Time row and a Box row, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
+
+## The pane
+
+- The **messages box** (the rule `── messages ──` and the newest messages under it, each with a time, the sender, the receiver and the start of the text) is docked to the bottom edge of the pane at a fixed height. Blank rows sit between the agents map and the box, so the box does not move when agents come and go.
+- The **Box** setting is the number of message rows: 3, 4, 5, 6, 8, 10, 12 or 15 (default 5). The rule is extra, so the default box is 6 rows high.
+- The **Time** setting is the time text of a message: `relative` (`now`, `45s`, `12m`, `2h40m`, `2d`), `clock` (`10:42`, and `17 Oct 10:42` for another day) or `dynamic` (default: relative under 3 hours, then the clock). The text advances at each refresh of the records.
+- When the pane is too short for the whole map and the box, the map is cut first and a line `+N more` stands in for the agents it drops. The line ends in a yellow `◆` and a count (`+4 more, 1 ◆`) when a dropped agent waits for you. When even the header and the box do not fit, the box shrinks toward 3 message rows and the rule.
+- A worker with a last report has a second line under its name with the report, cut to the pane width with `…`. While the pointer is on a cut report line, a card shows the whole report (the pane has no pointer hook, so the card is a declarative hover that the host shows). A terminal that does not report mouse motion shows no card.
+- The pane fills the height of a docked pane. An inline pane fits its frame to the content: it draws the map and the box with no blank row and no cut.
 
 ## Permission prompts
 
