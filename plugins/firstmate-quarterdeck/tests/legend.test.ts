@@ -1,6 +1,6 @@
 // The legend under the sample of /quarterdeck-settings: one row per symbol, in the colours of the saved preset.
 import { expect, test } from 'claude-code/testing'
-import { backFromLegend } from '../hooks/register.js'
+import { backFromLegend } from '../hooks/app/settings.js'
 import { LEGEND_PANE, LEGEND_ROWS, PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/view/settings-pane.js'
 import { Legend, legendPane } from '../hooks/view/legend.js'
 import { PRESETS, PRESET_NAMES } from '../hooks/view/theme.js'
