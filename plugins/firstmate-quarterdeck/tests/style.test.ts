@@ -2,8 +2,8 @@
 // underline, dim): the pure state, the name drawing, the timers through the mod and the settings rows.
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS } from '../hooks/view/anim.js'
-import { BLINK_CHOICES, Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES, blinkLook, effectiveStyle, speedMs, speedName, styleName } from '../hooks/view/blink.js'
-import { Station, blinkProps } from '../hooks/view/draw.js'
+import { BLINK_CHOICES, Blinks, DEFAULT_BLINK, blinkProps, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES, blinkLook, effectiveStyle, speedMs, speedName, styleName } from '../hooks/view/blink.js'
+import { Station } from '../hooks/view/draw.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { SETTINGS_PANE, settingsPane, SPEED_KEY, STYLE_KEY } from '../hooks/view/settings-pane.js'
 import { COMMAND, MATE_HOME, NOW, RENDER, ROOT, START, statusOf, world } from './helpers/host.ts'

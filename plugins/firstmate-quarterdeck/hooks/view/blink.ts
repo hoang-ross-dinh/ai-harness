@@ -3,7 +3,8 @@
 // time, then stays normal. The step is the blink speed (250, 500 or 1000 ms) and the look is the blink style: reverse video,
 // a colour pulse (the name takes the colour of the arriving arrow), bold and underline, or dim. The mod draws the blink
 // itself: no terminal blink attribute.
-import type { BlinkLook, BlinkStyle, Dir, Theme } from '../types.js'
+import type { BlinkLook, BlinkStyle, Dir, Props, Reversed, Theme } from '../types.js'
+import { DEFAULT_THEME } from './theme.js'
 
 export const BLINK_CHOICES: Record<string, number> = { off: 0, '1s': 1000, '2s': 2000, '3s': 3000, '5s': 5000 } // name -> blink time in ms
 export const BLINK_NAMES = Object.keys(BLINK_CHOICES)
@@ -95,4 +96,15 @@ export class Blinks {
 export function blinkLook(blinks: Blinks, id: string, now: number, style: BlinkStyle, theme?: Theme): BlinkLook {
   const dir = blinks.phase(id, now)
   return dir === null ? false : { style: effectiveStyle(style, theme), dir }
+}
+
+// The props of a name that blinks, over its normal ones: `true` is the reverse style of rounds 1 to 3. A colour pulse takes the
+// colour of the arrow that arrived (down is the instruction colour, up the report colour).
+export function blinkProps(look: Reversed, theme?: Theme): Props {
+  if (!look) return {}
+  const { style, dir }: { style: BlinkStyle; dir?: Dir } = look === true ? { style: 'reverse' } : look
+  if (style === 'pulse') return { color: (theme ?? DEFAULT_THEME)[dir === 'up' ? 'up' : 'down'].text }
+  if (style === 'bold') return { bold: true, underline: true }
+  if (style === 'dim') return { dimColor: true }
+  return { inverse: true }
 }

@@ -2,25 +2,15 @@
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (view/lanes.ts).
-import type { BlinkStyle, Dir, LogMessage, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
+import type { LogMessage, Plan, PlanDeck, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
 import { COLUMNS, DIR, logParts, NO_MESSAGES, stationParts, WRAP } from './text.js'
 import { clean, fit, fitSegments } from './width.js'
 import { packCells } from './anim.js'
+import { blinkProps } from './blink.js'
 import { plan } from './plan.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
-
-// The props of a name that blinks, over its normal ones: `true` is the reverse style of rounds 1 to 3. A colour pulse takes the
-// colour of the arrow that arrived (down is the instruction colour, up the report colour).
-export function blinkProps(look: Reversed, theme?: Theme): Props {
-  if (!look) return {}
-  const { style, dir }: { style: BlinkStyle; dir?: Dir } = look === true ? { style: 'reverse' } : look
-  if (style === 'pulse') return { color: (theme ?? DEFAULT_THEME)[dir === 'up' ? 'up' : 'down'].text }
-  if (style === 'bold') return { bold: true, underline: true }
-  if (style === 'dim') return { dimColor: true }
-  return { inverse: true }
-}
 
 // One station line: mark, short name, age, start of the last report. `indent` is the blank column in front of a
 // worker line; it comes out of the budget.
