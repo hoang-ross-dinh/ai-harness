@@ -1,5 +1,5 @@
-// @ts-nocheck
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
+import type { Crew, Deck, Dir, Line, Message, Mode, Plan, PlanDeck, Role, State, Station, Theme } from '../types.js'
 import { ageText, shortName } from '../model/feed.js'
 import { DEFAULT_THEME } from './theme.js'
 import { LaneGraph, gutterCols } from './lanes.js'
@@ -13,26 +13,28 @@ export const COLUMNS = 50
 // width goes to text only: the last report of a crew line and the text of a log row grow, names stay cut at 16.
 export const MIN_COLS = 24
 // The one line of a directory that is not a firstmate home: the live pane is off there.
-export const noHome = (dir) => `quarterdeck is off: ${dir || 'the working directory'} is not a firstmate home`
+export const noHome = (dir?: string) => `quarterdeck is off: ${dir || 'the working directory'} is not a firstmate home`
 export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'
 
 // Every mark is one terminal column wide (checked in the tests). Colours come from the preset (theme.js).
-export const STATE = {
+export const STATE: Record<State, { mark: string }> = {
   working: { mark: '●' },
   idle: { mark: '○' },
   waiting: { mark: '◆' },
   stopped: { mark: '✖' },
 }
 export const FIRSTMATE_MARK = '⎈'
-export const DIR = { down: { mark: '▼' }, up: { mark: '▲' } }
+export const DIR: Record<Dir, { mark: string }> = { down: { mark: '▼' }, up: { mark: '▲' } }
 export { LINE_COLOR } from './theme.js'
 
 // --- display width: the 50-column guarantee does not depend on the host's truncation ---
 
+type Range = [number, number]
+
 // East Asian Wide and Fullwidth code points (Unicode 16 EastAsianWidth.txt, W and F) draw 2 columns.
-const WIDE = [
+const WIDE: Range[] = [
   [0x1100, 0x115f], [0x231a, 0x231b], [0x2329, 0x232a], [0x23e9, 0x23ec], [0x23f0, 0x23f0], [0x23f3, 0x23f3],
   [0x25fd, 0x25fe], [0x2614, 0x2615], [0x2630, 0x2637], [0x2648, 0x2653], [0x267f, 0x267f], [0x268a, 0x268f],
   [0x2693, 0x2693], [0x26a1, 0x26a1], [0x26aa, 0x26ab], [0x26bd, 0x26be], [0x26c4, 0x26c5], [0x26ce, 0x26ce],
@@ -58,35 +60,35 @@ const WIDE = [
   [0x20000, 0x2fffd], [0x30000, 0x3fffd],
 ]
 // Combining marks, variation selectors and zero-width characters draw nothing.
-const ZERO = [[0x0300, 0x036f], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x200b, 0x200f], [0x20d0, 0x20ff], [0xfe00, 0xfe0f], [0xfe20, 0xfe2f], [0x1f3fb, 0x1f3ff]]
-const inRanges = (cp, ranges) => ranges.some(([a, b]) => cp >= a && cp <= b)
+const ZERO: Range[] = [[0x0300, 0x036f], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x200b, 0x200f], [0x20d0, 0x20ff], [0xfe00, 0xfe0f], [0xfe20, 0xfe2f], [0x1f3fb, 0x1f3ff]]
+const inRanges = (cp: number, ranges: Range[]) => ranges.some(([a, b]) => cp >= a && cp <= b)
 
-function charWidth(ch) {
-  const cp = ch.codePointAt(0)
+function charWidth(ch: string) {
+  const cp = ch.codePointAt(0)!
   if (inRanges(cp, ZERO)) return 0
   return inRanges(cp, WIDE) ? 2 : 1
 }
 
 // Display units: a base character with the marks that follow it. A base followed by U+FE0F (emoji
 // presentation) counts 2 columns, as a terminal draws it.
-function units(str) {
-  const out = []
+function units(str: string) {
+  const out: string[] = []
   for (const ch of str) {
-    const cp = ch.codePointAt(0)
-    if (out.length && inRanges(cp, ZERO)) out[out.length - 1] += ch
+    const cp = ch.codePointAt(0)!
+    if (out.length && inRanges(cp, ZERO)) out[out.length - 1]! += ch
     else out.push(ch)
   }
   return out
 }
-const unitWidth = (u) => (u.includes('\uFE0F') ? 2 : charWidth(u))
-export const width = (str) => units(str).reduce((n, u) => n + unitWidth(u), 0)
+const unitWidth = (u: string) => (u.includes('\uFE0F') ? 2 : charWidth(u))
+export const width = (str: string) => units(str).reduce((n, u) => n + unitWidth(u), 0)
 
 // Record text: control, format and bidi characters become spaces: C0 and C1, soft hyphen, Arabic letter
 // mark, bidi marks and overrides, line and paragraph separators, BOM.
-export const clean = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
+export const clean = (s: unknown) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
 
 // Cut a string to at most n columns by display unit; a cut ends with `…`.
-export function fit(str, n) {
+export function fit(str: string, n: number) {
   if (n <= 0) return ''
   if (width(str) <= n) return str
   let out = ''
@@ -101,8 +103,8 @@ export function fit(str, n) {
 }
 
 // Fit consecutive segments into n columns: the first segment that does not fit is cut, the rest are dropped.
-export function fitSegments(segments, n) {
-  const out = []
+export function fitSegments(segments: string[], n: number) {
+  const out: string[] = []
   let left = n
   for (const seg of segments) {
     if (left <= 0) break
@@ -115,8 +117,8 @@ export function fitSegments(segments, n) {
 }
 
 // One station line: mark, short name, age since the last report, start of the last report (as much as the line holds).
-export function stationParts(a, isFirstmate = false, cols = COLUMNS, theme = DEFAULT_THEME) {
-  const key = STATE[a.state] ? a.state : 'idle'
+export function stationParts(a: Pick<Station, 'name' | 'state' | 'age' | 'last'>, isFirstmate = false, cols = COLUMNS, theme: Theme = DEFAULT_THEME) {
+  const key: State = STATE[a.state] ? a.state : 'idle'
   const s = STATE[key]
   const last = units(clean(a.last)).slice(0, cols).join('') // the cut to the line is fitSegments below
   const tail = [a.age, last].filter(Boolean).join('  ')
@@ -127,17 +129,17 @@ export function stationParts(a, isFirstmate = false, cols = COLUMNS, theme = DEF
 
 const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
 const CAP_WORKERS = 2
-const URGENCY = { waiting: 0, stopped: 1, working: 2, idle: 3 }
+const URGENCY: Record<string, number> = { waiting: 0, stopped: 1, working: 2, idle: 3 }
 
 // A quiet deck draws as one line: no message in the last 10 minutes and nobody waiting or stopped.
 // A remote deck always draws open, because its line is the only place that says it is not shown.
-export function isQuiet(deck, now) {
+export function isQuiet(deck: Deck, now: number) {
   if (deck.remote) return false
   if ([deck.mate, ...deck.workers].some((a) => a.state === 'waiting' || a.state === 'stopped')) return false
   return deck.lastAt == null || now - deck.lastAt >= QUIET_MS
 }
 
-export function collapsedString(deck, now, cols = COLUMNS) {
+export function collapsedString(deck: Deck, now: number, cols = COLUMNS) {
   const n = deck.workers.length
   const quiet = deck.lastAt == null ? 'quiet' : 'quiet ' + ageText(now - deck.lastAt)
   return fit(`${clean(deck.mate.name)} ▸ ${n} worker${n === 1 ? '' : 's'} · ${quiet}`, cols)
@@ -162,10 +164,10 @@ export const MIN_TEXT = 12
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
 // 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
-export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) {
+export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS }: { mode?: Mode; now?: number; cols?: number } = {}): Plan {
   const n = crew.decks.length
   const gutter = gutterCols(n) <= cols - MIN_TEXT ? gutterCols(n) : 0
-  const decks = crew.decks.map((deck) => {
+  const decks = crew.decks.map((deck): PlanDeck => {
     if (mode === 'collapse' && isQuiet(deck, now)) return { deck, collapsed: true, lines: [], text: collapsedString(deck, now, cols - gutter) }
     let workers = deck.workers
     let more = 0
@@ -176,7 +178,7 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
       workers = workers.filter((w) => keep.has(w))
       more = deck.workers.length - CAP_WORKERS
     }
-    const lines = [{ kind: 'mate', a: deck.mate }, ...workers.map((a) => ({ kind: 'worker', a }))]
+    const lines: Line[] = [{ kind: 'mate', a: deck.mate }, ...workers.map((a): Line => ({ kind: 'worker', a }))]
     if (more) lines.push({ kind: 'more', text: `+${more} more` })
     return { deck, collapsed: false, lines, workers }
   })
@@ -185,23 +187,23 @@ export function plan(crew, { mode = 'collapse', now = 0, cols = COLUMNS } = {}) 
 }
 
 // Row-major cells of a Raster from strings, one colour, default background.
-export function packCells(rows, fg = DEFAULT_THEME.lane.rgb, colours) {
-  const words = []
-  rows.forEach((row, i) => [...row].forEach((ch, j) => words.push(ch.codePointAt(0), colours?.[i]?.[j] ?? fg, 0x01000000)))
+export function packCells(rows: string[], fg = DEFAULT_THEME.lane.rgb, colours?: number[][]) {
+  const words: number[] = []
+  rows.forEach((row, i) => [...row].forEach((ch, j) => words.push(ch.codePointAt(0)!, colours?.[i]?.[j] ?? fg, 0x01000000)))
   return new Uint8Array(Uint32Array.from(words).buffer).toBase64()
 }
 
-const two = (n) => String(n).padStart(2, '0')
-export const clock = (ms) => {
+const two = (n: number) => String(n).padStart(2, '0')
+export const clock = (ms: number) => {
   const d = new Date(ms)
   return two(d.getHours()) + ':' + two(d.getMinutes())
 }
 
 // Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width. Each name has its role tag in
 // front when the message knows it: `[fm] firstmate ▼ [sm] alpha-mate  text` (`[fm]` firstmate, `[sm]` second mate, `[w]` worker).
-const tag = (role) => (role ? `[${role}] ` : '')
-export function logParts(m, cols = COLUMNS, theme = DEFAULT_THEME) {
-  const dir = DIR[m.dir] ? m.dir : 'up'
+const tag = (role?: Role) => (role ? `[${role}] ` : '')
+export function logParts(m: Pick<Message, 'at' | 'dir' | 'from' | 'to' | 'fromRole' | 'toRole' | 'text'>, cols = COLUMNS, theme: Theme = DEFAULT_THEME) {
+  const dir: Dir = DIR[m.dir] ? m.dir : 'up'
   const d = { mark: DIR[dir].mark, color: theme[dir].text }
   const [time = '', from = '', mark = '', to = '', text = ''] = fitSegments(
     [clock(m.at) + ' ', tag(m.fromRole) + shortName(clean(m.from)) + ' ', d.mark, ' ' + tag(m.toRole) + shortName(clean(m.to)) + '  ', clean(m.text).trim()],
