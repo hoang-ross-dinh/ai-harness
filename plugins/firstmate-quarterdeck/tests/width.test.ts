@@ -40,7 +40,7 @@ test('a crew line takes the whole width: the last report grows, the name stays c
   const name = 'abcdefghijklmnop' // 16 characters
   const tails = WIDTHS.map((cols) => stationParts({ state: 'working', name, age: '1m', last: LONG.repeat(2) }, false, cols).tail)
   expect(tails.map((t) => width(t))).toEqual(WIDTHS.map((cols) => cols - 2 - 16)) // each fills its line, cut with …
-  expect(tails[3].endsWith('…') && tails[3].startsWith('  1m  a long report')).toBe(true)
+  expect(tails[3]!.endsWith('…') && tails[3]!.startsWith('  1m  a long report')).toBe(true)
   for (const cols of WIDTHS) {
     const p = stationParts({ state: 'working', name: shortName('a'.repeat(40)), age: '1m', last: LONG }, false, cols)
     expect(p.name).toBe('a'.repeat(15) + '…') // the name is cut at 16 whatever the width
@@ -66,8 +66,8 @@ for (const mates of [1, 3, 5]) {
       const deckLines = p.decks.flatMap((d: any, i: number) => new Deck(d, i, undefined).draw(table, cols, p.gutter).map(textOf))
       for (const l of deckLines) expect(width(l)).toBeLessThanOrEqual(cols - p.gutter) // the text beside the lanes
       if (cols >= 77) expect(deckLines.some((l: string) => width(l) > 50 - p.gutter)).toBe(true) // the extra width is used
-      for (const l of texts(quarterdeck(table, view))) expect(width(l)).toBeLessThanOrEqual(cols)
-      const rule = texts(quarterdeck(table, view)).find((l) => l.startsWith('── messages'))!
+      for (const l of texts(quarterdeck(table, view as never))) expect(width(l)).toBeLessThanOrEqual(cols)
+      const rule = texts(quarterdeck(table, view as never)).find((l) => l.startsWith('── messages'))!
       expect(width(rule)).toBe(cols)
     }
   })
@@ -76,7 +76,7 @@ for (const mates of [1, 3, 5]) {
     for (const cols of WIDTHS) {
       const p = plan(crewOf(mates) as never, { mode: 'cap', now: 2, cols })
       for (const m of [{ from: 'firstmate', to: 'm0', dir: 'down' }, { from: 'm0', to: 'firstmate', dir: 'up' }, { from: 'm0', to: 'w00', dir: 'down' }, { from: 'w01', to: 'm0', dir: 'up' }]) {
-        const path = flightPath(p, m)!
+        const path = flightPath(p, m as never)!
         expect(path.cells.length).toBeGreaterThan(1)
         for (const [r, c] of path.cells) {
           expect(r >= 0 && r < p.lanes.length).toBe(true)
@@ -106,7 +106,7 @@ test('the sample and the settings pane fit every width, with no row wider than t
       expect(keys.filter((k: string) => k.startsWith('blink:'))).toEqual(BLINK_NAMES.map((n) => 'blink:' + n)) // every choice is still there
       expect(keys.filter((k: string) => k.startsWith('refresh:'))).toEqual(REFRESH_NAMES.map((n) => 'refresh:' + n))
     }
-    for (const l of sampleLines(table as never, PRESETS.default, cols).flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
+    for (const l of sampleLines(table as never, PRESETS.default!, cols).flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
   }
 })
 

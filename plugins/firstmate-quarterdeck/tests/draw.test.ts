@@ -36,7 +36,7 @@ test('every mark is one code point and one column wide', () => {
 test('marks and the default colours follow the spec', () => {
   expect(Object.values(STATE).map((s: { mark: string }) => s.mark)).toEqual(['●', '○', '◆', '✖'])
   const d = PRESETS.default
-  expect([d.working.text, d.idle.text, d.waiting.text, d.stopped.text, d.down.text, d.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#87afff', '#00d75f'])
+  expect([d!.working.text, d!.idle.text, d!.waiting.text, d!.stopped.text, d!.down.text, d!.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#87afff', '#00d75f'])
 })
 
 test('a station line has the mark, short name, age and as much of the last report as the line holds', () => {
@@ -61,7 +61,7 @@ test('each second mate has its own lane: the lanes run side by side and turn rig
     '╰───── ', // no worker line: no branch, so the junction is a plain ─
   ])
   expect(p.gutter).toBe(7)
-  expect(p.decks.map((d: { mateRow: number }) => d.mateRow)).toEqual([1, 4, 6])
+  expect(p.decks.map((d) => d.mateRow)).toEqual([1, 4, 6])
   const drawn = p.lanes.map((r: string) => r.replace(/ +$/, '')).join('\n')
   expect(drawn).toContain('││╰─┬─')
   expect(drawn).not.toContain('││││') // the mate's own glyph is ┬ (left, right and down), not │
@@ -79,12 +79,12 @@ test('the gutter has one row per drawn line and n + 4 columns, and none for an e
 
 test('a lane ends at its mate: │ above the corner, ╰ at it, never │ below', () => {
   const p = plan(crew([1, 1, 1]) as never, { now: 0 })
-  p.decks.forEach((d: { mateRow: number }, i: number) => {
+  p.decks.forEach((d, i) => {
     const c = 2 - i
     for (let r = 0; r < p.lanes.length; r++) {
-      const ch = [...p.lanes[r]][c]
-      if (r < d.mateRow) expect(ch).toBe('│')
-      else if (r === d.mateRow) expect(ch).toBe('╰')
+      const ch = [...p.lanes[r]!][c]
+      if (r < d.mateRow!) expect(ch).toBe('│')
+      else if (r === d.mateRow!) expect(ch).toBe('╰')
       else expect(ch).not.toBe('│')
     }
   })
@@ -94,7 +94,7 @@ test('a log row reads time, sender, mark, receiver and text', () => {
   const at = new Date(2026, 0, 2, 23, 20).getTime()
   expect(clock(at)).toBe('23:20')
   const m = { at, from: 'firstmate', to: 'alpha-sample', dir: 'down', text: 'backoff option A' }
-  expect(logParts(m)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
+  expect(logParts(m as never)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
   expect(logString({ ...m, to: 'gamma-mate' })).toBe('23:20 firstmate ▼ gamma-mate  backoff option A')
 })
 
@@ -105,7 +105,7 @@ test('a log row tags both names with their role: [fm] firstmate, [sm] second mat
   expect(logString({ ...m, from: 'alpha-mate', to: 'alpha-worker', fromRole: 'sm', toRole: 'w' }, 80)).toBe('10:42 [sm] alpha-mate ▼ [w] alpha-worker  fix the lane')
   expect(logString({ ...m, dir: 'up', from: 'alpha-worker', to: 'alpha-mate', fromRole: 'w', toRole: 'sm' }, 80)).toBe('10:42 [w] alpha-worker ▲ [sm] alpha-mate  fix the lane')
   expect(logString({ ...m, from: 'x', to: 'y' }, 80)).toBe('10:42 x ▼ y  fix the lane') // no role known: no tag
-  expect(logParts({ ...m, from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm' }).from).toBe('[fm] firstmate ')
+  expect(logParts({ ...m, from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm' } as never).from).toBe('[fm] firstmate ')
   // a name is still cut at 16 characters, the tag is not part of that cut
   expect(logString({ ...m, from: 'a'.repeat(30), to: 'b', fromRole: 'sm', toRole: 'w' }, 80)).toBe('10:42 [sm] aaaaaaaaaaaaaaa… ▼ [w] b  fix the lane')
   // crew lines get no tag
@@ -119,7 +119,7 @@ const cols = (str: string) => {
   const chars = [...str]
   let n = 0
   for (let i = 0; i < chars.length; i++) {
-    const cp = chars[i].codePointAt(0)!
+    const cp = chars[i]!.codePointAt(0)!
     if ((cp >= 0x300 && cp <= 0x36f) || cp === 0x200b || cp === 0xfe0f) continue
     n += wide(cp) || chars[i + 1] === '\uFE0F' ? 2 : 1
   }
@@ -209,7 +209,7 @@ const deckLinesOf = (d: Node[]) => d.map(text)
 test('3 second mates with 1, 2 and 2 workers draw 3 decks with 2, 3 and 3 station lines on one lane gutter', () => {
   const { lanes, decks, tree } = drawn(crewOf([1, 2, 2]))
   expect(decks.map((d: Node[]) => d.length)).toEqual([2, 3, 3])
-  expect(lanes.props).toMatchObject({ columns: 7, rows: 1 + 2 + 3 + 3 })
+  expect(lanes!.props).toMatchObject({ columns: 7, rows: 1 + 2 + 3 + 3 })
   expect(find(tree, (n) => n.type === 'Raster')).toHaveLength(1) // one gutter Raster: no shared spine, no per-deck branch
   expect(find(tree, (n) => n.type === 'Box' && n.props.borderStyle)).toHaveLength(0) // no deck border
   const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
@@ -219,21 +219,21 @@ test('3 second mates with 1, 2 and 2 workers draw 3 decks with 2, 3 and 3 statio
 test('a worker line sits one column right of its mate line', () => {
   const { decks } = drawn(crewOf([2]))
   const [mate, worker] = deckLinesOf(decks[0])
-  expect(mate.startsWith('● ')).toBe(true)
-  expect(worker.startsWith(' ● ')).toBe(true)
+  expect(mate!.startsWith('● ')).toBe(true)
+  expect(worker!.startsWith(' ● ')).toBe(true)
 })
 
 test('10 workers in one deck, an empty crew, a deck with no workers and a remote deck all fit', () => {
   const big = drawn(crewOf([10]))
   expect(big.decks[0]).toHaveLength(11)
-  expect(big.lanes.props.rows).toBe(1 + 11)
+  expect(big.lanes!.props.rows).toBe(1 + 11)
   const empty = drawn(crewOf([]))
   expect(empty.decks).toEqual([])
   expect(empty.lanes).toBeUndefined() // no second mate: no lanes
   const none = drawn(crewOf([0]))
   expect(none.decks[0]).toHaveLength(1)
   const remote = crewOf([0])
-  remote.decks[0].mate = station('far-mate', { kind: 'secondmate', last: 'remote, not shown' }) as never
+  remote.decks[0]!.mate = station('far-mate', { kind: 'secondmate', last: 'remote, not shown' }) as never
   expect(deckLinesOf(drawn(remote).decks[0])[0]).toContain('remote, not shown')
 })
 

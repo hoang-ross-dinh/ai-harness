@@ -2,7 +2,8 @@
   "extends": "./.claude-plugin/types/tsconfig.json",
   "compilerOptions": {
     "verbatimModuleSyntax": true,
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["hooks/**/*.ts"]
+  "include": ["hooks/**/*.ts", "tests/**/*.ts"]
 }

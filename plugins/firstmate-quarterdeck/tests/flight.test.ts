@@ -9,7 +9,7 @@ import { st } from './helpers/stations.ts'
 
 const MIN = 60_000
 const deckOf = (id: string, lastAt: number | null, workers = [st('w1')], mateState = 'idle', extra: Record<string, unknown> = {}) => ({
-  mate: { ...st(id, mateState), kind: 'secondmate' }, workers, lastAt, ...extra,
+  mate: { ...st(id, mateState as never), kind: 'secondmate' }, workers, lastAt, ...extra,
 })
 const crew = (...decks: any[]) => ({ firstmate: st('firstmate', 'working'), decks, messages: [] })
 
@@ -17,19 +17,19 @@ const crew = (...decks: any[]) => ({ firstmate: st('firstmate', 'working'), deck
 
 test('a quiet deck draws as one line, as the spec shows it', () => {
   const quiet = deckOf('alpha-mate', NOW - 12 * MIN)
-  expect(isQuiet(quiet, NOW)).toBe(true)
-  expect(collapsedString(quiet, NOW)).toBe('alpha-mate ▸ 1 worker · quiet 12m')
-  expect(collapsedString(deckOf('b-mate', NOW - 12 * MIN, [st('a'), st('b')]), NOW)).toBe('b-mate ▸ 2 workers · quiet 12m')
-  expect(collapsedString(deckOf('c-mate', null, []), NOW)).toBe('c-mate ▸ 0 workers · quiet')
+  expect(isQuiet(quiet as never, NOW)).toBe(true)
+  expect(collapsedString(quiet as never, NOW)).toBe('alpha-mate ▸ 1 worker · quiet 12m')
+  expect(collapsedString(deckOf('b-mate', NOW - 12 * MIN, [st('a'), st('b')]) as never, NOW)).toBe('b-mate ▸ 2 workers · quiet 12m')
+  expect(collapsedString(deckOf('c-mate', null, []) as never, NOW)).toBe('c-mate ▸ 0 workers · quiet')
 })
 
 test('a deck opens for a recent message, a waiting or stopped agent, and a remote deck', () => {
-  expect(isQuiet(deckOf('a', NOW - 9 * MIN), NOW)).toBe(false)
-  expect(isQuiet(deckOf('a', NOW - 10 * MIN), NOW)).toBe(true)
-  expect(isQuiet(deckOf('a', NOW - 99 * MIN, [st('w', 'waiting')]), NOW)).toBe(false)
-  expect(isQuiet(deckOf('a', NOW - 99 * MIN, [st('w', 'stopped')]), NOW)).toBe(false)
-  expect(isQuiet(deckOf('a', NOW - 99 * MIN, [], 'waiting'), NOW)).toBe(false)
-  expect(isQuiet(deckOf('a', null, [], 'idle', { remote: true }), NOW)).toBe(false)
+  expect(isQuiet(deckOf('a', NOW - 9 * MIN) as never, NOW)).toBe(false)
+  expect(isQuiet(deckOf('a', NOW - 10 * MIN) as never, NOW)).toBe(true)
+  expect(isQuiet(deckOf('a', NOW - 99 * MIN, [st('w', 'waiting')]) as never, NOW)).toBe(false)
+  expect(isQuiet(deckOf('a', NOW - 99 * MIN, [st('w', 'stopped')]) as never, NOW)).toBe(false)
+  expect(isQuiet(deckOf('a', NOW - 99 * MIN, [], 'waiting') as never, NOW)).toBe(false)
+  expect(isQuiet(deckOf('a', null, [], 'idle', { remote: true }) as never, NOW)).toBe(false)
 })
 
 test('collapse changes the lanes: a quiet deck takes one row', () => {
@@ -45,18 +45,18 @@ test('cap mode shows the 2 most urgent workers per deck, in feed order, and +N m
   const workers = [st('idle-1'), st('idle-2'), st('work-1', 'working'), st('wait-1', 'waiting')]
   const p = plan(crew(deckOf('a', NOW - 99 * MIN, workers)), { mode: 'cap', now: NOW })
   const d = p.decks[0]
-  expect(d.collapsed).toBe(false) // cap mode never collapses
-  expect(d.workers.map((w: any) => w.id)).toEqual(['work-1', 'wait-1']) // the urgent pair, in the order of the feed
-  expect(d.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker', 'more'])
-  expect(d.lines[3].text).toBe('+2 more')
+  expect(d!.collapsed).toBe(false) // cap mode never collapses
+  expect(d!.workers!.map((w: any) => w.id)).toEqual(['work-1', 'wait-1']) // the urgent pair, in the order of the feed
+  expect(d!.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker', 'more'])
+  expect((d!.lines[3] as { text: string }).text).toBe('+2 more')
   expect(p.lanes).toEqual(['│    ', '╰─┬─ ', '  ├─ ', '  ├─ ', '  └─ ']) // the `+N more` line closes the branch
   const few = plan(crew(deckOf('a', null, [st('x'), st('y')])), { mode: 'cap', now: NOW }).decks[0]
-  expect(few.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker'])
+  expect(few!.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker'])
 })
 
 test('cap mode keeps the drawn order when a state changes: the urgency only picks which workers show', () => {
   const ids = (states: string[]) =>
-    plan(crew(deckOf('a', NOW - 99 * MIN, ['w1', 'w2', 'w3', 'w4'].map((id, i) => st(id, states[i])))), { mode: 'cap', now: NOW }).decks[0].workers.map((w: any) => w.id)
+    plan(crew(deckOf('a', NOW - 99 * MIN, ['w1', 'w2', 'w3', 'w4'].map((id, i) => st(id, states[i] as never)))), { mode: 'cap', now: NOW }).decks[0]!.workers!.map((w: any) => w.id)
   expect(ids(['idle', 'idle', 'idle', 'idle'])).toEqual(['w1', 'w2'])
   expect(ids(['working', 'idle', 'idle', 'idle'])).toEqual(['w1', 'w2']) // w1 starts working: it stays on top
   expect(ids(['idle', 'idle', 'working', 'idle'])).toEqual(['w1', 'w3']) // w3 joins the set (w1 is the first idle one left), drawn in feed order
@@ -74,10 +74,10 @@ test('a down flight to a second mate runs down its own lane, round the corner an
   const path = flightPath(open, { from: 'firstmate', to: 'beta-mate', dir: 'down' })!
   expect(path.key).toBe('lanes')
   expect(open.lanes).toEqual(['││    ', '│╰─┬─ ', '│  ├─ ', '│  └─ ', '╰──┬─ ', '   └─ '])
-  const mateRow = open.decks[1].mateRow
+  const mateRow = open.decks[1]!.mateRow
   expect(path.cells[0]).toEqual([0, 0])
-  expect(path.cells.slice(0, mateRow + 1).every(([, c]: number[]) => c === 0)).toBe(true) // straight down lane 0
-  expect(path.cells.slice(mateRow + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3], [mateRow, 4]]) // right along the dashes, over the ┬ at 3, to the ─ at 4
+  expect(path.cells.slice(0, mateRow! + 1).every(([, c]) => c === 0)).toBe(true) // straight down lane 0
+  expect(path.cells.slice(mateRow! + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3], [mateRow, 4]]) // right along the dashes, over the ┬ at 3, to the ─ at 4
   const alpha = flightPath(open, { from: 'firstmate', to: 'alpha-mate', dir: 'down' })!
   expect(alpha.cells).toEqual([[0, 1], [1, 1], [1, 2], [1, 3], [1, 4]])
   const up = flightPath(open, { from: 'beta-mate', to: 'firstmate', dir: 'up' })!
@@ -102,7 +102,7 @@ test('a hop that is not drawn has no path', () => {
 
 test('a flight arrives after length-1 frames and is gone after its trail leaves', () => {
   const path = flightPath(open, { from: 'beta-mate', to: 'w3', dir: 'down' })!
-  const f = makeFlight(path, { dir: 'down' })
+  const f = makeFlight(path, { dir: 'down' } as never)
   const L = path.cells.length
   let frames = 0
   while (f.pos < f.cells.length - 1) {
@@ -117,7 +117,7 @@ test('a flight arrives after length-1 frames and is gone after its trail leaves'
 test('painting puts the dot at the head and a fading trail behind, and leaves the lane thin gray', () => {
   const rows = ['│ ', '├─', '└─']
   const path = { key: 'lanes', cells: [[0, 0], [1, 0], [1, 1], [2, 1]] }
-  const f = Object.assign(makeFlight(path, { dir: 'down' }), { pos: 3 })
+  const f = Object.assign(makeFlight(path as never, { dir: 'down' } as never), { pos: 3 })
   const at = (words: number[], r: number, c: number) => cell({ cells: pack(words), columns: 2 }, r, c)
   const w = paintTriplets(rows, 'lanes', [f])
   expect(at(w, 2, 1).ch).toBe('●')
@@ -173,8 +173,8 @@ test('two messages in one refresh fly at the same time on their own paths', asyn
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(new Set(journal.blits.map((b) => b.key))).toEqual(new Set(['lanes'])) // one Raster: both dots are in the same blit
-  expect(cell(journal.blits[0], 1, 0)).toEqual({ ch: '●', fg: BLUE }) // the instruction, down the lane
-  expect(cell(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
+  expect(cell(journal.blits[0] as never, 1, 0)).toEqual({ ch: '●', fg: BLUE }) // the instruction, down the lane
+  expect(cell(journal.blits[0] as never, 2, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
 })
 
 test('/quarterdeck cap and /quarterdeck collapse switch the mode and keep it in the store', async ($, on) => {
@@ -214,11 +214,11 @@ test('an instruction flies down its lane in blue, one cell per frame', async ($,
   await clock.advance(2000)
   await clock.advance(FRAME_MS) // frame 1: the dot is on the second cell of the path
   const first = journal.blits[0]
-  expect(first.key).toBe('lanes')
-  expect(cell(first, 1, 0)).toEqual({ ch: '●', fg: BLUE })
-  expect(cell(first, 0, 0).ch).toBe('•') // the trail behind it
+  expect(first!.key).toBe('lanes')
+  expect(cell(first as never, 1, 0)).toEqual({ ch: '●', fg: BLUE })
+  expect(cell(first as never, 0, 0).ch).toBe('•') // the trail behind it
   await clock.advance(FRAME_MS)
-  expect(cell(journal.blits[1], 1, 1).ch).toBe('●') // round the corner and along the ─ to the ╮
+  expect(cell(journal.blits[1] as never, 1, 1).ch).toBe('●') // round the corner and along the ─ to the ╮
 })
 
 test('a worker report flies up from its worker line in green and arrives on the last cell after length-1 frames', async ($, on) => {
@@ -226,10 +226,10 @@ test('a worker report flies up from its worker line in green and arrives on the 
   append(fs, statusOf('alpha-sample'), `working [at=${NOW / 1000}]: step\n`)
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
-  expect(journal.blits[0].key).toBe('lanes')
-  expect(cell(journal.blits[0], 2, 2)).toEqual({ ch: '●', fg: GREEN })
+  expect(journal.blits[0]!.key).toBe('lanes')
+  expect(cell(journal.blits[0] as never, 2, 2)).toEqual({ ch: '●', fg: GREEN })
   await clock.advance(FRAME_MS)
-  expect(cell(journal.blits[1], 1, 2).ch).toBe('●') // the dot is over the ┬; the path has 4 cells and ends right of it after 3 frames
+  expect(cell(journal.blits[1] as never, 1, 2).ch).toBe('●') // the dot is over the ┬; the path has 4 cells and ends right of it after 3 frames
 })
 
 test('closing the pane mid-flight stops every blit and timer', async ($, on) => {
@@ -282,18 +282,18 @@ test('a burst of 50 reports on one path makes one flight', async ($, on) => {
 test('a layout change moves a flight to its hop on the new lanes, and drops it when the hop is not drawn', () => {
   const m = { from: 'w2', to: 'beta-mate', dir: 'up' }
   const a = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - MIN, [st('w2')])), { now: NOW })
-  const f = Object.assign(makeFlight(flightPath(a, m)!, m), { pos: 1 })
+  const f = Object.assign(makeFlight(flightPath(a, m as never)!, m as never), { pos: 1 })
   expect(f.follow(a)).toEqual(f) // same layout: nothing changes
   const reordered = plan(crew(deckOf('beta-mate', NOW - MIN, [st('w2')]), deckOf('alpha-mate', NOW - MIN, [st('w1')])), { now: NOW })
   const moved = f.follow(reordered)!
-  expect(moved.cells).toEqual(flightPath(reordered, m)!.cells) // beta-mate is on the first row and the right lane now
+  expect(moved.cells).toEqual(flightPath(reordered, m as never)!.cells) // beta-mate is on the first row and the right lane now
   expect(moved.cells).not.toEqual(f.cells)
   expect(moved.pos).toBe(1) // the dot keeps its step
   const third = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - MIN, [st('w2')]), deckOf('gamma-mate', NOW - MIN, [])), { now: NOW })
-  expect(f.follow(third)!.cells).toEqual(flightPath(third, m)!.cells) // a third lane moves every mate's lane, the flight follows
+  expect(f.follow(third)!.cells).toEqual(flightPath(third, m as never)!.cells) // a third lane moves every mate's lane, the flight follows
   const collapsed = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1')]), deckOf('beta-mate', NOW - 99 * MIN, [st('w2')])), { now: NOW })
   expect(f.follow(collapsed)).toBeNull() // the worker is not drawn
-  const late = Object.assign(makeFlight(flightPath(a, m)!, m), { pos: 99 })
+  const late = Object.assign(makeFlight(flightPath(a, m as never)!, m as never), { pos: 99 })
   expect(late.follow(reordered)!.pos).toBe(moved.cells.length - 1 + TRAIL) // a long dot waits at the end of a shorter path
 })
 

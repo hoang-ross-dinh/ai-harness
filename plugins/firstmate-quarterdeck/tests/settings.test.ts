@@ -21,7 +21,7 @@ const hexOf = (n: number) => '#' + n.toString(16).padStart(6, '0')
 
 test('there are 4 presets, each colours every role and none repeats another', () => {
   expect(PRESET_NAMES).toEqual(['default', 'high-contrast', 'colour-blind', 'monochrome'])
-  expect(PRESET_NAMES.map((n) => PRESETS[n as keyof typeof PRESETS].label)).toEqual(['default', 'high-contrast', 'colour-blind safe', 'monochrome'])
+  expect(PRESET_NAMES.map((n) => PRESETS[n as keyof typeof PRESETS]!.label)).toEqual(['default', 'high-contrast', 'colour-blind safe', 'monochrome'])
   for (const n of PRESET_NAMES) for (const r of ROLES) {
     const c = (PRESETS as any)[n][r]
     expect(typeof c.text).toBe('string')
@@ -33,12 +33,12 @@ test('there are 4 presets, each colours every role and none repeats another', ()
 
 test('the colour-blind preset gives the 4 states and the 2 directions 6 distinct colours, none of them a red-green pair', () => {
   const cb = PRESETS['colour-blind']
-  expect(new Set([cb.working, cb.idle, cb.waiting, cb.stopped, cb.down, cb.up].map((c) => c.rgb)).size).toBe(6)
+  expect(new Set([cb!.working, cb!.idle, cb!.waiting, cb!.stopped, cb!.down, cb!.up].map((c) => c.rgb)).size).toBe(6)
   // Okabe-Ito: no pure red or green hue, so a red-green deficiency still tells every pair apart by hue or lightness
-  for (const c of [cb.working, cb.idle, cb.waiting, cb.stopped, cb.down, cb.up]) {
+  for (const c of [cb!.working, cb!.idle, cb!.waiting, cb!.stopped, cb!.down, cb!.up]) {
     const [r, g, b] = [16, 8, 0].map((s) => (c.rgb >> s) & 255)
-    expect(g > 200 && r < 60 && b < 60).toBe(false) // pure green
-    expect(r > 200 && g < 60 && b < 60).toBe(false) // pure red
+    expect(g! > 200 && r! < 60 && b! < 60).toBe(false) // pure green
+    expect(r! > 200 && g! < 60 && b! < 60).toBe(false) // pure red
   }
 })
 
@@ -49,7 +49,7 @@ test('every preset draws instructions and reports in colours that stay apart, al
     expect(dE(down.rgb, up.rgb)).toBeGreaterThanOrEqual(30)
     expect(dE(down.rgb, up.rgb, 'deutan')).toBeGreaterThanOrEqual(25) // high-contrast #00afff against magenta was 1 here
   }
-  const d = PRESETS.default.down.rgb // the default instruction colour is blue: a later edit cannot go back to cyan
+  const d = PRESETS.default!.down.rgb // the default instruction colour is blue: a later edit cannot go back to cyan
   expect([d & 255, (d >> 8) & 255, (d >> 16) & 255].map((x, _, a) => x === Math.max(...a))).toEqual([true, false, false])
   expect(d & 255).toBeGreaterThanOrEqual(0xc0)
 })
@@ -60,8 +60,8 @@ test('monochrome is gray only and keeps the two flight directions a clear shade 
     expect([v & 255, (v >> 8) & 255, (v >> 16) & 255].every((x, _, a) => x === a[0])).toBe(true)
   }
   const m = PRESETS.monochrome
-  expect(Math.abs((m.down.rgb & 255) - (m.up.rgb & 255))).toBeGreaterThanOrEqual(64)
-  expect(Math.abs((m.up.rgb & 255) - (m.lane.rgb & 255))).toBeGreaterThanOrEqual(24) // a report is not lost on the lane
+  expect(Math.abs((m!.down.rgb & 255) - (m!.up.rgb & 255))).toBeGreaterThanOrEqual(64)
+  expect(Math.abs((m!.up.rgb & 255) - (m!.lane.rgb & 255))).toBeGreaterThanOrEqual(24) // a report is not lost on the lane
 })
 
 test('the row words of the Preset row are names the command accepts', () => {
@@ -122,11 +122,11 @@ test('the sample draws its marks and the lanes in the highlighted preset, and no
 
 test('the sample is 4 lines: the firstmate, a second mate, a worker and a log line, and it fits the pane', () => {
   for (const cols of [50, 45, 30, 24]) {
-    const lines = sampleLines(table as never, PRESETS.default, cols)
-    expect(lines.reduce((n, l) => n + treeRows(l), 0)).toBe(4)
+    const lines = sampleLines(table as never, PRESETS.default!, cols)
+    expect(lines.reduce((n: number, l) => n + treeRows(l as never), 0)).toBe(4)
     for (const l of lines.flatMap((n) => walk(n)).filter((n) => n.type === 'Text').map(textOf)) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  const [deck, log] = sampleLines(table as never, PRESETS.default, 50)
+  const [deck, log] = sampleLines(table as never, PRESETS.default!, 50)
   const stations = walk(deck).filter((n) => n.type === 'Text' && (n.props.key === 'fm' || /^st-/.test(n.props.key ?? ''))).map(textOf)
   expect(stations).toHaveLength(3)
   expect(stations.map((t) => /(firstmate|alpha-mate|alpha-worker-1)/.exec(t)![1])).toEqual(['firstmate', 'alpha-mate', 'alpha-worker-1'])
@@ -155,7 +155,7 @@ test('the picker pane draws the preset and blink buttons and the sample follows 
   expect((await ui.findAll({ type: 'Button' })).length).toBe(4 + 5 + 3 + 4 + 4 + 1) // 4 presets, 5 blink times, 3 speeds, 4 styles, 4 refresh intervals and the Legend… button
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeDefined()
   await ui.unmount()
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' } as never)
   ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /sample: monochrome/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeUndefined()
@@ -198,7 +198,7 @@ test('the choice survives a restart: a new session draws the stored preset', asy
   await $.command.run(COMMAND)
   await clock.advance(0)
   const tree = JSON.stringify(await $.ui.render({ ...RENDER } as never))
-  expect(tree).toContain(`"color":"${hexOf(PRESETS.monochrome.working.rgb)}"`)
+  expect(tree).toContain(`"color":"${hexOf(PRESETS.monochrome!.working.rgb)}"`)
   expect(tree).not.toContain('"color":"green"')
   await $.command.run({ ...SETTINGS, args: 'high-contrast' })
   await $.command.run(COMMAND) // close
@@ -224,8 +224,8 @@ test('the demo draws the saved preset', async ($, on) => {
   await $.command.run({ ...COMMAND, command: 'quarterdeck-demo' })
   await clock.advance(1000)
   await clock.advance(FRAME_MS * 3)
-  expect(journal.blits.some((b) => fgs(b).has(PRESETS['high-contrast'].down.rgb))).toBe(true) // the first instruction, in high-contrast blue
-  expect(journal.blits.some((b) => fgs(b).has(PRESETS.default.down.rgb))).toBe(false)
+  expect(journal.blits.some((b) => fgs(b).has(PRESETS['high-contrast']!.down.rgb))).toBe(true) // the first instruction, in high-contrast blue
+  expect(journal.blits.some((b) => fgs(b).has(PRESETS.default!.down.rgb))).toBe(false)
 })
 
 test('a flight in the air takes the new colour at the next frame', async ($, on) => {
@@ -241,7 +241,7 @@ test('a flight in the air takes the new colour at the next frame', async ($, on)
   expect(after.length).toBeGreaterThan(0) // the flight was alive and drew a frame
   const grayOnly = (b: any) => [...fgs(b)].every((v) => (v & 255) === ((v >> 8) & 255) && (v & 255) === ((v >> 16) & 255))
   expect(after.every(grayOnly)).toBe(true) // no blue of the old preset is left in the air
-  expect(after.some((b) => [...fgs(b)].some((v) => v !== PRESETS.monochrome.lane.rgb))).toBe(true) // and a trail is still drawn
+  expect(after.some((b) => [...fgs(b)].some((v) => v !== PRESETS.monochrome!.lane.rgb))).toBe(true) // and a trail is still drawn
 })
 
 test('the mod stays view only while the picker runs', async ($, on) => {
@@ -291,7 +291,7 @@ for (const how of ['escape', 'repeat', 'enter'] as const) {
     const now = [w.journal.blits.length, w.journal.panesCalls, w.calls.reads.length, w.calls.runs.length]
     expect([now[0], now[2], now[3]]).toEqual([seen[0], seen[2], seen[3]])
     // after Escape the sample timer asks once whether its pane is up, finds it gone and stops
-    expect(now[1] - seen[1]).toBeLessThanOrEqual(how === 'escape' ? 1 : 0)
+    expect(now[1]! - seen[1]!).toBeLessThanOrEqual(how === 'escape' ? 1 : 0)
   })
 }
 
@@ -367,7 +367,7 @@ test('Enter on a blink time saves it under blink, closes the pane and sets the l
   const { journal, stored, clock } = world(on, { now: NOW })
   await $.session.start(START)
   await $.command.run(SETTINGS)
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:5s' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:5s' } as never)
   let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /sample: default · blink 5s/ })).toBeDefined()
   await ui.press({ key: 'blink:5s' })
@@ -380,7 +380,7 @@ test('Enter on a blink time saves it under blink, closes the pane and sets the l
   expect(journal.invalidations).toBeGreaterThan(0)
   await $.command.run(SETTINGS) // reopen: the saved one is marked
   ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Button', label: '5s ✓' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', label: '5s ✓' } as never)).toBeDefined()
   await ui.unmount()
 })
 
@@ -389,7 +389,7 @@ test('a stored blink that names no time falls back to 2s, and closing the pane s
   await $.session.start(START)
   await $.command.run(SETTINGS)
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect(await ui.find({ type: 'Button', label: '2s ✓' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', label: '2s ✓' } as never)).toBeDefined()
   await ui.unmount()
   await $.command.run(SETTINGS) // close
   await clock.advance(0)
@@ -426,7 +426,7 @@ const luminance = (rgb: number) => {
 }
 
 test('the default instruction colour is the light blue #87afff, close to the report green in lightness and not cyan', () => {
-  const { down, up } = PRESETS.default
+  const { down, up } = PRESETS.default!
   expect(down.rgb).toBe(0x87afff)
   expect(down.text).toBe('#87afff')
   expect(luminance(down.rgb)).toBeGreaterThanOrEqual(0.4)
@@ -449,7 +449,7 @@ test('the ring on the blink choice off redraws the pane at once: the sample line
   await $.session.start(START)
   await $.command.run(SETTINGS)
   const before = journal.invalidations
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:off' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:off' } as never)
   expect(journal.invalidations).toBeGreaterThan(before) // a draw is asked for, although no name blinks
   const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /sample: default · blink off/ })).toBeDefined()

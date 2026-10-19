@@ -31,7 +31,7 @@ export function fake(fs: Fs, over: { failRead?: Set<string>; hangRead?: Set<stri
     for (const path of fs.keys()) {
       if (!path.startsWith(dir + '/')) continue
       const [first, ...rest] = path.slice(dir.length + 1).split('/')
-      out.set(first, { name: first, kind: rest.length ? 'dir' : 'file' })
+      out.set(first!, { name: first!, kind: rest.length ? 'dir' : 'file' })
     }
     return [...out.values()]
   }
@@ -121,11 +121,12 @@ export function world(
     return { value: [...pane.ups].map((id) => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })) }
   })
   on('ui.blit', async (_$, e) => {
-    journal.blits.push({ key: e.key, cells: e.cells, columns: e.columns, rows: e.rows })
+    const b = e as unknown as { key: string; cells: string; columns?: number; rows?: number } // the Raster form of the blit
+    journal.blits.push({ key: b.key, cells: b.cells, columns: b.columns, rows: b.rows })
     await over.onBlit?.(_$, journal.blits.length) // a test may act while a frame is being painted
     return { value: {} }
   })
-  on('ui.focus', async () => ({ value: {} as never }))
+  on('ui.focus', async () => ({ value: {} as never }) as never)
   on('ui.invalidate', async () => {
     journal.invalidations += 1
     return { value: undefined }
@@ -154,7 +155,7 @@ export function world(
 }
 
 
-export const RENDER = { plugin: 'firstmate-quarterdeck', surface: 'terminal' as const, component: 'Pane' as const, requestId: 'quarterdeck', viewport: { columns: 50, rows: 30 }, props: { title: 'Quarterdeck', isFocused: false, bodyColumns: 50, placement: 'inline', scroll: { offset: 0, bodyRows: 28 }, view: {} } }
+export const RENDER = { plugin: 'firstmate-quarterdeck', surface: 'terminal' as const, component: 'Pane' as const, requestId: 'quarterdeck', viewport: { columns: 50, rows: 30 }, props: { title: 'Quarterdeck', isFocused: false, bodyColumns: 50, placement: 'inline' as const, scroll: { offset: 0, bodyRows: 28 }, view: {} } }
 
 export const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 export const iso = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')

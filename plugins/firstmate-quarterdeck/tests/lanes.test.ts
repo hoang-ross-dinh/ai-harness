@@ -7,16 +7,16 @@ import { COMMAND, iso, MATE_HOME, MSG, NOW, ROOT, START, world } from './helpers
 import { glyph } from './helpers/cells.ts'
 import { st } from './helpers/stations.ts'
 
-const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate' }, workers: ws.map(st), lastAt: NOW })
+const deck = (id: string, ws: string[]) => ({ mate: { ...st(id), kind: 'secondmate' }, workers: ws.map(st as never), lastAt: NOW })
 const crew = (...decks: any[]) => ({ firstmate: st('firstmate'), decks, messages: [] })
 const twoDecks = plan(crew(deck('alpha-mate', ['w1', 'w2']), deck('beta-mate', ['w3'])), { now: NOW })
-const adjacent = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1
+const adjacent = (a: number[], b: number[]) => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) === 1
 
 test('a junction draws the glyph of the directions it joins, and a stub to its station', () => {
   const draw = (joins: string) => {
     const g = [Array(4).fill(' ')]
     new Junction(0, 1, joins).draw(g)
-    return g[0].join('')
+    return g[0]!.join('')
   }
   expect(draw('ld')).toBe(' ┬─ ') // the mate: left, bottom and right
   expect(draw('l')).toBe(' ── ') // a mate with no workers: a plain run
@@ -78,17 +78,17 @@ test('a relay walks on: the hops of a chain join on the mate stub, one cell per 
   const up = hops({ from: 'w2', to: 'alpha-mate', dir: 'up' }, { from: 'alpha-mate', to: 'firstmate', dir: 'up' })
   const down = hops({ from: 'firstmate', to: 'beta-mate', dir: 'down' }, { from: 'beta-mate', to: 'w3', dir: 'down' })
   for (const h of [up, down]) {
-    expect(h[0].at(-1)).toEqual(h[1][0]) // the flight in ends where the flight out starts: the ─ right of the ┬
-    const cells = chain(h)
-    cells.slice(1).forEach((c: number[], i: number) => expect(adjacent(cells[i], c)).toBe(true)) // one cell per step, no pause
+    expect(h[0]!.at(-1)).toEqual(h[1]![0]) // the flight in ends where the flight out starts: the ─ right of the ┬
+    const cells = chain(h as never)
+    cells.slice(1).forEach((c: number[], i: number) => expect(adjacent(cells[i]!, c)).toBe(true)) // one cell per step, no pause
   }
-  const stub = up[0].at(-1)!
+  const stub = up[0]!.at(-1)!
   expect(stub).toEqual([1, 4]) // alpha-mate's ─ right of its ┬ at (1, 3)
-  expect(chain(up).filter((c: number[]) => c.join() === '1,3')).toHaveLength(2) // the report crosses the ┬ into the mate and again out
+  expect(chain(up as never).filter((c: number[]) => c.join() === '1,3')).toHaveLength(2) // the report crosses the ┬ into the mate and again out
 })
 
 test('a relay starts on the frame after the hop before it arrives', () => {
-  const a = { dir: 'up', msg: { from: 'w2', to: 'alpha-mate', at: 5 }, cells: [1, 2, 3, 4], pos: 1 }
+  const a: any = { dir: 'up', msg: { from: 'w2', to: 'alpha-mate', at: 5 }, cells: [1, 2, 3, 4], pos: 1 }
   expect(startPos([a], { from: 'alpha-mate', to: 'firstmate', dir: 'up', at: 5 })).toBe(-3) // 2 steps to arrive, then 1
   expect(startPos([a], { from: 'alpha-mate', to: 'firstmate', dir: 'down', at: 5 })).toBe(0) // another direction
   expect(startPos([a], { from: 'alpha-mate', to: 'firstmate', dir: 'up', at: 4 })).toBe(0) // sent before it: not its relay
@@ -112,10 +112,10 @@ test('a worker report relayed by its mate in the same refresh crosses the ┬ on
     const at: number[][] = []
     for (let r = 0; r < b.rows!; r++) for (let c = 0; c < b.columns!; c++) if (glyph(b, r, c) === '●') at.push([r, c])
     expect(at).toHaveLength(1) // one head on the Raster at every frame
-    heads.push(at[0])
+    heads.push(at[0]!)
   }
   expect(heads).toEqual([[2, 2], [1, 2], [1, 3], [1, 2], [1, 1]]) // up the branch, over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬, left
-  heads.slice(1).forEach((h, i) => expect(adjacent(heads[i], h)).toBe(true))
+  heads.slice(1).forEach((h, i) => expect(adjacent(heads[i]!, h)).toBe(true))
 })
 
 const heads = (b: { cells: string; columns?: number; rows?: number }) => {
@@ -137,7 +137,7 @@ test('a down relay with the same second as its instruction walks on the same way
     await clock.advance(FRAME_MS)
     const h = heads(journal.blits.at(-1)!)
     expect(h).toHaveLength(1)
-    seen.push(h[0])
+    seen.push(h[0]!)
   }
   expect(seen).toEqual([[1, 0], [1, 1], [1, 2], [1, 3], [1, 2], [2, 2], [2, 3]]) // down the lane, over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬, down to the worker
 })
@@ -179,8 +179,8 @@ test('the demo flights walk through the ┬ with a head on every frame and no ga
     expect(run.length).toBeGreaterThanOrEqual(1) // a short hop has one cell
     run.forEach((h, i) => {
       expect(h, `second ${sec}`).toHaveLength(1) // a head on every frame, never two
-      if (i) expect(adjacent(run[i - 1][0], h[0])).toBe(true) // one cell per frame, through the ┬
+      if (i) expect(adjacent(run[i - 1]![0]!, h[0]!)).toBe(true) // one cell per frame, through the ┬
     })
-    expect(new Set(run.map((h) => h[0].join())).size).toBe(run.length) // no cell twice
+    expect(new Set(run.map((h) => h[0]!.join())).size).toBe(run.length) // no cell twice
   }
 })

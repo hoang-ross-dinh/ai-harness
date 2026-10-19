@@ -97,8 +97,8 @@ test('Flight.step reports the arrival once, and a flight that follows a new layo
 test('a blinking station reverses its name only: the mark, the age and the text stay as they are', () => {
   const a = { id: 'alpha-mate', kind: 'secondmate', name: 'alpha-mate', state: 'working', age: '1m', last: 'on track' }
   for (const firstmate of [false, true]) {
-    const on: any = new Station(a, { firstmate, reversed: true }).draw(table as never, 'k', 50)
-    const off: any = new Station(a, { firstmate }).draw(table as never, 'k', 50)
+    const on: any = new Station(a as never, { firstmate, reversed: true }).draw(table as never, 'k', 50)
+    const off: any = new Station(a as never, { firstmate }).draw(table as never, 'k', 50)
     const [, mark, name, tail] = on.children
     expect(name.props.inverse).toBe(true)
     expect(textOf(name)).toBe('alpha-mate')
@@ -159,23 +159,23 @@ async function sample($: any, clock: any, ms: number) {
   return seen
 }
 // The times of the first and last sample of each run of consecutive samples: the edges of the blink, to 50 ms.
-const edges = (times: number[]) => times.filter((t, i) => i === 0 || t - times[i - 1] > 50).map((t) => t)
+const edges = (times: number[]) => times.filter((t, i) => i === 0 || t - times[i - 1]! > 50).map((t) => t)
 
 test('the firstmate and a worker blink every 250 ms for the blink time too, from their own arrival', async ($, on) => {
   const { clock, fs } = await started($, on, { store: OLD })
   report(fs, 'alpha-mate') // a mate report: the receiver is the firstmate
   const a = await sample($, clock, 4500)
   expect(Object.keys(a)).toEqual(['firstmate'])
-  const starts = edges(a.firstmate) // 4 reverse periods of 250 ms, 500 ms apart
+  const starts = edges(a.firstmate!) // 4 reverse periods of 250 ms, 500 ms apart
   expect(starts).toHaveLength(4)
-  starts.slice(1).forEach((t, i) => expect(t - starts[i]).toBe(500))
+  starts.slice(1).forEach((t, i) => expect(t - starts[i]!).toBe(500))
   fs.set(`${MATE_HOME}/state/alpha-sample.inbox/001.msg`, MSG('2026-01-02T10:00:01Z', 'go on')) // an instruction: the receiver is the worker
   const w = await sample($, clock, 4500)
   expect(Object.keys(w)).toEqual(['alpha-sample'])
-  const ws = edges(w['alpha-sample'])
+  const ws = edges(w['alpha-sample']!)
   expect(ws).toHaveLength(4)
-  ws.slice(1).forEach((t, i) => expect(t - ws[i]).toBe(500))
-  expect(w['alpha-sample'].length).toBe(4 * 5) // each reverse period is 5 samples of 50 ms
+  ws.slice(1).forEach((t, i) => expect(t - ws[i]!).toBe(500))
+  expect(w['alpha-sample']!.length).toBe(4 * 5) // each reverse period is 5 samples of 50 ms
 })
 
 test('two receivers blink independently, each 250 ms from its own arrival', async ($, on) => {
@@ -188,8 +188,8 @@ test('two receivers blink independently, each 250 ms from its own arrival', asyn
   expect(fm?.length).toBeGreaterThan(0)
   expect(mate?.length).toBeGreaterThan(0)
   for (const times of [fm, mate]) {
-    const e = edges(times)
-    e.slice(1).forEach((t, i) => expect(t - e[i]).toBe(500)) // 250 ms on, 250 ms off, whatever the start
+    const e = edges(times!)
+    e.slice(1).forEach((t, i) => expect(t - e[i]!).toBe(500)) // 250 ms on, 250 ms off, whatever the start
   }
 })
 

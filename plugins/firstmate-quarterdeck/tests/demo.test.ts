@@ -68,7 +68,7 @@ test('the scenario is in time order in whole seconds, and events that must stay 
 test('the mock gives raw record texts that the feed parsers read, with whole-second times', () => {
   const { files } = view(TOUR.length)
   expect(typeof files.secondmates).toBe('string')
-  expect(files.windows.every((w: string) => w.startsWith('sess:fm-'))).toBe(true)
+  expect(files.windows!.every((w: string) => w.startsWith('sess:fm-'))).toBe(true)
   let status = 0, inbox = 0, busy = 0
   for (const home of Object.values(files.homes) as any[]) {
     for (const t of Object.values(home.status) as string[]) for (const l of t.split('\n').filter(Boolean)) {
@@ -99,7 +99,7 @@ test('the live reader on the same records gives the same crew as the mock', asyn
     for (const part of ['meta', 'status', 'busy'] as const) for (const [id, t] of Object.entries(home[part]) as [string, string][]) if (t) fs.set(`${root}/state/${id}.${part === 'busy' ? 'busy-state' : part}`, t)
     for (const [id, msgs] of Object.entries(home.inbox) as [string, Record<string, string>][]) for (const [n, t] of Object.entries(msgs)) fs.set(`${root}/state/${id}.inbox/${n}`, t)
   }
-  const { $ } = fake(fs, { tmux: async () => ({ exitCode: 0, stdout: files.windows.join('\n') }) })
+  const { $ } = fake(fs, { tmux: async () => ({ exitCode: 0, stdout: files.windows!.join('\n') }) })
   const read = await readFiles($ as never, createCache(), '/fm')
   expect(buildCrew(read as never, at(46))).toEqual(buildCrew(files as never, at(46)))
 })
@@ -148,13 +148,13 @@ test('the busy-state record gives working and idle, and a closed window gives st
 })
 
 test('gamma-mate goes quiet at 30 s and its deck collapses, then reopens with a message, and collapse returns after cap', () => {
-  const open = (s: number) => !view(s).p.decks[2].collapsed
+  const open = (s: number) => !view(s).p.decks[2]!.collapsed
   expect(open(29)).toBe(true)
   expect(open(31)).toBe(false)
   const { p } = view(35)
-  expect(p.decks[0].collapsed || p.decks[1].collapsed).toBe(false)
-  expect(p.decks[2].text).toBe(collapsedString(p.decks[2].deck, at(35)))
-  expect(p.decks[2].text).toBe('gamma-mate ▸ 2 workers · quiet 12m')
+  expect(p.decks[0]!.collapsed || p.decks[1]!.collapsed).toBe(false)
+  expect(p.decks[2]!.text).toBe(collapsedString(p.decks[2]!.deck, at(35)))
+  expect(p.decks[2]!.text).toBe('gamma-mate ▸ 2 workers · quiet 12m')
   expect(open(45)).toBe(true) // cap mode never collapses
   expect(view(53).mode).toBe('collapse')
   expect(open(57)).toBe(false)
@@ -165,8 +165,8 @@ test('gamma-mate goes quiet at 30 s and its deck collapses, then reopens with a 
 test('cap mode shows 2 workers of alpha-mate and +2 more, from 40 s to 52 s', () => {
   const { mode, p } = view(46)
   expect(mode).toBe('cap')
-  expect(p.decks[0].workers).toHaveLength(2)
-  expect(p.decks[0].lines.at(-1)).toEqual({ kind: 'more', text: '+2 more' })
+  expect(p.decks[0]!.workers).toHaveLength(2)
+  expect(p.decks[0]!.lines.at(-1)).toEqual({ kind: 'more', text: '+2 more' })
   expect(view(39).mode).toBe('collapse')
   expect(view(52).mode).toBe('collapse')
 })
@@ -186,10 +186,10 @@ test('the demo draws one lane per second mate, as the captain asked', () => {
 
 test('every message after the first refresh flies once on a drawn path, none twice', () => {
   const all = ticks(TOUR.length)
-  expect(all[0].flights).toEqual([]) // the first refresh flies nothing
+  expect(all[0]!.flights).toEqual([]) // the first refresh flies nothing
   const flown = all.flatMap((t) => t.flights)
   const total = all.at(-1)!.v.crew.messages.length
-  expect(flown).toHaveLength(total - all[0].v.crew.messages.length)
+  expect(flown).toHaveLength(total - all[0]!.v.crew.messages.length)
   expect(new Set(flown.map((m) => m.id)).size).toBe(flown.length)
   for (const t of all) {
     const keys = t.flights.map((m) => {
@@ -216,10 +216,10 @@ test('the data source has one method, starts the scenario at its first read, and
   const source = new MockDataSource(TOUR, async () => now)
   expect(typeof source.read).toBe('function')
   const first = await source.read()
-  expect(first.homes['alpha-mate'].inbox['alpha-worker-1']).toEqual({}) // second 0: nothing sent yet
+  expect(first.homes['alpha-mate']!.inbox['alpha-worker-1']).toEqual({}) // second 0: nothing sent yet
   now += 8 * 1000
   const later = await source.read()
-  expect(Object.keys(later.homes['alpha-mate'].inbox['alpha-worker-1'])).toEqual(['001.msg']) // the instruction at 7 s
+  expect(Object.keys(later.homes['alpha-mate']!.inbox['alpha-worker-1']!)).toEqual(['001.msg']) // the instruction at 7 s
   expect(source.mode).toBe('collapse')
   now += 40 * 1000
   await source.read()

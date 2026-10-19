@@ -51,7 +51,7 @@ test('the hint names the keys the ring really takes: Up, Down and Tab move, Ente
 
 test('the hint says the arrows scroll while the pane is taller than its window, and that they walk when it fits', async ($, on) => {
   const base = { saved: 'default', picked: 'default', cols: 50, press: () => {} }
-  expect(treeRows(settingsPane(table as never, base))).toBe(PICKER_ROWS)
+  expect(treeRows(settingsPane(table as never, base) as never)).toBe(PICKER_ROWS)
   const hint = (bodyRows?: number) => texts(settingsPane(table as never, { ...base, bodyRows } as never))[1]
   expect(hint(PICKER_ROWS)).toBe('↑↓ Tab move · Enter save · Esc close') // it fits: the arrows walk
   expect(hint(undefined)).toBe('↑↓ Tab move · Enter save · Esc close')
@@ -80,19 +80,19 @@ test('the ring walks every choice in the order of the pane: the Preset row, the 
 test('the sample shows each focused choice at once: colours, blink time, speed and style', async ($, on) => {
   await opened($, on)
   for (const name of PRESET_NAMES) {
-    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:' + name })
+    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:' + name } as never)
     expect(await sampleTitle($)).toContain('sample: ' + (PRESETS as any)[name].label)
   }
   for (const name of BLINK_NAMES) {
-    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:' + name })
+    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:' + name } as never)
     expect(await sampleTitle($)).toContain('blink ' + name)
   }
   for (const name of SPEED_NAMES) {
-    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:' + name })
+    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:' + name } as never)
     expect(await sampleTitle($)).toContain(name + 'ms')
   }
   for (const name of STYLE_NAMES) {
-    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:' + name })
+    await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:' + name } as never)
     expect(await sampleTitle($)).toContain('ms ' + name + ' ')
   }
 })
@@ -101,20 +101,20 @@ test('a row that the ring leaves without Enter goes back to its saved value, and
   await opened($, on, { colours: 'high-contrast', blink: '3s', blinkSpeed: '1000', blinkStyle: 'dim', refresh: '5s' })
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim') // the saved values at the opening
   for (const cols of [24, 50, 140]) expect(width(texts(await render($, cols)).find((l) => l.startsWith('── sample: '))!)).toBe(cols) // the title fills the line exactly
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' } as never)
   expect(await sampleTitle($)).toContain('sample: monochrome · blink 3s 1000ms dim')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:1s' }) // leaves the preset row: back to high-contrast
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:1s' } as never) // leaves the preset row: back to high-contrast
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 1s 1000ms dim')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:250' }) // leaves the Blink row: back to 3s
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:250' } as never) // leaves the Blink row: back to 3s
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 250ms dim')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:reverse' }) // leaves the Speed row: back to 1000
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:reverse' } as never) // leaves the Speed row: back to 1000
   expect(await sampleTitle($)).toContain('blink 3s 1000ms reverse')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:1s' }) // leaves the Style row: back to dim
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:1s' } as never) // leaves the Style row: back to dim
   expect(await sampleTitle($)).toContain('blink 3s 1000ms dim')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:1s' })
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' }) // the Legend… button is no row of choices: every row is saved again
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'blink:1s' } as never)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' } as never) // the Legend… button is no row of choices: every row is saved again
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'close' }) // one of the engine's own stops (its close mark): every row is saved again
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'close' } as never) // one of the engine's own stops (its close mark): every row is saved again
   expect(await sampleTitle($)).toContain('sample: high-contrast · blink 3s 1000ms dim')
 })
 
@@ -132,7 +132,7 @@ test('Enter saves the focused choice of each row, writes that one key only and c
   let saved = 0
   for (const [key, store, value] of rows) {
     if (saved) await $.command.run(SETTINGS) // the last Enter closed the pane: open it again
-    await $.ui.focus({ requestId: SETTINGS_PANE, key })
+    await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
     const ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
     await ui.press({ key })
     await ui.unmount()
@@ -146,7 +146,7 @@ test('Enter saves the focused choice of each row, writes that one key only and c
 
 test('Escape closes the pane with nothing saved, after any walk of the ring, and stops the sample', async ($, on) => {
   const { stored, journal, escape, clock } = await opened($, on)
-  for (const key of ['preset:monochrome', 'blink:5s', 'speed:250', 'style:dim', 'refresh:10s', 'preset:colour-blind']) await $.ui.focus({ requestId: SETTINGS_PANE, key })
+  for (const key of ['preset:monochrome', 'blink:5s', 'speed:250', 'style:dim', 'refresh:10s', 'preset:colour-blind']) await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
   escape(SETTINGS_PANE) // Escape drops the pane without the close hook
   await clock.advance(3000) // the sample timer notices the pane is gone
   const n = journal.invalidations
@@ -163,15 +163,15 @@ test('Escape closes the pane with nothing saved, after any walk of the ring, and
 test('a focus event in the middle of a blink restarts the sample blink in the focused style and ends it on normal', async ($, on) => {
   const { clock } = await opened($, on, { blink: '2s' })
   await clock.advance(700) // the opening blink is part way (pulse, 500 ms steps)
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:dim' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:dim' } as never)
   expect((await sampleName($)).dimColor).toBe(true) // restarted: on at once, in dim
   await clock.advance(FRAME_MS)
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:bold' }) // a second event right after
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:bold' } as never) // a second event right after
   expect((await sampleName($)).underline).toBe(true)
   await clock.advance(500)
   expect((await sampleName($)).underline).toBeUndefined() // off step
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:2s' }) // leaves the Style row mid-blink: back to the saved pulse, restarted
-  expect((await sampleName($)).color).toBe(PRESETS.default.down.text)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'refresh:2s' } as never) // leaves the Style row mid-blink: back to the saved pulse, restarted
+  expect((await sampleName($)).color).toBe(PRESETS.default!.down.text)
   await clock.advance(2000)
   expect(await sampleName($)).toMatchObject({ bold: true, color: '#d75fd7' }) // the end is normal
   expect((await sampleName($)).underline).toBeUndefined()
@@ -185,14 +185,14 @@ test('a marker ▸ shows the row that holds the ring, and moves with it', async 
   const marked = async (cols = 50) => walk(await render($, cols)).filter((n) => n.type === 'Text' && /^▸ /.test(textOf(n))).map(textOf)
   expect((await marked()).map((l) => l.trim())).toEqual(['▸ Preset']) // the ring is on the saved preset at the opening
   for (const [key, label] of [['blink:2s', 'Blink'], ['speed:500', 'Speed'], ['style:pulse', 'Style'], ['refresh:2s', 'Refresh']]) {
-    await $.ui.focus({ requestId: SETTINGS_PANE, key })
+    await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
     expect((await marked()).map((l) => l.trim())).toEqual(['▸ ' + label]) // one marker, on that row
   }
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' } as never)
   expect((await marked()).map((l) => l.trim())).toEqual(['▸ Preset'])
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' } as never)
   expect(await marked()).toEqual([]) // the Legend… button has no row marker
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' } as never)
   expect((await marked(24)).map((l) => l.trim())).toEqual(['▸ Speed']) // narrow: the label has its own line
   expect((await marked(140)).map((l) => l.trim())).toEqual(['▸ Speed'])
 })
@@ -203,7 +203,7 @@ test('at 24, 50 and 140 columns the ring walk, the marker and the preview hold a
   await opened($, on)
   for (const cols of [24, 50, 140]) {
     for (const key of ORDER) {
-      await $.ui.focus({ requestId: SETTINGS_PANE, key })
+      await $.ui.focus({ requestId: SETTINGS_PANE, key } as never)
       const tree = await render($, cols)
       for (const l of texts(tree)) expect(width(l)).toBeLessThanOrEqual(cols)
       expect(walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)).toEqual(ORDER)

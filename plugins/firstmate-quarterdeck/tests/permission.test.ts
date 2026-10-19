@@ -29,7 +29,7 @@ function crewOf(worker: { status?: string; busy?: string; attention?: string; me
     },
     NOW,
   )
-  return { ...c.decks[0].workers[0], mate: c.decks[0].mate } as { state: string; reason: string | null; age: string; last: string; mate: { state: string; reason: string | null; last: string } }
+  return { ...c.decks[0]!.workers[0], mate: c.decks[0]!.mate } as { state: string; reason: string | null; age: string; last: string; mate: { state: string; reason: string | null; last: string } }
 }
 
 test('parseAttention reads the time and the message, and answers null without a numeric time', () => {
@@ -98,11 +98,11 @@ test('the reader reads state/<id>.inbox.attention of every home, and forgets a d
   fs.set(`${ROOT}/state/alpha-mate.inbox.attention`, 'at=1767344401\nmessage=mate ask\n')
   const cache = createCache()
   let files = await readFiles(fake(fs).$ as never, cache, ROOT)
-  expect(files!.homes['alpha-mate'].attention['alpha-sample']).toBe('at=1767344400\nmessage=ask\n')
-  expect(files!.homes.firstmate.attention['alpha-mate']).toBe('at=1767344401\nmessage=mate ask\n')
+  expect(files!.homes['alpha-mate']!.attention['alpha-sample']).toBe('at=1767344400\nmessage=ask\n')
+  expect(files!.homes.firstmate!.attention['alpha-mate']).toBe('at=1767344401\nmessage=mate ask\n')
   fs.delete(`${MATE_HOME}/state/alpha-sample.inbox.attention`)
   files = await readFiles(fake(fs).$ as never, cache, ROOT)
-  expect(files!.homes['alpha-mate'].attention['alpha-sample']).toBe('')
+  expect(files!.homes['alpha-mate']!.attention['alpha-sample']).toBe('')
 })
 
 test('the reader makes no write call, and runs only the tmux window list', async () => {
@@ -149,6 +149,6 @@ test('a failing read of a deleted marker drops the last text, while another reco
   const cache = createCache()
   await readFiles(fake(fs).$ as never, cache, ROOT)
   const files = await readFiles(fake(fs, { failRead: new Set([path, `${MATE_HOME}/state/alpha-sample.status`]) }).$ as never, cache, ROOT)
-  expect(files!.homes['alpha-mate'].attention['alpha-sample']).toBe('') // a marker is deleted on purpose: no stale text
-  expect(files!.homes['alpha-mate'].status['alpha-sample']).toBe('working [at=1767344460]: tests\n') // other records keep the last text
+  expect(files!.homes['alpha-mate']!.attention['alpha-sample']).toBe('') // a marker is deleted on purpose: no stale text
+  expect(files!.homes['alpha-mate']!.status['alpha-sample']).toBe('working [at=1767344460]: tests\n') // other records keep the last text
 })

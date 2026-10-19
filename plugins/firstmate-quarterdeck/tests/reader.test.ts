@@ -8,9 +8,9 @@ test('reads the main home, each second-mate home, the handled inbox and the tmux
   const { $, calls } = fake(tree())
   const files = await readFiles($ as never, createCache(), ROOT)
   expect(Object.keys(files!.homes)).toEqual(['firstmate', 'alpha-mate'])
-  expect(Object.keys(files!.homes.firstmate.meta)).toEqual(['alpha-mate']) // other-ship is not a second mate
-  expect(Object.keys(files!.homes.firstmate.inbox['alpha-mate'])).toEqual(['002.msg', 'handled/001.msg'])
-  expect(files!.homes['alpha-mate'].status['alpha-sample']).toContain('tests')
+  expect(Object.keys(files!.homes.firstmate!.meta)).toEqual(['alpha-mate']) // other-ship is not a second mate
+  expect(Object.keys(files!.homes.firstmate!.inbox['alpha-mate']!)).toEqual(['002.msg', 'handled/001.msg'])
+  expect(files!.homes['alpha-mate']!.status['alpha-sample']).toContain('tests')
   expect(files!.windows).toEqual(['sess:fm-alpha-mate', 'sess:fm-alpha-sample'])
   expect(calls.runs).toEqual([['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_name}']])
 })
@@ -23,7 +23,7 @@ test('an unreadable file shows its last known text, and a failed tmux gives null
   await readFiles(first.$ as never, cache, ROOT)
   const broken = fake(fs, { failRead: new Set([status]), tmux: async () => ({ exitCode: 1, stdout: '' }) })
   const files = await readFiles(broken.$ as never, cache, ROOT)
-  expect(files!.homes.firstmate.status['alpha-mate']).toContain('hello')
+  expect(files!.homes.firstmate!.status['alpha-mate']).toContain('hello')
   expect(files!.windows).toBeNull()
 })
 
@@ -31,11 +31,11 @@ test('a file that never existed reads as empty, and no second-mate list makes th
   const fs = tree()
   fs.delete(`${ROOT}/state/alpha-mate.status`)
   const files = await readFiles(fake(fs).$ as never, createCache(), ROOT)
-  expect(files!.homes.firstmate.status['alpha-mate']).toBe('')
+  expect(files!.homes.firstmate!.status['alpha-mate']).toBe('')
   fs.delete(`${ROOT}/data/secondmates.md`)
   const self = await readFiles(fake(fs).$ as never, createCache(), ROOT) // a home with no list: one deck, its own state
   expect(self!.secondmates).toContain('- fm - this home (home: /fm;')
-  expect(Object.keys(self!.homes.fm.meta).sort()).toEqual(['alpha-mate', 'other-ship'])
+  expect(Object.keys(self!.homes.fm!.meta).sort()).toEqual(['alpha-mate', 'other-ship'])
   const empty = new Map([[`${ROOT}/bin/fm-session-start.sh`, '']]) // no list and no state: nothing to show
   expect(await readFiles(fake(empty).$ as never, createCache(), ROOT)).toBeNull()
 })
@@ -46,7 +46,7 @@ test('a file that disappears after a good read keeps its last known text', async
   await readFiles(fake(fs).$ as never, cache, ROOT)
   fs.delete(`${ROOT}/state/alpha-mate.status`)
   const files = await readFiles(fake(fs).$ as never, cache, ROOT)
-  expect(files!.homes.firstmate.status['alpha-mate']).toContain('hello')
+  expect(files!.homes.firstmate!.status['alpha-mate']).toContain('hello')
 })
 
 test('an unlistable state directory keeps the last listing, or gives null on the first read', async () => {
@@ -59,7 +59,7 @@ test('an unlistable state directory keeps the last listing, or gives null on the
     throw new Error('EIO')
   }
   const files = await readFiles(broken.$ as never, cache, ROOT)
-  expect(Object.keys(files!.homes.firstmate.meta)).toEqual(['alpha-mate'])
+  expect(Object.keys(files!.homes.firstmate!.meta)).toEqual(['alpha-mate'])
 })
 
 test('a second-mate list that no longer parses keeps the last good routes', async () => {
@@ -239,5 +239,5 @@ test('the file data source reads the same files as the reader and keeps the last
   expect(files).toEqual(await readFiles(fake(fs).$ as never, createCache(), ROOT))
   fs.delete(`${ROOT}/state/alpha-mate.status`)
   const again = await fileSource(fake(fs).$ as never, ROOT, cache).read()
-  expect(again!.homes.firstmate.status['alpha-mate']).toContain('hello')
+  expect(again!.homes.firstmate!.status['alpha-mate']).toContain('hello')
 })

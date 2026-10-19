@@ -72,7 +72,7 @@ async function pollTimes(clock: any, calls: any, ms: number) {
   }
   return times
 }
-const gaps = (t: number[]) => t.slice(1).map((x, i) => x - t[i])
+const gaps = (t: number[]) => t.slice(1).map((x, i) => x - t[i]!)
 
 for (const [label, store, gap] of [
   ['the default is 2s', {}, 2000],

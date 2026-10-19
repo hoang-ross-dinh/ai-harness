@@ -93,7 +93,7 @@ test('a blink keeps the direction of its arrival, and a new arrival sets it agai
 
 const mate = { id: 'alpha-mate', kind: 'secondmate', name: 'alpha-mate', state: 'working', age: '1m', last: 'on track' }
 const nameOf = (look: any, over: Record<string, unknown> = {}) => {
-  const t: any = new Station(mate, { theme: PRESETS.default, identity: PRESETS.default.identity[0], reversed: look, ...over }).draw(table as never, 'k', 50)
+  const t: any = new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0], reversed: look, ...over }).draw(table as never, 'k', 50)
   return t.children[2]
 }
 
@@ -102,19 +102,19 @@ test('each style draws the name only, and the normal name is the same in every s
   expect(rest.props).toMatchObject({ bold: true, color: '#d75fd7' })
   expect(nameOf({ style: 'reverse', dir: 'down' }).props.inverse).toBe(true)
   expect(nameOf(true).props.inverse).toBe(true) // the older `true` is reverse
-  expect(nameOf({ style: 'pulse', dir: 'down' }).props.color).toBe(PRESETS.default.down.text) // an instruction: the down colour
-  expect(nameOf({ style: 'pulse', dir: 'up' }).props.color).toBe(PRESETS.default.up.text) // a report: the up colour
+  expect(nameOf({ style: 'pulse', dir: 'down' }).props.color).toBe(PRESETS.default!.down.text) // an instruction: the down colour
+  expect(nameOf({ style: 'pulse', dir: 'up' }).props.color).toBe(PRESETS.default!.up.text) // a report: the up colour
   expect(nameOf({ style: 'pulse', dir: 'down' }).props.inverse).toBeUndefined() // no reverse video
   expect(nameOf({ style: 'bold', dir: 'up' }).props).toMatchObject({ bold: true, underline: true, color: '#d75fd7' }) // same colour
   expect(nameOf(false).props).toMatchObject({ bold: true }) // F2: the name is bold at rest ...
   expect(nameOf(false).props.underline).toBeUndefined() // ... so the blink shows as the underline, and still keeps the bold
   expect(nameOf({ style: 'dim', dir: 'up' }).props).toMatchObject({ dimColor: true, color: '#d75fd7' })
   for (const style of STYLE_NAMES) {
-    const t: any = new Station(mate, { theme: PRESETS.default, identity: PRESETS.default.identity[0], reversed: { style, dir: 'down' } }).draw(table as never, 'k', 50)
+    const t: any = new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0], reversed: { style, dir: 'down' } }).draw(table as never, 'k', 50)
     const [, markNode, , tail] = t.children
     expect(markNode.props.inverse ?? markNode.props.underline ?? markNode.props.dimColor).toBeUndefined() // the mark is untouched
     expect(tail.props).toEqual({ dimColor: true, children: [textOf(tail)] }) // so is the tail
-    expect(textOf(t)).toBe(textOf(new Station(mate, { theme: PRESETS.default, identity: PRESETS.default.identity[0] }).draw(table as never, 'k', 50))) // same text, same width
+    expect(textOf(t)).toBe(textOf(new Station(mate as never, { theme: PRESETS.default, identity: PRESETS.default!.identity[0] }).draw(table as never, 'k', 50))) // same text, same width
   }
   expect(blinkProps(false, PRESETS.default)).toEqual({})
 })
@@ -191,10 +191,10 @@ test('the pulse takes the colour of the arriving arrow: a report is green and an
     await clock.advance(FRAME_MS)
     seen.push(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color)
   }
-  expect(seen).toContain(PRESETS.default.down.text) // an instruction: the down colour, not the report colour
-  expect(seen).not.toContain(PRESETS.default.up.text)
+  expect(seen).toContain(PRESETS.default!.down.text) // an instruction: the down colour, not the report colour
+  expect(seen).not.toContain(PRESETS.default!.up.text)
   await clock.advance(1000)
-  expect(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color).not.toBe(PRESETS.default.down.text) // the off step: plain again
+  expect(walk(await $.ui.render({ ...RENDER } as never)).find((n) => n.type === 'Text' && textOf(n) === 'alpha-sample')?.props.color).not.toBe(PRESETS.default!.down.text) // the off step: plain again
 })
 
 test('a pulse in monochrome shows bold and underline', async ($, on) => {
@@ -296,27 +296,27 @@ test('the sample blinks its name in the highlighted style and at the highlighted
   await $.command.run(SETTINGS)
   const sampleName = async () => walk(await $.ui.render({ ...PICKER })).find((n) => n.type === 'Text' && n.props?.bold && textOf(n) === 'alpha-mate')?.props
   // the defaults: colour pulse every 500 ms; the sample name is an instruction: the down colour
-  expect((await sampleName()).color).toBe(PRESETS.default.down.text)
+  expect((await sampleName()).color).toBe(PRESETS.default!.down.text)
   await clock.advance(499)
-  expect((await sampleName()).color).toBe(PRESETS.default.down.text)
+  expect((await sampleName()).color).toBe(PRESETS.default!.down.text)
   await clock.advance(1)
   expect((await sampleName()).color).toBe('#d75fd7')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:dim' }) // the ring moves onto a style: the sample restarts in it
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:dim' } as never) // the ring moves onto a style: the sample restarts in it
   expect((await sampleName()).dimColor).toBe(true)
   await clock.advance(500)
   expect((await sampleName()).dimColor).toBeUndefined()
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' }) // and onto a speed: the style row is left, so it is the saved pulse again
-  expect((await sampleName()).color).toBe(PRESETS.default.down.text)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:1000' } as never) // and onto a speed: the style row is left, so it is the saved pulse again
+  expect((await sampleName()).color).toBe(PRESETS.default!.down.text)
   await clock.advance(999)
-  expect((await sampleName()).color).toBe(PRESETS.default.down.text) // 1000 ms per step
+  expect((await sampleName()).color).toBe(PRESETS.default!.down.text) // 1000 ms per step
   await clock.advance(1)
   expect((await sampleName()).color).toBe('#d75fd7')
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:250' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'speed:250' } as never)
   await clock.advance(250)
   expect((await sampleName()).color).toBe('#d75fd7') // 250 ms per step
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:bold' })
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'style:bold' } as never)
   expect((await sampleName()).underline).toBe(true)
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' }) // monochrome: the pulse (the saved style) falls back
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' } as never) // monochrome: the pulse (the saved style) falls back
   expect(await sampleName()).toMatchObject({ bold: true, underline: true })
   expect(PRESET_NAMES).toContain('monochrome')
 })

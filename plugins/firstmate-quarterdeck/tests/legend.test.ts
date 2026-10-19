@@ -100,7 +100,7 @@ test('the legend pane has a title, a hint, the 12 rows and a Back button, in the
     expect(tree.children.at(-1).props).toMatchObject({ key: 'back', label: '← Back', autoFocus: true })
     for (const l of lines) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  const rows = (legendPane(table as never, { theme: PRESETS.monochrome, cols: 50 }) as any).children.slice(2, 14).map(textOf)
+  const rows = (legendPane(table as never, { theme: PRESETS.monochrome!, cols: 50 }) as any).children.slice(2, 14).map(textOf)
   expect(rows[11]).toBe('alpha-mate  no colour of its own here') // monochrome has no identity colour
   expect(rows[0]).toBe('⎈  firstmate')
 })
@@ -133,8 +133,8 @@ test('the legend pane is drawn in the saved preset, not the one the ring left', 
   world(on, { now: 0, store: { colours: 'monochrome' } })
   await $.session.start(START)
   await $.command.run(SETTINGS)
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:high-contrast' })
-  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' }) // leaving the Preset row puts the preview back to saved
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:high-contrast' } as never)
+  await $.ui.focus({ requestId: SETTINGS_PANE, key: 'legend' } as never) // leaving the Preset row puts the preview back to saved
   const ui = await $.ui.mount({ ...PICK, surface: 'terminal' })
   await ui.press({ key: 'legend' })
   await ui.unmount()

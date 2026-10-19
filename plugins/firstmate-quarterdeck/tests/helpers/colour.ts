@@ -7,11 +7,11 @@ const CVD = {
 }
 const lab = (rgb: number, view: keyof typeof CVD) => {
   const lin = [16, 8, 0].map((s) => (((rgb >> s) & 255) / 255) ** 2.2)
-  const [r, g, b] = CVD[view].map((row) => row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2])
-  const xyz = [0.4124 * r + 0.3576 * g + 0.1805 * b, 0.2126 * r + 0.7152 * g + 0.0722 * b, 0.0193 * r + 0.1192 * g + 0.9505 * b]
+  const [r, g, b] = CVD[view].map((row) => row[0]! * lin[0]! + row[1]! * lin[1]! + row[2]! * lin[2]!)
+  const xyz = [0.4124 * r! + 0.3576 * g! + 0.1805 * b!, 0.2126 * r! + 0.7152 * g! + 0.0722 * b!, 0.0193 * r! + 0.1192 * g! + 0.9505 * b!]
   const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
-  const [fx, fy, fz] = [xyz[0] / 0.95047, xyz[1], xyz[2] / 1.08883].map(f)
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]
+  const [fx, fy, fz] = [xyz[0]! / 0.95047, xyz[1]!, xyz[2]! / 1.08883].map(f)
+  return [116 * fy! - 16, 500 * (fx! - fy!), 200 * (fy! - fz!)]
 }
-export const dE = (a: number, b: number, view: keyof typeof CVD = 'normal') => Math.hypot(...lab(a, view).map((v, i) => v - lab(b, view)[i]))
+export const dE = (a: number, b: number, view: keyof typeof CVD = 'normal') => Math.hypot(...lab(a, view).map((v, i) => v - lab(b, view)[i]!))
 export const VIEWS = Object.keys(CVD) as (keyof typeof CVD)[]

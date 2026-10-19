@@ -19,7 +19,7 @@ branch=fm/${id}
 
 const MSG = (at: string, body: string) => `schema=fm-task-inbox.v1\nat=${at}\n--\n${body}\n`
 
-function files(over: Record<string, unknown> = {}) {
+function files(over: Record<string, unknown> = {}): { secondmates: string; windows: string[] | null; homes: Record<string, any> } {
   return {
     secondmates: SECONDMATES,
     windows: ['sess:fm-alpha-mate', 'sess:fm-beta-mate', 'sess:fm-alpha-sample', 'sess:fm-beta-worker'],
@@ -95,41 +95,41 @@ test('buildCrew builds decks, workers, states, ages and last reports', () => {
   const crew = buildCrew(files(), NOW)
   expect(crew.decks.map((d: { mate: { id: string } }) => d.mate.id)).toEqual(['alpha-mate', 'beta-mate', 'remote-mate'])
   const [alpha, beta, remote] = crew.decks
-  expect(alpha.mate).toMatchObject({ state: 'working', age: '1m', last: 'draft is up' })
-  expect(alpha.workers).toHaveLength(1)
-  expect(alpha.workers[0]).toMatchObject({ name: 'alpha-sample', state: 'working', age: '3m', last: 'writing tests' })
-  expect(beta.mate.state).toBe('waiting')
-  expect(beta.workers[0]).toMatchObject({ state: 'idle', age: '5h' })
+  expect(alpha!.mate).toMatchObject({ state: 'working', age: '1m', last: 'draft is up' })
+  expect(alpha!.workers).toHaveLength(1)
+  expect(alpha!.workers[0]).toMatchObject({ name: 'alpha-sample', state: 'working', age: '3m', last: 'writing tests' })
+  expect(beta!.mate.state).toBe('waiting')
+  expect(beta!.workers[0]).toMatchObject({ state: 'idle', age: '5h' })
   expect(remote).toMatchObject({ remote: true, workers: [] })
   expect(crew.firstmate.state).toBe('working')
 })
 
 test('buildCrew marks an agent stopped when its tmux window is missing', () => {
   const crew = buildCrew(files({ windows: ['sess:fm-alpha-mate'] }), NOW)
-  expect(crew.decks[0].workers[0].state).toBe('stopped')
-  expect(crew.decks[1].mate.state).toBe('stopped')
+  expect(crew.decks[0]!.workers[0]!.state).toBe('stopped')
+  expect(crew.decks[1]!.mate.state).toBe('stopped')
 })
 
 test('buildCrew skips a missing window list check and a missing home', () => {
   const f = files({ windows: null })
   delete (f.homes as Record<string, unknown>)['beta-mate']
   const crew = buildCrew(f, NOW)
-  expect(crew.decks[0].workers[0].state).toBe('working')
-  expect(crew.decks[1].workers).toEqual([])
+  expect(crew.decks[0]!.workers[0]!.state).toBe('working')
+  expect(crew.decks[1]!.workers).toEqual([])
 })
 
 test('a resolved decision closes the waiting state', () => {
   const f = files()
   f.homes.firstmate.status['beta-mate'] += `resolved [key=pick-a] [at=${epoch('2026-01-02T09:30:00Z')}]: picked A\n`
-  expect(buildCrew(f, NOW).decks[1].mate.state).toBe('working')
+  expect(buildCrew(f, NOW).decks[1]!.mate.state).toBe('working')
 })
 
 test('a second mate keeps its own state when one of its workers has an open decision', () => {
   const f = files()
   f.homes['alpha-mate'].status['alpha-sample'] += `needs-decision [key=need-x] [at=${epoch('2026-01-02T09:58:30Z')}]: need X\n`
   const crew = buildCrew(f, NOW)
-  expect(crew.decks[0].workers[0].state).toBe('waiting')
-  expect(crew.decks[0].mate.state).toBe('working') // the question is the worker's: the mate line stays its own
+  expect(crew.decks[0]!.workers[0]!.state).toBe('waiting')
+  expect(crew.decks[0]!.mate.state).toBe('working') // the question is the worker's: the mate line stays its own
 })
 
 test('buildCrew lists every message once, newest first, one hop each', () => {
@@ -142,7 +142,7 @@ test('buildCrew lists every message once, newest first, one hop each', () => {
 
 test('every message carries the role of its sender and its receiver: fm, sm or w', () => {
   const m = buildCrew(files(), NOW).messages
-  const roles = (text: string) => { const x = m.find((y: { text: string }) => y.text === text); return [x.fromRole, x.toRole] }
+  const roles = (text: string) => { const x = m.find((y: { text: string }) => y.text === text); return [x!.fromRole, x!.toRole] }
   expect(roles('backoff option A')).toEqual(['fm', 'sm']) // instruction down to a second mate
   expect(roles('draft is up')).toEqual(['sm', 'fm']) // report up from a second mate
   expect(roles('writing tests')).toEqual(['w', 'sm']) // report up from a worker
@@ -157,7 +157,7 @@ test('diffMessages returns no flights on the first poll, then only new messages'
   const next = buildCrew(f, NOW)
   const d = diffMessages(first, next, NOW)
   expect(d.flights.map((x: { text: string }) => x.text)).toEqual(['more tests'])
-  expect(d.log[0].text).toBe('more tests')
+  expect(d.log[0]!.text).toBe('more tests')
   expect(diffMessages(next, next, NOW).flights).toEqual([])
 })
 
@@ -172,7 +172,7 @@ test('parseStatusLine accepts a corr token and a key at the head of the text', (
 const waitingAfter = (...lines: string[]) => {
   const f = files()
   f.homes.firstmate.status['beta-mate'] = lines.join('\n') + '\n'
-  return buildCrew(f, NOW).decks[1].mate.state
+  return buildCrew(f, NOW).decks[1]!.mate.state
 }
 const T = `[at=${epoch('2026-01-02T09:00:00Z')}]`
 
@@ -213,7 +213,7 @@ test('a line or an inbox file with a bad time makes no message and no age', () =
   f.homes['alpha-mate'].status['alpha-sample'] = 'working: no time\n'
   f.homes.firstmate.inbox['alpha-mate']['002.msg'] = 'schema=fm-task-inbox.v1\nat=not-a-time\n--\nbody\n'
   const crew = buildCrew(f, NOW)
-  expect(crew.decks[0].workers[0]).toMatchObject({ age: '', last: 'no time' })
+  expect(crew.decks[0]!.workers[0]).toMatchObject({ age: '', last: 'no time' })
   expect(crew.messages.some((m: { text: string }) => m.text === 'body' || m.text === 'no time')).toBe(false)
 })
 
@@ -226,9 +226,9 @@ test('ageText edges: negative, NaN, 60 minutes and 24 hours', () => {
 
 test('deck lastAt is the newest message touching the deck', () => {
   const crew = buildCrew(files(), NOW)
-  expect(crew.decks[0].lastAt).toBe(Date.parse('2026-01-02T09:59:00Z'))
-  expect(crew.decks[1].lastAt).toBe(Date.parse('2026-01-02T09:00:00Z'))
-  expect(crew.decks[2].lastAt).toBeNull()
+  expect(crew.decks[0]!.lastAt).toBe(Date.parse('2026-01-02T09:59:00Z'))
+  expect(crew.decks[1]!.lastAt).toBe(Date.parse('2026-01-02T09:00:00Z'))
+  expect(crew.decks[2]!.lastAt).toBeNull()
 })
 
 test('a handled inbox file keeps one message id', () => {

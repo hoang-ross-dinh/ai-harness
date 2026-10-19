@@ -32,7 +32,7 @@ function world(on: Parameters<typeof mock.env>[0], env: Record<string, string>) 
   })
   on('ui.open', async (_$, e) => {
     journal.opened.push(e.id)
-    return { value: undefined }
+    return { value: undefined } as never
   })
   on('session.start', async (_$, e) => ({ cwd: e.cwd }))
   on('command.run', async () => ({}))

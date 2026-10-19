@@ -18,16 +18,16 @@ const NARROW_ROWS = 24
 const MID_ROWS = 17
 
 test('PICKER_ROWS is the drawn row count at 50 columns and at any wider width', () => {
-  for (const cols of [50, 77, 140]) expect(treeRows(draw(cols))).toBe(PICKER_ROWS)
+  for (const cols of [50, 77, 140]) expect(treeRows(draw(cols) as never)).toBe(PICKER_ROWS)
 })
 
 test('at 24 columns the labels take their own line and the rows wrap, so the pane is taller', () => {
-  expect(treeRows(draw(24))).toBe(NARROW_ROWS)
+  expect(treeRows(draw(24) as never)).toBe(NARROW_ROWS)
 })
 
 test('from 40 to 48 columns the Preset and Style rows wrap and from 49 columns every row is one row', () => {
-  for (const cols of [40, 45, 48]) expect(treeRows(draw(cols))).toBe(MID_ROWS)
-  expect(treeRows(draw(49))).toBe(PICKER_ROWS)
+  for (const cols of [40, 45, 48]) expect(treeRows(draw(cols) as never)).toBe(MID_ROWS)
+  expect(treeRows(draw(49) as never)).toBe(PICKER_ROWS)
 })
 
 test('every row of choices is one row at 50 and 140 columns, with every saved choice marked', () => {
@@ -45,10 +45,10 @@ test('the pane has no wait note and the Colours section is one Preset row', () =
   const lines = walk(draw(50)).filter((n) => n.type === 'Text').map(textOf)
   expect(lines.some((l) => /longest wait/.test(l))).toBe(false)
   const at = lines.findIndex((l) => /^── Colours /.test(l))
-  expect(lines[at + 1].trim()).toBe('Preset')
+  expect(lines[at + 1]!.trim()).toBe('Preset')
   const next = lines.findIndex((l, i) => i > at && /^── /.test(l))
   expect(lines.slice(at + 1, next).map((l) => l.trim()).filter(Boolean)).toEqual(['Preset']) // only the label sits between the rule and the next rule
-  expect(lines.filter((l) => /^── /.test(l)).map((l) => l.split(' ')[1].replace(':', ''))).toEqual(['Colours', 'Motion', 'sample'])
+  expect(lines.filter((l) => /^── /.test(l)).map((l) => l.split(' ')[1]!.replace(':', ''))).toEqual(['Colours', 'Motion', 'sample'])
 })
 
 // --- the 4-line sample keeps a flight dot and the blink ---

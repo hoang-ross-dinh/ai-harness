@@ -4,6 +4,6 @@ export const pack = (words: number[]) => btoa(String.fromCharCode(...new Uint8Ar
 export const cell = (b: { cells: string; columns?: number }, r: number, c: number) => {
   const words = cellsOf(b.cells)
   const i = (r * b.columns! + c) * 3
-  return { ch: String.fromCodePoint(words[i]), fg: words[i + 1] }
+  return { ch: String.fromCodePoint(words[i]!), fg: words[i + 1] }
 }
 export const glyph = (b: { cells: string; columns?: number }, r: number, c: number) => cell(b, r, c).ch
