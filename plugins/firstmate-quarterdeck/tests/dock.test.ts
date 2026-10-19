@@ -7,7 +7,7 @@ import { FRAME_MS, flightPath } from '../hooks/view/anim.js'
 import { MAP_MIN, dockLayout, dockRows } from '../hooks/view/dock.js'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { plan } from '../hooks/view/plan.js'
-import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/view/settings-pane.js'
+import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows, type Tree } from '../hooks/view/settings-pane.js'
 import { PRESETS } from '../hooks/view/theme.js'
 import { width } from '../hooks/view/width.js'
 import { COMMAND, MATE_HOME, MSG, NOW, RENDER, ROOT, START, iso, started, tree, world } from './helpers/host.ts'
@@ -26,10 +26,11 @@ const crewOf = (counts: number[], waiting: string[] = []): Crew => ({
   messages: [],
 })
 const log = (n: number): Message[] => Array.from({ length: n }, (_, i) => ({ id: 'm' + i, at: NOW - i * 60000, from: 'firstmate', to: 'mate-0', fromRole: 'fm', toRole: 'sm', dir: 'down', text: 'steer ' + i }))
-const draw = (crew: Crew, rows: number | undefined, over: Record<string, unknown> = {}) => quarterdeck(drawTable, { crew, log: log(3), now: NOW, mode: 'collapse', cols: 50, rows, box: 5, ...over })
+const asTree = (drawn: unknown) => drawn as Tree // the element tables return host elements, whose shape the tests read
+const draw = (crew: Crew, rows: number | undefined, over: Record<string, unknown> = {}) => asTree(quarterdeck(drawTable, { crew, log: log(3), now: NOW, mode: 'collapse', cols: 50, rows, box: 5, ...over }))
 // The text of each row of the pane, top down: a Text is a row, the decks block is the rows of its text column.
-const screen = (tree: any): string[] =>
-  (tree.children as any[]).flatMap((c) => (c.type === 'Box' ? c.children.flatMap((col: any) => (col.type === 'Box' ? col.children.map(textOf) : [])) : [textOf(c)]))
+const isBox = (n: Tree | string | undefined): n is Tree => typeof n === 'object' && n.type === 'Box'
+const screen = (tree: Tree): string[] => tree.children!.flatMap((c) => (isBox(c) ? c.children!.flatMap((col) => (isBox(col) ? col.children!.map(textOf) : [])) : [textOf(c)]))
 const rule = (s: string[]) => s.findIndex((l) => l.startsWith('── messages'))
 
 // --- the Box setting, pure ---
@@ -65,7 +66,7 @@ const WIDTHS = [50, 100]
 
 test('the pane is as tall as the host gives it and the box is on the bottom rows, at 4 heights and 2 widths', () => {
   for (const cols of WIDTHS) for (const rows of HEIGHTS) {
-    const tree: any = draw(crewOf([3, 3, 3, 3]), rows, { cols })
+    const tree = draw(crewOf([3, 3, 3, 3]), rows, { cols })
     expect(treeRows(tree)).toBe(rows)
     const s = screen(tree)
     expect(rule(s)).toBe(rows - 6) // the rule is the first row of a box of 6 rows
@@ -84,11 +85,12 @@ test('with room to spare, blank rows sit between the map and the box, and the bo
   const s = screen(draw(crewOf([1]), 40, { log: log(5) }))
   expect([s[0]!.slice(0, 1), s[1]!.slice(0, 1)]).toEqual(['⎈', '⎈']) // the title row and the firstmate line
   expect(s.filter((l) => l.trim() === '').length).toBe(1 + 28) // the fan-out row and the 28 blank rows: 40 less the map (6) and the box (6)
-  expect(s.slice(0, 6).every((l) => l.trim() !== '' || l === s[2])).toBe(true) // the map is at the top, in one block
+  const blank = s.flatMap((l, i) => (l.trim() === '' && i !== 2 ? [i] : []))
+  expect(blank).toEqual(Array.from({ length: 28 }, (_, i) => rule(s) - 28 + i)) // one block of blank rows, right above the rule: the map is at the top
 })
 
 test('with no row count the pane draws the whole map and a box of N rows, with no blank row', () => {
-  const tree: any = draw(crewOf([3, 3, 3, 3]), undefined)
+  const tree = draw(crewOf([3, 3, 3, 3]), undefined)
   const s = screen(tree)
   expect(s.filter((l) => l.trim() === '').length).toBe(3) // the fan-out row, and the 2 blank rows of the box (3 messages in 5 rows)
   expect(s.length - rule(s)).toBe(6)
@@ -106,6 +108,14 @@ test('the map is cut first: the box keeps its rows and a `+N more` line stands i
     expect(shown + hidden).toBe(4 + 12) // every agent is in the map or in the count
   }
   expect(screen(draw(crewOf([3, 3, 3, 3]), 40)).some((l) => /more/.test(l))).toBe(false) // it fits at 40
+})
+
+test('a waiting agent is never out of sight: the line of the cut map carries its diamond at widths 50 and 100 and heights 10, 16, 24 and 40', () => {
+  for (const cols of WIDTHS) for (const rows of HEIGHTS) {
+    const line = screen(draw(crewOf([3, 3, 3, 3], ['w-3-2']), rows, { cols })).find((l) => /more/.test(l))
+    if (rows === 40) expect(line).toBeUndefined() // everything fits
+    else expect(line).toMatch(/^\+\d+ more, 1 ◆$/)
+  }
 })
 
 test('a hidden agent that waits shows `, W ◆` on the line, and no waiting agent shows no diamond', () => {
@@ -135,13 +145,11 @@ test('at 24 columns the `+N more` line cuts its count and never its diamond (8 m
 test('the lanes have one row per drawn line at every height, also when the cut hides lines of a deck and no whole deck', () => {
   for (const counts of [[1, 3], [3, 3], [2, 2, 2, 2], [3, 3, 3, 3, 3]]) {
     for (const rows of HEIGHTS) {
-      const tree = draw(crewOf(counts), rows) as { children: any[] }
-      const decks = (tree.children as any[]).find((c) => c.type === 'Box')
+      const decks = draw(crewOf(counts), rows).children!.find(isBox)
       if (!decks) continue
-      const raster = decks.children.find((c: any) => c.type === 'Raster')
+      const raster = decks.children!.find((c): c is Tree => typeof c === 'object' && c.type === 'Raster')
       if (!raster) continue // no lanes
-      const column = decks.children.find((c: any) => c.type === 'Box')
-      expect(raster.props.rows).toBe(column.children.length)
+      expect(raster.props.rows).toBe(decks.children!.find(isBox)!.children!.length)
     }
   }
   const p = plan(crewOf([1, 3]), { now: NOW, rows: 14, box: 5 }) // the last deck keeps its mate line and loses its workers
@@ -163,7 +171,8 @@ test('a dropped collapsed deck counts its mate and its workers, and a dropped ca
   quiet.decks.forEach((d) => (d.lastAt = NOW - 99 * 60000)) // every deck is quiet: one line each in collapse mode
   const s = screen(draw(quiet, 10, { box: 3 })) // 10 rows, a box of 3 message rows and the rule: the map has 6 rows: the header, the firstmate line, the fan-out row, 2 decks and the `+N more` line
   expect(s.find((l) => /more/.test(l))).toBeDefined()
-  expect(s.filter((l) => /▸/.test(l)).length + Number(/^\+(\d+) more/.exec(s.find((l) => /more/.test(l))!)![1]) / 3).toBe(4) // each hidden deck is 3 agents
+  expect(s.filter((l) => /▸/.test(l))).toHaveLength(2) // two decks fit
+  expect(s.find((l) => /more/.test(l))).toBe('+6 more') // the two other decks hold 3 agents each
   const cap = screen(draw(crewOf([5, 5]), 12, { mode: 'cap', box: 3 }))
   const hidden = Number(/^\+(\d+) more/.exec(cap.find((l) => /^\+\d+ more/.test(l))!)![1])
   expect(hidden).toBe(10) // room for 4 rows: the mate and one worker (2 rows) stay. Dropped: the second worker (1), the cap line (3 hidden) and the second deck (its mate, 2 workers, 3 hidden: 6)
@@ -224,10 +233,13 @@ test('the lanes keep their width under a cut, the lane of a hidden second mate r
   expect(same.lanes).toEqual(cut.lanes) // the plan is a function of its input: flights and drawing agree
 })
 
-test('a unit is cut whole: a worker and its report line go together, and the leftover row is blank above the box', () => {
-  const s = screen(draw(crewOf([3]), 11, { box: 5 })) // header, firstmate, fan, mate, then room for 1 row + the `+N more` line
-  expect(s.some((l) => /^ ?[●○◆✖] w-0-/.test(l) && !s.includes('   report of ' + /w-0-\d/.exec(l)![0]))).toBe(false) // no worker without its report line
-  expect(s).toHaveLength(11)
+test('a unit is cut whole: a worker and its report line go together, and the leftover row is blank between the `+N more` line and the box', () => {
+  const s = screen(draw(crewOf([3]), 12, { box: 5 })) // header, firstmate, fan, then room for 2 rows: the mate line (1) and a worker with its report (2) do not both fit
+  expect(s[3]).toMatch(/mate-0/)
+  expect(s[4]).toBe('+3 more') // the three workers, none of them drawn half
+  expect(s[5]!.trim()).toBe('') // the leftover row
+  expect(rule(s)).toBe(6)
+  expect(s).toHaveLength(12)
 })
 
 // --- the worker report line ---
@@ -271,7 +283,7 @@ test('the settings pane is PICKER_ROWS rows and fits the 16-row window, so the a
   expect(PICKER_ROWS).toBe(16)
   for (const cols of [49, 50, 100, 140]) {
     const tree = settingsPane(buttonTable, { saved: 'default', picked: 'default', cols, bodyRows: 16, press: () => {} })
-    expect(treeRows(tree as never)).toBe(16)
+    expect(treeRows(asTree(tree))).toBe(16)
     expect(walk(tree).filter((n) => n.type === 'Text').map(textOf)[1]).toBe('↑↓ Tab move · Enter save · Esc close') // not `↑↓ scroll`
   }
   const small = settingsPane(buttonTable, { saved: 'default', picked: 'default', cols: 50, bodyRows: 15, press: () => {} })
@@ -293,11 +305,13 @@ test('the Box row follows the Time row, marks the saved height and Enter on one 
 const SETTINGS = { ...COMMAND, command: 'quarterdeck-settings' }
 // The host drops the keys of a Text, so a live tree is read by its shape: the rows of the whole tree, and the rows from the rule down.
 const shape = (tree: unknown) => {
-  const root = JSON.parse(JSON.stringify(tree))
-  const at = root.children.findIndex((c: any) => c.type === 'Text' && /^── messages/.test(textOf(c)))
-  return { rows: treeRows(root), box: root.children.length - at }
+  const root = asTree(JSON.parse(JSON.stringify(tree)))
+  const at = root.children!.findIndex((c) => typeof c === 'object' && c.type === 'Text' && /^── messages/.test(textOf(c)))
+  return { rows: treeRows(root), box: root.children!.length - at }
 }
-const render = ($: { ui: { render(e: never): Promise<unknown> } }, rows: number) => $.ui.render({ ...RENDER, props: { ...RENDER.props, scroll: { offset: 0, bodyRows: rows } } } as never)
+type Mod = Parameters<Extract<Parameters<typeof test>[1], (...a: never[]) => unknown>>[0] // the `$` of a test
+const renderWith = ($: Mod, over: Partial<Omit<typeof RENDER.props, 'placement'>> & { placement?: 'dock' | 'inline' }) => $.ui.render({ ...RENDER, props: { ...RENDER.props, ...over } })
+const render = ($: Mod, rows: number) => renderWith($, { scroll: { offset: 0, bodyRows: rows } })
 
 test('the live pane docks its box to the rows the host gives it, at the saved height; Enter on a height saves boxRows and redraws', async ($, on) => {
   const w = await started($, on, { store: { boxRows: '8' } })
@@ -316,7 +330,7 @@ test('the live pane docks its box to the rows the host gives it, at the saved he
 
 test('an inline pane gets no blank rows and no cut, whatever bodyRows says', async ($, on) => {
   await started($, on, {})
-  const inline = shape(await $.ui.render({ ...RENDER, props: { ...RENDER.props, placement: 'inline', scroll: { offset: 0, bodyRows: 40 } } } as never))
+  const inline = shape(await renderWith($, { placement: 'inline', scroll: { offset: 0, bodyRows: 40 } }))
   expect(inline.box).toBe(6)
   expect(inline.rows).toBeLessThan(15) // the map and the box, no padding to 40 rows
   expect(shape(await render($, 40)).rows).toBe(40) // the same rows docked are padded
@@ -388,7 +402,7 @@ test('IF bodyRows is no finite number of 1 or more, THEN the pane is not docked,
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {
   await started($, on, { store: { boxRows: '40' } })
   expect(shape(await render($, 40))).toEqual({ rows: 40, box: 6 })
-  const undocked = shape(await $.ui.render({ ...RENDER, props: { ...RENDER.props, scroll: undefined } } as never))
+  const undocked = shape(await renderWith($, { scroll: undefined }))
   expect(undocked.box).toBe(6)
   expect(undocked.rows).toBeLessThan(15) // the map and the box, with no blank row
 })
