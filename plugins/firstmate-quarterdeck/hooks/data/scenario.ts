@@ -1,4 +1,3 @@
-// @ts-nocheck
 // quarterdeck demo scenario: data only. A scenario is a roster and a list of events by second. A new scenario is new data.
 // Every name and text here is synthetic. The mock data source (mock.js) turns the events into raw firstmate records.
 // Timing: the records carry whole-second `at=` values like real ones, so events that must stay in order are at least
@@ -11,22 +10,24 @@
 //   stop(t, id) / start(t, id)   the window of `id` is gone / back
 //   age(t, deck, minutes)        what the deck has sent and received so far is `minutes` older (a quiet deck, in short time)
 //   mode(t, name)                the layout mode the pane draws: collapse or cap
-export const down = (t, to, text) => ({ t, to, text })
-export const report = (t, id, state, text) => ({ t, id, state, text })
-export const busy = (t, id, on) => ({ t, id, busy: on })
-export const stop = (t, id) => ({ t, id, window: false })
-export const start = (t, id) => ({ t, id, window: true })
-export const age = (t, deck, minutes) => ({ t, deck, minutes })
-export const mode = (t, name) => ({ t, mode: name })
+import type { Mode, Scenario, ScenarioEvent } from '../types.js'
+
+export const down = (t: number, to: string, text: string): ScenarioEvent => ({ t, to, text })
+export const report = (t: number, id: string, state: NonNullable<ScenarioEvent['state']>, text: string): ScenarioEvent => ({ t, id, state, text })
+export const busy = (t: number, id: string, on: boolean): ScenarioEvent => ({ t, id, busy: on })
+export const stop = (t: number, id: string): ScenarioEvent => ({ t, id, window: false })
+export const start = (t: number, id: string): ScenarioEvent => ({ t, id, window: true })
+export const age = (t: number, deck: string, minutes: number): ScenarioEvent => ({ t, deck, minutes })
+export const mode = (t: number, name: Mode): ScenarioEvent => ({ t, mode: name })
 
 // Second mate -> workers. alpha-mate has 4 workers, so cap mode shows 2 and `+2 more`.
-const DECKS = {
+const DECKS: Scenario['decks'] = {
   'alpha-mate': ['alpha-worker-1', 'alpha-worker-2', 'alpha-worker-3', 'alpha-worker-4'],
   'beta-mate': ['beta-worker-1', 'beta-worker-2'],
   'gamma-mate': ['gamma-worker-1', 'gamma-worker-2'],
 }
 
-export const TOUR = {
+export const TOUR: Scenario = {
   name: 'tour',
   decks: DECKS,
   length: 64, // seconds: after this the records stay as they are
