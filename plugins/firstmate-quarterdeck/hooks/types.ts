@@ -47,7 +47,7 @@ export interface LaneRoutes {
 }
 export interface Plan { lanes: string[]; gutter: number; decks: PlanDeck[]; graph: LaneRoutes | null }
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
-export type Reversed = BlinkLook | true // `true` is the reverse style of the first rounds
+export type Reversed = BlinkLook
 export type Props = Record<string, unknown>
 // The element table the drawing classes take: the host's Box, Text and Raster, or a plain stand-in in the tests.
 export interface Ui { Box(p: Props): unknown; Text(p: Props): unknown; Raster(p: Props): unknown }

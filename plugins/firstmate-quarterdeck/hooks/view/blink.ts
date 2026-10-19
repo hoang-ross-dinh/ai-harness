@@ -98,11 +98,11 @@ export function blinkLook(blinks: Blinks, id: string, now: number, style: BlinkS
   return dir === null ? false : { style: effectiveStyle(style, theme), dir }
 }
 
-// The props of a name that blinks, over its normal ones: `true` is the reverse style of rounds 1 to 3. A colour pulse takes the
+// The props of a name that blinks, over its normal ones. A colour pulse takes the
 // colour of the arrow that arrived (down is the instruction colour, up the report colour).
 export function blinkProps(look: Reversed, theme?: Theme): Props {
   if (!look) return {}
-  const { style, dir }: { style: BlinkStyle; dir?: Dir } = look === true ? { style: 'reverse' } : look
+  const { style, dir } = look
   if (style === 'pulse') return { color: (theme ?? DEFAULT_THEME)[dir === 'up' ? 'up' : 'down'].text }
   if (style === 'bold') return { bold: true, underline: true }
   if (style === 'dim') return { dimColor: true }

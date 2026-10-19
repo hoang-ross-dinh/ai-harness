@@ -26,7 +26,7 @@ export class Station {
     this.firstmate = firstmate
     this.theme = theme
     this.identity = identity // the name colour of a second mate: its identity colour
-    this.reversed = reversed // the name blinks: a message has just arrived here (view/blink.ts). false, true (reverse) or { style, dir }
+    this.reversed = reversed // the name blinks: a message has just arrived here (view/blink.ts). false or { style, dir }
   }
 
   draw(ui: Ui, key: string, cols = COLUMNS, indent = '') {

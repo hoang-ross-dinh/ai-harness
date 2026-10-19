@@ -97,7 +97,7 @@ test('Flight.step reports the arrival once, and a flight that follows a new layo
 test('a blinking station reverses its name only: the mark, the age and the text stay as they are', () => {
   const a = { id: 'alpha-mate', kind: 'secondmate', name: 'alpha-mate', state: 'working', age: '1m', last: 'on track' }
   for (const firstmate of [false, true]) {
-    const on: any = new Station(a as never, { firstmate, reversed: true }).draw(table as never, 'k', 50)
+    const on: any = new Station(a as never, { firstmate, reversed: { style: 'reverse', dir: 'down' } }).draw(table as never, 'k', 50)
     const off: any = new Station(a as never, { firstmate }).draw(table as never, 'k', 50)
     const [, mark, name, tail] = on.children
     expect(name.props.inverse).toBe(true)

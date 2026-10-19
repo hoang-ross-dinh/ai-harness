@@ -336,7 +336,7 @@ test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Ente
 })
 
 test('the sample names the highlighted blink time and reverses the name the host says', () => {
-  const on = settingsPane(table, { saved: 'default', picked: 'monochrome', blink: '2s', pickedBlink: '5s', reversed: (id: string) => id === 'alpha-mate', cols: 50, press: () => {} })
+  const on = settingsPane(table, { saved: 'default', picked: 'monochrome', blink: '2s', pickedBlink: '5s', reversed: (id: string) => (id === 'alpha-mate' ? { style: 'reverse', dir: 'down' } : false), cols: 50, press: () => {} })
   expect(lines(on).find((x) => x.startsWith('── sample: '))).toMatch(/^── sample: monochrome · blink 5s 500ms pulse ─+$/)
   const names = walk(on).filter((n) => n.type === 'Text' && n.props.inverse)
   expect(names.map(textOf)).toEqual(['alpha-mate'])
