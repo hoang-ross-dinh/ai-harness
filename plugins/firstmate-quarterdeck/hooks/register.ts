@@ -5,17 +5,18 @@ import { quarterdeck } from './view/draw.js'
 import { DEFAULT_REFRESH, refreshName } from './model/refresh.js'
 import { BLINK_KEY, LEGEND_PANE, PRESET_KEY, SETTINGS_PANE, settingsPane, SPEED_KEY, STYLE_KEY } from './view/settings-pane.js'
 import { legendPane } from './view/legend.js'
-import { DEFAULT_PRESET, PRESET_NAMES, PRESETS, presetName, themeOf } from './view/theme.js'
+import { DEFAULT_PRESET, presetName, themeOf } from './view/theme.js'
 import { COLUMNS, MIN_COLS, noHome, READING } from './view/text.js'
 import { fit } from './view/width.js'
 import { plan } from './view/plan.js'
 import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
 import { live, sample } from './app/blinker.js'
 import { session } from './app/session.js'
-import { PANE, paneIsUp, paneUp } from './app/panes.js'
+import { PANE } from './app/panes.js'
+import { runDemo, runQuarterdeck, runSettings } from './app/commands.js'
 import { paint } from './app/flights.js'
-import { applyColours, applyMode, backFromLegend, choose, chooseBlink, chooseRefresh, chooseSpeed, chooseStyle, openLegend, openSettings, restartSample } from './app/settings.js'
-import { findHome, playDemo, startPolling, stopPolling } from './app/poll.js'
+import { backFromLegend, choose, chooseBlink, chooseRefresh, chooseSpeed, chooseStyle, openLegend, restartSample } from './app/settings.js'
+import { findHome, stopPolling } from './app/poll.js'
 import { Flight } from './view/anim.js'
 
 // The width the pane draws to: the body width the host reports, at least MIN_COLS and with no upper limit. COLUMNS (50) is
@@ -56,64 +57,17 @@ export function register(on: On) {
 
   on('command.run', { command: 'quarterdeck' }, async ($, e, next) => {
     if (!active) return next(e)
-    const arg = e.args.trim()
-    if ((arg === 'cap' || arg === 'collapse') && session.demo && (await paneIsUp($))) return { text: 'quarterdeck: the demo is running, close it first' }
-    if (arg === 'cap' || arg === 'collapse') {
-      await $.store.set('mode', arg)
-      applyMode($, arg)
-      return { text: arg === 'cap' ? 'quarterdeck: cap mode, 2 workers per deck' : 'quarterdeck: collapse mode, quiet decks on one line' }
-    }
-    if (arg) return { text: 'usage: /quarterdeck [cap|collapse]' }
-    if (await paneIsUp($)) {
-      const wasDemo = !!session.demo
-      await $.ui.close({ id: PANE })
-      if (!wasDemo) return {}
-    }
-    stopPolling() // a demo left by an Escape close must not draw into the live pane
-    session.root = await findHome($)
-    await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, columns: COLUMNS })
-    await startPolling($)
-    return {}
+    return runQuarterdeck($, e)
   })
 
   on('command.run', { command: 'quarterdeck-demo' }, async ($, e, next) => {
     if (!active) return next(e)
-    if (await paneIsUp($)) {
-      const wasDemo = session.demo
-      await $.ui.close({ id: PANE }) // the ui.close hook stops the demo or the live poll
-      if (wasDemo) return {}
-    }
-    stopPolling()
-    await $.ui.open({ id: PANE, title: 'Quarterdeck demo', closeOnEscape: true, columns: COLUMNS })
-    await playDemo($)
-    return {}
+    return runDemo($, e)
   })
 
   on('command.run', { command: 'quarterdeck-settings' }, async ($, e, next) => {
     if (!active) return next(e)
-    const arg = e.args.trim()
-    if (arg) {
-      const name = presetName(arg)
-      if (!name) return { text: 'usage: /quarterdeck-settings [' + PRESET_NAMES.join('|') + ']' }
-      await $.store.set('colours', name)
-      applyColours($, name)
-      return { text: 'quarterdeck: colours set to ' + PRESETS[name]!.label }
-    }
-    const [legendUp, settingsUp] = [await paneUp($, LEGEND_PANE), await paneUp($, SETTINGS_PANE)]
-    if (legendUp || settingsUp) {
-      sample.stop()
-      if (legendUp) await $.ui.close({ id: LEGEND_PANE }) // a close by the plugin: the settings pane does not come back
-      if (settingsUp) await $.ui.close({ id: SETTINGS_PANE })
-      return {}
-    }
-    session.picked = session.colours
-    session.pickedBlink = session.blink
-    session.pickedSpeed = session.speed
-    session.pickedStyle = session.style
-    session.focused = PRESET_KEY + session.colours // the saved preset holds the ring at the opening
-    await openSettings($)
-    await restartSample($)
-    return {}
+    return runSettings($, e)
   })
 
   // The ring moves onto a choice: the sample follows it. A row the ring leaves without Enter goes back to its saved value
