@@ -1,7 +1,7 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
 import { ageText, shortName } from './feed.js'
 import { DEFAULT_THEME } from './view/theme.js'
-import { LaneGraph, gutterCols } from './lanes.js'
+import { LaneGraph, gutterCols } from './view/lanes.js'
 
 // Width budget at 50 columns: the lane gutter takes n + 4 columns for n second mates, a mate line gets the rest and a
 // worker line one less (its tree branch is one column further in). The firstmate line has the whole width.

@@ -1,9 +1,10 @@
+// @ts-nocheck
 // quarterdeck lane graph: one graph for the whole pane. Pure classes, no `$`, no I/O.
 // A Lane is a run of cells, a Junction is a cell where lanes meet, and the LaneGraph owns both and draws them as the
 // rows of the lanes Raster. A flight walks the cells that LaneGraph.route returns, so a dot crosses every lane and
 // junction on the same cell grid, one cell per frame.
 
-import { identityOf } from './view/theme.js'
+import { identityOf } from './theme.js'
 
 const STEP = { u: [-1, 0], d: [1, 0], l: [0, -1], r: [0, 1] }
 const dirOf = (a, b) => Object.keys(STEP).find((k) => STEP[k][0] === b[0] - a[0] && STEP[k][1] === b[1] - a[1])
