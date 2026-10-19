@@ -3,7 +3,7 @@
 // (the firstmate, one second mate, one worker and one log line), painted in the highlighted preset: the lanes with a flight
 // of each colour, and the name of the second mate that blinks.
 import type { BlinkStyle, Reversed, SettingsUi, Ui } from '../types.js'
-import { COLUMNS } from './text.js'
+import { COLUMNS, WRAP } from './text.js'
 import { fit, fitSegments, width } from './width.js'
 import { sampleLines } from './sample.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
@@ -46,7 +46,6 @@ export interface SettingsOpts {
 // The short text of a preset in its row of choices (the full label is in the sample title and in the command answer). Every
 // row text is also a name or alias that presetName accepts, and a new preset needs an entry here: a test reads this table.
 export const PRESET_ROW: Record<string, string> = { default: 'default', 'high-contrast': 'contrast', 'colour-blind': 'colour-blind', monochrome: 'mono' }
-const WRAP = 'truncate-end'
 
 // The hint under the title. The ring walks the choices with Up, Down and Tab (Shift+Tab back): the engine gives the mod no key
 // name, and in the real pane Right does nothing and Left is the host's own, so the hint names neither. A narrow pane takes two lines.

@@ -1,12 +1,11 @@
 // quarterdeck legend: the rows that explain every symbol, and the pane of its own that draws them. Pure, takes the element table `ui`.
 import type { Dir, SettingsUi, State, Theme, Ui } from '../types.js'
 import { DOT_MARKS, trailColours } from './anim.js'
-import { COLUMNS, DIR, FIRSTMATE_MARK, STATE } from './text.js'
+import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, WRAP } from './text.js'
 import { fit, fitSegments } from './width.js'
 import { identityOf } from './theme.js'
 
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
-const WRAP = 'truncate-end'
 const BACK_KEY = 'back' // the ← Back button of the legend pane
 
 // The legend of every symbol, in the colours of the saved preset (the pane draws it so): one row per symbol, mark then meaning.

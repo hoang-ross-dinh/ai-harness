@@ -4,13 +4,12 @@
 // The lanes beside the decks are the LaneGraph of the plan (view/lanes.ts).
 import type { BlinkStyle, Dir, LogMessage, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
-import { COLUMNS, DIR, logParts, NO_MESSAGES, stationParts } from './text.js'
+import { COLUMNS, DIR, logParts, NO_MESSAGES, stationParts, WRAP } from './text.js'
 import { clean, fit, fitSegments } from './width.js'
 import { packCells } from './anim.js'
 import { plan } from './plan.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
-const WRAP = 'truncate-end'
 
 // The props of a name that blinks, over its normal ones: `true` is the reverse style of rounds 1 to 3. A colour pulse takes the
 // colour of the arrow that arrived (down is the instruction colour, up the report colour).

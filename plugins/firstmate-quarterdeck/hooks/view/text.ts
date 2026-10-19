@@ -9,6 +9,7 @@ import { clean, fit, fitSegments, units } from './width.js'
 // worker line one less (its tree branch is one column further in). The firstmate line has the whole width.
 
 export const COLUMNS = 50
+export const WRAP = 'truncate-end' // every drawn line is cut at its end, never wrapped
 // The host decides the pane's width. The mod asks for 50 at open, draws to the body width the host reports
 // (`bodyColumns`, never less than MIN_COLS and with no upper limit) and never draws a line wider than that. The extra
 // width goes to text only: the last report of a crew line and the text of a log row grow, names stay cut at 16.
