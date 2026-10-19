@@ -6,7 +6,7 @@ The quarterdeck mod was written as plain `.js`: 17 flat files, and one 560-line 
 
 - Convert every mod file and every test to TypeScript (`.ts`), with the `.js` import specifiers the host resolves to `.ts`. `hooks.json` names `./register.ts`.
 - Put the files in four layer folders under `hooks/`: `model/`, `data/`, `view/`, `app/`. Shared types are in `hooks/types.ts`.
-- Split the large files: `layout` into `width`, `text` and `plan`, `feed` into `parse`, `crew` and `refresh`, `settings` into `legend`, `sample` and `settings-pane`, and `register` into `register.ts` plus seven `app/` files.
+- Split the large files: `layout` into `width`, `text` and `plan`, `feed` into `parse`, `crew` and `refresh`, `settings` into `legend`, `sample` and `settings-pane`, and `register` into `register.ts` plus eight `app/` files.
 - Add a type gate to `npm test` (`tsc` over `hooks/` and `tests/`), `claude plugin validate .`, and a layer test.
 - Add a journal test that records the order of host calls.
 - Change no behaviour. Every step is its own commit, and every commit keeps the tests green.
