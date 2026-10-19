@@ -132,6 +132,24 @@ test('at 24 columns the `+N more` line cuts its count and never its diamond (8 m
   expect(wide).toMatch(/^\+\d+ more, 1 ◆$/) // the room of 50 columns keeps the count
 })
 
+test('the lanes have one row per drawn line at every height, also when the cut hides lines of a deck and no whole deck', () => {
+  for (const counts of [[1, 3], [3, 3], [2, 2, 2, 2], [3, 3, 3, 3, 3]]) {
+    for (const rows of HEIGHTS) {
+      const tree = draw(crewOf(counts), rows) as { children: any[] }
+      const decks = (tree.children as any[]).find((c) => c.type === 'Box')
+      if (!decks) continue
+      const raster = decks.children.find((c: any) => c.type === 'Raster')
+      if (!raster) continue // no lanes
+      const column = decks.children.find((c: any) => c.type === 'Box')
+      expect(raster.props.rows).toBe(column.children.length)
+    }
+  }
+  const p = plan(crewOf([1, 3]), { now: NOW, rows: 14, box: 5 }) // the last deck keeps its mate line and loses its workers
+  expect(p.decks).toHaveLength(2)
+  expect(p.more).not.toBeNull()
+  expect(p.lanes).toHaveLength(p.decks.reduce((s, d) => s + d.lines.length + (d.workers ? d.workers.filter((w) => w.last).length : 0), 1) + 1) // the fan row, the lines and the `+N more` row
+})
+
 test('a pane with no agents never draws `+0 more`, however short the pane is', () => {
   for (const rows of [3, 4, 5, 6, 8]) {
     const s = screen(draw(crewOf([]), rows, { box: 3 }))

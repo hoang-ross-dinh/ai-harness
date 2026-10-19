@@ -60,7 +60,7 @@ export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, r
   const fan = gutter ? 1 : 0 // the blank row of the fan-out beside the firstmate lines, over the first deck
   const cut = cutMap(decks, fan, rows, box)
   const drawn = cut.bare ? 0 : gutter // a map of the header, the firstmate line and the `+N more` line has no lanes
-  const graph = drawn ? new LaneGraph(cut.decks, n, cut.hidden > 0) : null
+  const graph = drawn ? new LaneGraph(cut.decks, n, cut.more !== null) : null
   return { lanes: graph ? graph.rows() : [], gutter: drawn, decks: cut.decks, graph, more: cut.more, dock: cut.dock }
 }
 
