@@ -5,7 +5,7 @@ import { flightPath, FRAME_MS } from '../hooks/view/anim.js'
 import { shortName } from '../hooks/model/crew.js'
 import { MIN_COLS, stationParts } from '../hooks/view/text.js'
 import { MIN_TEXT, plan } from '../hooks/view/plan.js'
-import { width } from '../hooks/view/width.js'
+import { clean, width } from '../hooks/view/width.js'
 import { logString } from './helpers/text.ts'
 import { PRESETS } from '../hooks/view/theme.js'
 import { SETTINGS_PANE, settingsPane } from '../hooks/view/settings-pane.js'
@@ -188,4 +188,36 @@ test('a body width that is not a finite number falls back to the open width', as
     const tree = await $.ui.render({ ...RENDER, props: { ...RENDER.props, bodyColumns: bodyColumns as number } })
     expect(width(texts(tree).find((l) => l.startsWith('── messages'))!)).toBe(50)
   }
+})
+
+// The ANSI escape sequences that clean() drops with their text, one form each, and the ones it leaves (its ESC becomes a blank).
+test('clean drops the CSI forms: SGR, colon colour, private, no parameter, an intermediate byte and a tilde final byte', () => {
+  const E = '\u001b'
+  const dropped: [string, string][] = [
+    [`a${E}[31mb`, 'ab'],
+    [`a${E}[38:2::255:0:0mb`, 'ab'], // the colon form of a colour
+    [`a${E}[>4;2mb`, 'ab'], // a private parameter byte
+    [`a${E}[?25lb`, 'ab'],
+    [`a${E}[mb`, 'ab'], // no parameter at all
+    [`a${E}[2 qb`, 'ab'], // an intermediate byte before the final byte
+    [`a${E}[5~b`, 'ab'], // a final byte that is no letter
+  ]
+  for (const [raw, shown] of dropped) expect(clean(raw)).toBe(shown)
+})
+
+test('clean drops the OSC forms, ended by BEL or by ST, and an OSC with no end takes the rest of the text', () => {
+  const E = '\u001b'
+  expect(clean(`a${E}]0;title\u0007b`)).toBe('ab') // the window title, BEL ended
+  expect(clean(`a${E}]8;;http://x${E}\\link${E}]8;;${E}\\b`)).toBe('alinkb') // a hyperlink: the label stays
+  expect(clean(`a${E}]0;title`)).toBe('a') // no end: the text is part of the sequence
+})
+
+test('clean leaves a lone ESC and a sequence with no end as text, and the ESC becomes a blank', () => {
+  const E = '\u001b'
+  expect(clean(`a${E}b`)).toBe('a b') // the character after a lone ESC stays
+  expect(clean(`a${E}[31`)).toBe('a [31') // an unterminated CSI
+  expect(clean(`a${E}(Bb`)).toBe('a (Bb') // a charset sequence is not dropped
+  expect(clean('a\u009b31mb')).toBe('a 31mb') // the C1 form of CSI: the control becomes a blank
+  expect(clean(null)).toBe('')
+  expect(clean(undefined)).toBe('')
 })
