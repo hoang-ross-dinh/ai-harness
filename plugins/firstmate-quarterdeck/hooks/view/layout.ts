@@ -1,5 +1,5 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
-import type { Crew, Deck, Dir, Line, Message, Mode, Plan, PlanDeck, Role, State, Station, Theme } from '../types.js'
+import type { Crew, Deck, Dir, Line, LogMessage, Mode, Plan, PlanDeck, Role, State, Station, Theme } from '../types.js'
 import { ageText, shortName } from '../model/feed.js'
 import { DEFAULT_THEME } from './theme.js'
 import { LaneGraph, gutterCols } from './lanes.js'
@@ -202,7 +202,7 @@ export const clock = (ms: number) => {
 // Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width. Each name has its role tag in
 // front when the message knows it: `[fm] firstmate ▼ [sm] alpha-mate  text` (`[fm]` firstmate, `[sm]` second mate, `[w]` worker).
 const tag = (role?: Role) => (role ? `[${role}] ` : '')
-export function logParts(m: Pick<Message, 'at' | 'dir' | 'from' | 'to' | 'fromRole' | 'toRole' | 'text'>, cols = COLUMNS, theme: Theme = DEFAULT_THEME) {
+export function logParts(m: LogMessage, cols = COLUMNS, theme: Theme = DEFAULT_THEME) {
   const dir: Dir = DIR[m.dir] ? m.dir : 'up'
   const d = { mark: DIR[dir].mark, color: theme[dir].text }
   const [time = '', from = '', mark = '', to = '', text = ''] = fitSegments(

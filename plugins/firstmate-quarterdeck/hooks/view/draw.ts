@@ -2,7 +2,7 @@
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
-import type { BlinkStyle, Dir, Message, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
+import type { BlinkStyle, Dir, LogMessage, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
 import { COLUMNS, DIR, clean, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
@@ -87,11 +87,11 @@ export class Deck {
 
 // One message row of the log.
 export class LogRow {
-  m: Message
+  m: LogMessage
   i: number
   theme?: Theme
 
-  constructor(m: Message, i: number, theme?: Theme) {
+  constructor(m: LogMessage, i: number, theme?: Theme) {
     this.m = m
     this.i = i
     this.theme = theme

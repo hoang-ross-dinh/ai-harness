@@ -13,6 +13,7 @@ type Rec = Record<string, string>
 // The crew view model, built by model/crew from the raw records.
 export interface Station { id: string; kind?: Kind; name: string; state: State; open?: boolean; reason?: 'permission' | 'decision' | null; age: string; last: string }
 export interface Message { id: string; at: number; from: string; to: string; fromRole: Role; toRole: Role; dir: Dir; text: string }
+export type LogMessage = Pick<Message, 'at' | 'dir' | 'from' | 'to' | 'fromRole' | 'toRole' | 'text'> // what a log row reads of a message
 export interface Deck { mate: Station; workers: Station[]; lastAt?: number | null; remote?: true }
 export interface Crew { firstmate: Station; decks: Deck[]; messages: Message[] }
 
