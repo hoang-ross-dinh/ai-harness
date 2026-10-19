@@ -125,3 +125,10 @@ export function paintTriplets(rows: string[], key: string, flights: Flight[], la
 }
 
 export const toBase64 = (words: number[]) => new Uint8Array(Uint32Array.from(words).buffer).toBase64()
+
+// Row-major cells of a Raster from strings, one colour, default background.
+export function packCells(rows: string[], fg = DEFAULT_THEME.lane.rgb, colours?: number[][]) {
+  const words: number[] = []
+  rows.forEach((row, i) => [...row].forEach((ch, j) => words.push(ch.codePointAt(0)!, colours?.[i]?.[j] ?? fg, 0x01000000)))
+  return new Uint8Array(Uint32Array.from(words).buffer).toBase64()
+}
