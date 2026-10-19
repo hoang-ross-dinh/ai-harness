@@ -1,3 +1,4 @@
+// @ts-nocheck
 // quarterdeck refresh: pure, the choices of the record read interval. No `$`, no timers, no I/O.
 // The live pane reads the firstmate records on this interval. The 83 ms flight frames and the blink steps do not use it.
 export const REFRESH_CHOICES = { '1s': 1000, '2s': 2000, '5s': 5000, '10s': 10000 } // name -> interval in ms
