@@ -26,5 +26,8 @@ for f in model/*.ts data/*.ts view/*.ts types.ts register.ts app/*.ts; do
     [ "$layer" != app ] && [ "$f" != register.ts ] && [ "$target" = app ] && { echo "(fail) $f imports app"; fails=$((fails + 1)); }
   done
 done
+# a .ts file the loop above did not scan (a nested folder, a new folder) is in no layer
+stray=$(find . -name '*.ts' | grep -vE '^\./(model|data|view|app)/[^/]+\.ts$|^\./(types|register)\.ts$')
+[ -z "$stray" ] || { echo "(fail) not in a layer: $stray"; fails=$((fails + 1)); }
 echo "$n imports checked, $fails failed"
 [ "$n" -gt 0 ] && [ $fails -eq 0 ]
