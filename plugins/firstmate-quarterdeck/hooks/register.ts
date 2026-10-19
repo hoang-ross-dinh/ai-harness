@@ -122,6 +122,6 @@ export function register(on: On) {
       session.lastPlan = planOf(session.shown.crew, session.shown.now, session.shown.mode)
       session.flights = session.flights.map((f) => f.follow(session.lastPlan!)).filter((f): f is Flight => f !== null)
     }
-    return quarterdeck(ui, { ...session.shown, paint, cols, rows, box: boxRows(session.saved.box), plan: session.lastPlan ?? undefined, theme: session.theme, time: session.saved.time, reversed: (id) => live.look(id, session.saved.style, session.theme) }) as RenderElement
+    return quarterdeck(ui, { ...session.shown, paint, cols, rows, box: boxRows(session.saved.box), theme: session.theme, time: session.saved.time, reversed: (id) => live.look(id, session.saved.style, session.theme) }) as RenderElement
   })
 }

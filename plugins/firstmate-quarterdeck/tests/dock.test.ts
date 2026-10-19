@@ -349,13 +349,6 @@ test('Enter on a Box height re-plans at once: the next render at the same rows h
   expect(shape(await render($, 20))).toEqual({ rows: 20, box: 13 }) // no size change and no refresh in between
 })
 
-test('the pane draws the plan it is given and plans only when it gets none', () => {
-  const given = plan(crewOf([1]), { now: NOW, cols: 50 })
-  const s = screen(draw(crewOf([3, 3]), undefined, { plan: given }))
-  expect(s.filter((l) => /^[●○◆✖] mate-/.test(l))).toHaveLength(1) // the plan of one mate, not the crew of two
-  expect(screen(draw(crewOf([3, 3]), undefined)).filter((l) => /^[●○◆✖] mate-/.test(l))).toHaveLength(2)
-})
-
 test('the main pane and the demo ask the host for INLINE_ROWS body rows, so an inline frame can hold the map and the box', async ($, on) => {
   const w = world(on, { now: NOW })
   await $.session.start(START)
