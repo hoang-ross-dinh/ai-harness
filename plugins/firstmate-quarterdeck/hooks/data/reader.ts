@@ -2,6 +2,7 @@
 // It takes `$` and uses only $.fs.exists, $.fs.read, $.fs.list and $.process.run (a fixed argv, no shell).
 // readFiles returns the `files` input of feed.buildCrew, or null when the second-mate list was never readable.
 import type { HomeRecords, RawRecords, ReaderHost, Route } from '../types.js'
+import { emptyHome } from '../model/records.js'
 import { parseSecondmates } from '../model/parse.js'
 
 const TMUX_TIMEOUT_MS = 1500
@@ -10,11 +11,6 @@ const STATUS = '.status'
 const BUSY = '.busy-state'
 const ATTENTION = '.inbox.attention'
 const TMUX = ['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_name}']
-
-// A home with no records. Null-prototype maps: an id like `__proto__` is a plain key.
-export function emptyHome(): HomeRecords {
-  return { meta: Object.create(null), status: Object.create(null), busy: Object.create(null), attention: Object.create(null), inbox: Object.create(null) }
-}
 
 // A cache keeps each path's last good answer, so a file that is missing, unreadable or unlistable
 // shows its last known state. `once` holds immutable files (inbox messages), read one time.

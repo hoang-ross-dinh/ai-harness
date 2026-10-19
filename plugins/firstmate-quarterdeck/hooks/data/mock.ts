@@ -3,7 +3,7 @@
 // and busy-state lines. It returns raw texts, never crew objects, so buildCrew runs on them as it runs on the live files.
 // All `at=` values are whole seconds, like real records. No `$`, no timers, no I/O: `now` is a function the caller gives.
 import type { DataSource, HomeRecords, Mode, RawRecords, Scenario } from '../types.js'
-import { emptyHome } from './reader.js'
+import { emptyHome } from '../model/records.js'
 
 const MATE_HOME = '/mock'
 const SECONDMATES = (decks: Scenario['decks']) => Object.keys(decks).map((id) => `- ${id} - Owns ${id.split('-')[0]}. (home: ${MATE_HOME}/${id}; scope: demo; projects: none; added 2026-01-01)\n`).join('')
