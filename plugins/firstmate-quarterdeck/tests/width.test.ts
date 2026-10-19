@@ -205,11 +205,15 @@ test('clean drops the CSI forms: SGR, colon colour, private, no parameter, an in
   for (const [raw, shown] of dropped) expect(clean(raw)).toBe(shown)
 })
 
-test('clean drops the OSC forms, ended by BEL or by ST, and an OSC with no end takes the rest of the text', () => {
+test('clean drops the OSC forms, ended by BEL or by ST, and an OSC with no end takes at most 256 characters and stops at a newline', () => {
   const E = '\u001b'
   expect(clean(`a${E}]0;title\u0007b`)).toBe('ab') // the window title, BEL ended
   expect(clean(`a${E}]8;;http://x${E}\\link${E}]8;;${E}\\b`)).toBe('alinkb') // a hyperlink: the label stays
   expect(clean(`a${E}]0;title`)).toBe('a') // no end: the text is part of the sequence
+  expect(clean(`a${E}]0;ti\nb`)).toBe('a b') // a newline stops it: the text after it stays
+  expect(clean(`a${E}]${'x'.repeat(256)}tail`)).toBe('atail') // at most 256 characters of payload
+  expect(clean(`a${E}]${'x'.repeat(256)}${'y'.repeat(4)}`)).toBe('ayyyy')
+  expect(clean(`a${E}]${'x'.repeat(256)}\u0007b`)).toBe('ab') // 256 characters and then the BEL: the whole sequence goes
 })
 
 test('clean leaves a lone ESC and a sequence with no end as text, and the ESC becomes a blank', () => {

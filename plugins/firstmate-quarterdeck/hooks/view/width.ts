@@ -55,9 +55,9 @@ export const width = (str: string) => units(str).reduce((n, u) => n + unitWidth(
 // Record text: control, format and bidi characters become spaces: C0 and C1, soft hyphen, Arabic letter
 // mark, bidi marks and overrides, line and paragraph separators, BOM. An ANSI escape sequence is dropped with its text, so a
 // coloured report does not show `[31m`: a CSI sequence (ESC, `[`, parameter bytes `0-?` with the colon and `>` forms, intermediate bytes,
-// a final byte) and an OSC sequence (ESC, `]`, text up to BEL or ESC `\`). There is no generic two-byte branch: it would eat the
+// a final byte) and an OSC sequence (ESC, `]`, up to 256 characters of text that holds no newline, then BEL or ESC `\`: an OSC with no end takes at most that much). There is no generic two-byte branch: it would eat the
 // character after a lone ESC. A sequence with no end (`ESC [ 31`) keeps its text, and its ESC becomes a blank.
-export const clean = (s: unknown) => String(s ?? '').replace(/\u001b\[[0-?]*[ -\/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
+export const clean = (s: unknown) => String(s ?? '').replace(/\u001b\[[0-?]*[ -\/]*[@-~]|\u001b\][^\u0007\u001b\r\n]{0,256}(?:\u0007|\u001b\\)?/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ')
 
 // Cut a string to at most n columns by display unit; a cut ends with `…`.
 export function fit(str: string, n: number) {
