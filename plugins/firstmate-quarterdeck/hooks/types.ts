@@ -46,6 +46,8 @@ export type Reversed = BlinkLook | true // `true` is the reverse style of the fi
 export type Props = Record<string, unknown>
 // The element table the drawing classes take: the host's Box, Text and Raster, or a plain stand-in in the tests.
 export interface Ui { Box(p: Props): unknown; Text(p: Props): unknown; Raster(p: Props): unknown }
+// The element table of the settings pane: the drawing table and the Button.
+export interface SettingsUi extends Ui { Button(p: Props): unknown }
 export interface View {
   crew: Crew
   log: Message[]

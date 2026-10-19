@@ -2,15 +2,17 @@
 // It takes the element table `ui` and never `$`. The sample is 4 lines of the real quarterdeck drawing of an invented crew
 // (the firstmate, one second mate, one worker and one log line), painted in the highlighted preset: the lanes with a flight
 // of each colour, and the name of the second mate that blinks.
-import type { BlinkStyle, Crew, Dir, LogMessage, Message, Props, Reversed, State, Station as StationData, Theme, Ui } from '../types.js'
+import type { BlinkStyle, Crew, LogMessage, Message, Reversed, SettingsUi, State, Station as StationData, Theme, Ui } from '../types.js'
 import { Deck, LogRow, Station } from './draw.js'
-import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
-import { COLUMNS, DIR, FIRSTMATE_MARK, STATE } from './text.js'
+import { flightPath, makeFlight, paintTriplets, toBase64 } from './anim.js'
+import { COLUMNS } from './text.js'
 import { fit, fitSegments, width } from './width.js'
 import { plan } from './plan.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES } from '../model/refresh.js'
-import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './theme.js'
+import { PRESETS, PRESET_NAMES, themeOf } from './theme.js'
+
+export * from './legend.js' // until the importers name legend.js themselves
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
@@ -20,13 +22,10 @@ export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
 export const LEGEND_KEY = 'legend' // the Legend… button
 export const LEGEND_PANE = 'quarterdeck-legend' // the pane of its own that the button opens
-const BACK_KEY = 'back' // the ← Back button of the legend pane
 export const LEGEND_ROWS = 15 // the rows of the legend pane: title and hint (2), the 12 legend rows and the Back button
 export const SAMPLE_RECEIVER = 'alpha-mate' // the name that blinks in the sample: the flight down to it arrives there
 export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
 
-// The element table of the settings pane: the drawing table and the Button.
-export interface SettingsUi extends Ui { Button(p: Props): unknown }
 export interface SettingsOpts {
   saved: string
   picked: string
@@ -88,50 +87,7 @@ export function sampleLines(ui: Ui, theme: Theme, cols: number, reversed: (id: s
 // The short text of a preset in its row of choices (the full label is in the sample title and in the command answer). Every
 // row text is also a name or alias that presetName accepts, and a new preset needs an entry here: a test reads this table.
 export const PRESET_ROW: Record<string, string> = { default: 'default', 'high-contrast': 'contrast', 'colour-blind': 'colour-blind', monochrome: 'mono' }
-const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 const WRAP = 'truncate-end'
-
-// The legend of every symbol, in the colours of the saved preset (the pane draws it so): one row per symbol, mark then meaning.
-// A row is a list of segments { text, color?, dim? }. It is cut to the pane width like every other line.
-// Synthetic text only.
-interface Seg { text: string; color?: string; bold?: boolean; dim?: boolean }
-
-export class Legend {
-  theme: Theme
-
-  constructor(theme: Theme) {
-    this.theme = theme
-  }
-
-  rows(): Seg[][] {
-    const t = this.theme
-    const id = identityOf(t, 0)
-    const dots = (dir: Dir) => trailColours(t[dir].rgb, t.lane.rgb).map((rgb, i) => ({ text: DOT_MARKS[i]!, color: hex(rgb) }))
-    const row = (marks: Seg[], meaning: string): Seg[] => [...marks, { text: '  ' + meaning, dim: true }]
-    return [
-      row([{ text: FIRSTMATE_MARK, color: t.working.text }], 'firstmate'),
-      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped' }).map(([k, m]) => row([{ text: STATE[k as State].mark, color: t[k as State].text }], m)),
-      row([{ text: DIR.down.mark, color: t.down.text }], 'instruction (log)'),
-      row([{ text: DIR.up.mark, color: t.up.text }], 'report (log)'),
-      row(dots('down'), 'instruction, moving down'),
-      row(dots('up'), 'report, moving up'),
-      row([{ text: '┬─', color: id?.text ?? t.lane.text }], 'second mate junction'),
-      row([{ text: '│', color: t.lane.text }], 'lane'),
-      [{ text: 'alpha-mate', color: id?.text, bold: true }, { text: id ? '  name colour = its deck' : '  no colour of its own here', dim: true }],
-    ]
-  }
-
-  draw(ui: Ui, cols: number, { rule = true }: { rule?: boolean } = {}) {
-    const { Text } = ui
-    return [
-      ...(rule ? [Text({ dimColor: true, wrap: WRAP, key: 'legend-rule', children: ['── legend ' + '─'.repeat(Math.max(0, cols - 10))] })] : []),
-      ...this.rows().map((segs, i) => {
-        const cut = fitSegments(segs.map((s) => s.text), cols)
-        return Text({ key: 'legend-' + i, wrap: WRAP, children: cut.map((text, j) => Text({ color: segs[j]!.color, bold: segs[j]!.bold, dimColor: segs[j]!.dim, children: [text] })) })
-      }),
-    ]
-  }
-}
 
 // The hint under the title. The ring walks the choices with Up, Down and Tab (Shift+Tab back): the engine gives the mod no key
 // name, and in the real pane Right does nothing and Left is the host's own, so the hint names neither. A narrow pane takes two lines.
@@ -230,22 +186,6 @@ function settingsBody(ui: SettingsUi, { saved, picked, blink = DEFAULT_BLINK, pi
       Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle.trimEnd() + (sampleTitle.length < cols ? ' ' + '─'.repeat(Math.max(0, cols - sampleTitle.length)) : ''), cols)] }),
       ...sampleLines(ui, themeOf(picked), cols, reversed),
       Button({ key: LEGEND_KEY, label: 'Legend…', plain: true, ...(focused === LEGEND_KEY ? { autoFocus: true } : {}), onPress: pressLegend }),
-    ],
-  })
-}
-
-// The legend in a pane of its own, in the colours of `theme`: a title, a hint, one row per symbol and a Back button. Esc and
-// Enter on Back close it and the settings pane comes back (see the ui.close hook and `backFromLegend` in register.js). The
-// button works at any width: the host places an open that answers a press, but not one that answers Esc below 110 columns.
-export function legendPane(ui: SettingsUi, { theme, cols = COLUMNS, pressBack = () => {} }: { theme: Theme; cols?: number; pressBack?: () => void }) {
-  const { Box, Text, Button } = ui
-  return Box({
-    flexDirection: 'column',
-    children: [
-      Text({ bold: true, wrap: WRAP, children: [fit('⎈ QUARTERDECK LEGEND', cols)] }),
-      Text({ dimColor: true, wrap: WRAP, key: 'legend-hint', children: [fit('Enter or Esc: back to the settings', cols)] }),
-      ...new Legend(theme).draw(ui, cols, { rule: false }),
-      Button({ key: BACK_KEY, label: '← Back', plain: true, autoFocus: true, onPress: pressBack }),
     ],
   })
 }
