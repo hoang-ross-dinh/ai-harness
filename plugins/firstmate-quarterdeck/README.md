@@ -33,6 +33,17 @@ A Claude Code permission prompt leaves no firstmate record, so the pane could no
 
 The hook runs in the sessions of the workers, not only in the firstmate home, so enable the plugin at user level: add `"firstmate-quarterdeck@hoang-ai-skills": true` to the `enabledPlugins` block of `~/.claude/settings.json`. This is safe: the pane stays off without `FM_QUARTERDECK=1` and outside a firstmate home, and the hook does nothing without `FM_TASK_INBOX`.
 
+## Structure
+
+The mod is TypeScript. `hooks/register.ts` is the entry that `hooks/hooks.json` names. The other files are in four layers:
+
+- `hooks/model/`: pure records, crew and refresh choices. No `$`, no I/O.
+- `hooks/data/`: the reader of the firstmate home, the mock source and the demo scenario.
+- `hooks/view/`: drawing, plan, text, colours, blink and flights. Pure functions of their input.
+- `hooks/app/`: the one stateful layer: the session, the poll and frame timers, the blinkers, the commands and the settings handlers.
+
+Imports point down: `app -> view -> model` and `app -> data -> model`. `types.ts` imports nothing, and only `register.ts` imports `app/`. `sh tests/layers.test.sh` fails on any other import. Run `npm test` after a change: it runs the plugin tests (including the host-call journal in `tests/journal.test.ts`), the hook script test, the layer test, `claude plugin validate .` and the type gate.
+
 ## Tests
 
 `npm test` in this directory runs `claude plugin test .` (the `.test.ts` files) and `sh tests/attention.test.sh` (the hook script, which the plugin test sandbox cannot spawn), `sh tests/layers.test.sh` (the import layers), `claude plugin validate .` (the host loads the entry named in `hooks.json`) and the type gate `tsc -p tsconfig.check.json`, and fails when any fails. The type gate extends the config that Claude Code writes to `.claude-plugin/types/` (it is not in git), so on a fresh clone run one mod load first: `claude --plugin-dir .`. Without that directory `npm test` prints a line that says so and fails.
