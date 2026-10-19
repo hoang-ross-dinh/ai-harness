@@ -12,6 +12,8 @@ import { HEAD_ROWS, plan } from './plan.js'
 import { BOX_RULE } from './dock.js'
 import { timeText } from '../model/time.js'
 
+// A cut line that gets a card: where its line is, which side the card prefers and the column where it starts.
+interface Cut { scope: string; key: string; text: string; left: number; line: number; prefer: 'below' | 'above' }
 const stKey = (deck: number, line: number) => `st-${deck}-${line}`
 // The hover group of a worker whose report the line cuts: its report row and its card are the members.
 const tipScope = (key: string) => 'tip-' + key
@@ -112,7 +114,7 @@ export class LogRow {
   draw(ui: Ui, cols: number) {
     const { Text } = ui
     const r = logParts(this.m, this.when, cols, this.theme)
-    return Text({
+    const row = Text({
       key: 'log-' + this.i,
       wrap: WRAP,
       children: [
@@ -123,6 +125,7 @@ export class LogRow {
         Text({ dimColor: true, children: [r.text] }),
       ],
     })
+    return r.text === clean(this.m.text).trim() ? row : ui.Box({ hover: { scope: tipScope('log-' + this.i) }, children: [row] }) // the card of a cut line shows on hover (Pane.cards)
   }
 }
 
@@ -164,27 +167,47 @@ export class Pane {
     return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [' ' + text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]
   }
 
-  // The card of each worker whose report line is cut: the whole report in a box over the rows under the line, shown while the
-  // pointer is on the report row (a hover group, so no hook runs). The cards are the last children of the pane, which paints
-  // them over the rows that come after the line.
+  // The cards of the cut lines: a worker report line and a log line whose text the line cuts. A card shows the whole text in a box
+  // over the rows next to the line, while the pointer is on the line (a hover group, so no hook runs). The cards are the last
+  // children of the pane, which paints them over the rows that come after the line. A report card goes under its line, a log
+  // card above its line (the box is at the bottom edge). A card that does not fit on its side goes to the other side, or is
+  // cut to the rows that the pane has there: it never leaves the pane and never covers the header or the firstmate line.
   cards(ui: Ui) {
-    const { Box, Text } = ui
-    const { decks, gutter } = this.plan
+    const { decks, gutter, more, dock } = this.plan
     const left = gutter + REPORT_INDENT.length - 1
-    let row = HEAD_ROWS + (gutter ? 1 : 0) // the rows above the line: the header, the firstmate line and the fan-out row
-    return decks.flatMap((d, i) =>
-      d.collapsed
-        ? ((row += 1), [])
-        : d.lines.flatMap((l, j) => {
-            row += 1
-            if (l.kind !== 'worker' || !hasReport(l.a)) return []
-            row += 1 // the report row
-            const { text, cut } = reportLine(l.a, this.cols - gutter)
-            if (!cut) return []
-            const lines = cardRows(text, this.cols - left)
-            return [Box({ position: 'absolute', top: row, left, width: this.cols - left, display: 'none', hover: { scope: tipScope(stKey(i, j)), display: 'flex' }, flexDirection: 'column', children: lines.map((t, k) => Text({ key: `tip-${i}-${j}-${k}`, children: [t] })) })]
-          }),
-    )
+    const cuts: Cut[] = []
+    let row = decks.length || more ? HEAD_ROWS + (gutter ? 1 : 0) : HEAD_ROWS // the rows above the next line: the header, the firstmate line and the fan-out row
+    for (const [i, d] of decks.entries()) {
+      if (d.collapsed) row += 1
+      else
+        for (const [j, l] of d.lines.entries()) {
+          row += 1
+          if (l.kind !== 'worker' || !hasReport(l.a)) continue
+          row += 1 // the report row
+          const { text, cut } = reportLine(l.a, this.cols - gutter)
+          if (cut) cuts.push({ scope: tipScope(stKey(i, j)), key: `${i}-${j}`, text, left, line: row - 1, prefer: 'below' })
+        }
+    }
+    const rule = row + (more ? 1 : 0) + dock.blanks // the row of the messages rule
+    const whens = this.whens()
+    for (const [i, m] of this.view.log.slice(0, whens.length).entries()) {
+      const text = clean(m.text).trim()
+      if (logParts(m, whens[i]!, this.cols, this.view.theme).text !== text) cuts.push({ scope: tipScope('log-' + i), key: 'log-' + i, text, left: 0, line: rule + 1 + i, prefer: 'above' })
+    }
+    return cuts.map((c) => this.card(ui, c, rule + dock.box))
+  }
+
+  card(ui: Ui, c: Cut, total: number) {
+    const { Box } = ui
+    const width = this.cols - c.left
+    const first = c.line + 1
+    const room = { below: total - first, above: c.line - HEAD_ROWS }
+    const lines = cardRows(c.text, width)
+    const other = c.prefer === 'below' ? 'above' : 'below'
+    const side = room[c.prefer] >= lines.length ? c.prefer : room[other] >= lines.length ? other : c.prefer
+    const n = Math.max(1, Math.min(lines.length, room[side]))
+    const shown = n === lines.length ? lines : cardRows(c.text, width, n)
+    return Box({ position: 'absolute', top: side === 'below' ? first : c.line - n, left: c.left, width, display: 'none', hover: { scope: c.scope, display: 'flex' }, flexDirection: 'column', children: shown.map((t, k) => ui.Text({ key: `tip-${c.key}-${k}`, children: [t] })) })
   }
 
   decks(ui: Ui) {
@@ -205,14 +228,18 @@ export class Pane {
 
   // The message rows of the box: the newest messages, each with its time text, then blank rows up to the height of the box. The
   // time texts of the rows shown have one width, so the senders line up.
+  // The time texts of the message rows shown, padded to one width.
+  whens() {
+    const { view } = this
+    const texts = view.log.slice(0, this.plan.dock.box - BOX_RULE).map((m) => timeText(m.at, view.now, view.time))
+    const w = Math.max(...texts.map((s) => s.length))
+    return texts.map((s) => s.padEnd(w))
+  }
+
   logRows(ui: Ui) {
-    const { Text } = ui
     const { view, cols } = this
-    const room = this.plan.dock.box - BOX_RULE
-    const rows = view.log.slice(0, room)
-    const whens = rows.map((m) => timeText(m.at, view.now, view.time))
-    const w = Math.max(...whens.map((s) => s.length))
-    return [...rows.map((m, i) => new LogRow(m, i, view.theme, whens[i]!.padEnd(w)).draw(ui, cols)), ...this.blanks(ui, 'log-blank-', room - rows.length)]
+    const whens = this.whens()
+    return [...whens.map((when, i) => new LogRow(view.log[i]!, i, view.theme, when).draw(ui, cols)), ...this.blanks(ui, 'log-blank-', this.plan.dock.box - BOX_RULE - whens.length)]
   }
 
   blanks(ui: Ui, key: string, n: number) {

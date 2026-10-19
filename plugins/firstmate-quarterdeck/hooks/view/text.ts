@@ -51,17 +51,18 @@ export function reportLine(a: Pick<Station, 'last'>, cols: number) {
   return { text, shown, cut: shown !== text }
 }
 
-// The card of a cut report: the whole report, wrapped to `cols` columns, in at most CARD_ROWS rows (the last one cut with an
+// The card of a cut line: the whole text, wrapped to `cols` columns, in at most CARD_ROWS rows (or `limit`, when the place has fewer) (the last one cut with an
 // ellipsis). Each row is padded to `cols` and has one blank column at each end, so the card covers the rows under it.
 export const CARD_ROWS = 6
-export function cardRows(text: string, cols: number) {
+export function cardRows(text: string, cols: number, limit = CARD_ROWS) {
+  const most = Math.max(1, Math.min(limit, CARD_ROWS))
   const room = Math.max(1, cols - 2)
   const rows = ['']
   let used = 0
   const all = units(text)
   for (const [k, u] of all.entries()) {
     if (used + width(u) > room) {
-      if (rows.length === CARD_ROWS) {
+      if (rows.length === most) {
         rows[rows.length - 1] = fit(rows.at(-1)! + all.slice(k).join(''), room)
         break
       }

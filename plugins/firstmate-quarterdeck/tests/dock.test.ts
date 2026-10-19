@@ -30,7 +30,7 @@ const asTree = (drawn: unknown) => drawn as Tree // the element tables return ho
 const draw = (crew: Crew, rows: number | undefined, over: Record<string, unknown> = {}) => asTree(quarterdeck(drawTable, { crew, log: log(3), now: NOW, mode: 'collapse', cols: 50, rows, box: 5, ...over }))
 // The text of each row of the pane, top down: a Text is a row, the decks block is the rows of its text column.
 const isBox = (n: Tree | string | undefined): n is Tree => typeof n === 'object' && n.type === 'Box'
-const screen = (tree: Tree): string[] => tree.children!.flatMap((c) => (isBox(c) ? c.children!.flatMap((col) => (isBox(col) ? col.children!.map(textOf) : [])) : [textOf(c)]))
+const screen = (tree: Tree): string[] => tree.children!.flatMap((c) => (isBox(c) && c.props.flexDirection === 'row' ? c.children!.flatMap((col) => (isBox(col) ? col.children!.map(textOf) : [])) : [textOf(c)]))
 const rule = (s: string[]) => s.findIndex((l) => l.startsWith('── messages'))
 
 // --- the Box setting, pure ---

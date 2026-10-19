@@ -122,9 +122,9 @@ export function treeRows(n: Tree | string): number {
   if (typeof n === 'string') return 0
   if (n.type === 'Raster') return n.props.rows!
   if (n.type === 'Box') {
-    if (n.props.position === 'absolute') return 0 // a card over the rows takes no room of its own
+    if (n.props?.position === 'absolute') return 0 // a card over the rows takes no room of its own
     const hs = (n.children ?? []).map(treeRows)
-    return n.props.flexDirection === 'row' ? Math.max(1, ...hs) : hs.reduce((a, b) => a + b, 0)
+    return n.props?.flexDirection === 'row' ? Math.max(1, ...hs) : hs.reduce((a, b) => a + b, 0)
   }
   return 1
 }

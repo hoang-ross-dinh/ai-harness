@@ -43,7 +43,7 @@ WHEN the pane is too short for the header, the firstmate line, the whole map and
 - **THEN** no `+N more` line is drawn for the dock
 
 ### Requirement: Worker report line
-Each worker that has a last report SHALL have a second line under its station line, with the report indented to the column of the worker name and cut by display width to the pane width with an ellipsis. The first line of the worker SHALL keep the state mark, the short name and the age, and SHALL NOT carry the report. A worker with no report SHALL have one line. WHERE the line cuts the report, the pane SHALL draw a card with the whole report in the hover group of the report line, as the last element of the pane, so the card appears while the pointer is on the line. The card SHALL take no row of the pane. The lane gutter SHALL draw a `│` of the branch on the second line of a worker that is not the last of its deck. A second mate line SHALL keep its report at the end of its first line.
+Each worker that has a last report SHALL have a second line under its station line, with the report indented to the column of the worker name and cut by display width to the pane width with an ellipsis. The first line of the worker SHALL keep the state mark, the short name and the age, and SHALL NOT carry the report. A worker with no report SHALL have one line. WHERE the line cuts the report, the pane SHALL draw a card with the whole report in the hover group of the report line, as the last element of the pane, so the card appears while the pointer is on the line. WHERE a message line of the box cuts its text, the pane SHALL do the same with the whole text, and the card SHALL stand above the line. The card SHALL take no row of the pane, SHALL stay inside the pane and SHALL NOT cover the header or the firstmate line. The lane gutter SHALL draw a `│` of the branch on the second line of a worker that is not the last of its deck. A second mate line SHALL keep its report at the end of its first line.
 
 #### Scenario: Worker with a report
 - **WHEN** alpha-worker-1 last reported 1 minute ago with "draft is up"
@@ -56,6 +56,14 @@ Each worker that has a last report SHALL have a second line under its station li
 #### Scenario: Tooltip card of a cut report
 - **WHEN** the line of a report cuts it and the pointer is on that report line
 - **THEN** a card shows the whole report, wrapped at blanks in at most 6 rows, on the rows under the line and over them, and the card leaves when the pointer leaves
+
+#### Scenario: Tooltip card of a cut message line
+- **WHEN** a message line of the box cuts its text and the pointer is on that line
+- **THEN** a card shows the whole text above the line, wrapped at blanks in at most 6 rows, and the card leaves when the pointer leaves
+
+#### Scenario: Card at the edge
+- **WHEN** a card does not fit on its side of the line
+- **THEN** the card goes to the other side, or is cut to the rows that the pane has there, and it never covers the header or the firstmate line
 
 #### Scenario: Whole report
 - **WHEN** the report fits its line
