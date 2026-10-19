@@ -26,6 +26,11 @@ function ring<K extends keyof Picked>(key: K, saved: Saved, picked: Picked, el: 
   return (parse(el.slice(prefix.length)) ?? picked[key]) as Picked[K]
 }
 
+// What the settings pane highlights when it opens: the saved value of each row.
+export function pickedOf(saved: Saved): Picked {
+  return { preset: saved.preset, blink: saved.blink, speed: saved.speed, style: saved.style }
+}
+
 // What the settings pane has highlighted after the ring moves to the element `el`.
 export function moveRing(saved: Saved, picked: Picked, el: string): Picked {
   return { preset: ring('preset', saved, picked, el), blink: ring('blink', saved, picked, el), speed: ring('speed', saved, picked, el), style: ring('style', saved, picked, el) }

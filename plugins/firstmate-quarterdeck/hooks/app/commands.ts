@@ -8,6 +8,7 @@ import { sample } from './blinker.js'
 import { findHome, playDemo, startPolling, stopPolling } from './poll.js'
 import { applyColours, applyMode, openSettings, restartSample } from './settings.js'
 import { session } from './session.js'
+import { pickedOf, SETTINGS } from './settings-table.js'
 
 // /quarterdeck: toggle the live pane, or set the layout mode.
 export async function runQuarterdeck($: Host, e: CommandRunInput) {
@@ -50,7 +51,7 @@ export async function runSettings($: Host, e: CommandRunInput) {
   if (arg) {
     const name = presetName(arg)
     if (!name) return { text: 'usage: /quarterdeck-settings [' + PRESET_NAMES.join('|') + ']' }
-    await $.store.set('colours', name)
+    await $.store.set(SETTINGS.preset.store, name)
     applyColours($, name)
     return { text: 'quarterdeck: colours set to ' + PRESETS[name]!.label }
   }
@@ -61,10 +62,7 @@ export async function runSettings($: Host, e: CommandRunInput) {
     if (settingsUp) await $.ui.close({ id: SETTINGS_PANE })
     return {}
   }
-  session.picked.preset = session.saved.preset
-  session.picked.blink = session.saved.blink
-  session.picked.speed = session.saved.speed
-  session.picked.style = session.saved.style
+  session.picked = pickedOf(session.saved)
   session.focused = PRESET_KEY + session.saved.preset // the saved preset holds the ring at the opening
   await openSettings($)
   await restartSample($)

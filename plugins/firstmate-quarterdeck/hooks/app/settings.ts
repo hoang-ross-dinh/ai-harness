@@ -94,7 +94,7 @@ function applySetting($: Host, key: SettingKey, name: string) {
 }
 
 // Enter on a choice of any row: save it, apply it and close the pane. A failed write leaves the pane open and the old value in
-// force. The saved preset is the mod's only write, and it writes the choice only.
+// force. The mod writes only the saved choices.
 export async function choose($: Host, key: SettingKey, name: string) {
   try {
     await $.store.set(SETTINGS[key].store, name)

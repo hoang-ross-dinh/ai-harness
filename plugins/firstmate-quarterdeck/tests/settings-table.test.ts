@@ -1,6 +1,6 @@
 // The pure step that follows the ring of the settings pane, and the table behind it. No host: plain records in, a record out.
 import { expect, test } from 'claude-code/testing'
-import { moveRing, SETTINGS } from '../hooks/app/settings-table.js'
+import { moveRing, pickedOf, SETTINGS } from '../hooks/app/settings-table.js'
 import type { Picked, Saved } from '../hooks/app/session.js'
 
 const saved: Saved = { preset: 'monochrome', blink: '3s', speed: '500', style: 'bold', refresh: '5s' }
@@ -21,6 +21,10 @@ test('the ring on a button or on the refresh row sends every row back to its sav
 test('a choice that names nothing keeps the value picked before', () => {
   expect(moveRing(saved, picked, 'blink:nonsense').blink).toBe('1s')
   expect(moveRing(saved, picked, 'style:nonsense').style).toBe('dim')
+})
+
+test('the pane opens with the saved value of each row highlighted', () => {
+  expect(pickedOf(saved)).toEqual({ preset: 'monochrome', blink: '3s', speed: '500', style: 'bold' })
 })
 
 test('the table gives each setting a store key, a key prefix and a parser that agrees with its fallback', () => {
