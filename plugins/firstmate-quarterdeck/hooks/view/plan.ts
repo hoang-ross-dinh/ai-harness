@@ -16,7 +16,7 @@ export function isQuiet(deck: Deck, now: number) {
 }
 
 
-// The lane gutter for n second mates is n + 4 columns wide and one Raster row per drawn line (lanes.js draws it). Row 0
+// The lane gutter for n second mates is n + 4 columns wide and one Raster row per drawn line (view/lanes.ts draws it). Row 0
 // is the fan-out from the firstmate: n lanes side by side. Mate i (top down) owns lane c = n - 1 - i, so the lanes of the
 // mates below it keep running on its left. Its mate line turns right at lane c with `╰`, runs `─` to the junction `┬` at
 // column n + 1 and goes on with `─` into the station. The junction joins the lane to the workers below it

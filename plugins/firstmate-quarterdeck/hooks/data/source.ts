@@ -3,7 +3,7 @@
 // feed.buildCrew takes (second-mate list text, window list, and per home the meta, status, busy-state, permission marker and inbox texts),
 // or null when nothing can be shown yet. It may also have a `mode` ('collapse' or 'cap') that the pane draws in place of
 // the stored mode (the demo has one). The pane takes a source and a refresh interval and nothing else knows where the
-// records come from. `FileDataSource` reads the firstmate home. `MockDataSource` (mock.js) plays a scenario.
+// records come from. `FileDataSource` reads the firstmate home. `MockDataSource` (data/mock.ts) plays a scenario.
 import type { DataSource, ReaderHost } from '../types.js'
 import { type Cache, readFiles } from './reader.js'
 

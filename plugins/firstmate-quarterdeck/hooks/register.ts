@@ -52,7 +52,7 @@ let picked: string = DEFAULT_PRESET // the preset the picker has highlighted
 let demo = false // the pane shows the demo: a mock data source, which draws its own mode and never touches `mode` or the store
 let paneCols = COLUMNS // the body width the pane last drew with: the flight plan uses it, so flights agree with the drawn lanes
 let lastPlan: Plan | null = null // the plan of the current drawing: flight paths and blits use its rows
-let flights: Flight[] = [] // active flights: Flight instances (see anim.js)
+let flights: Flight[] = [] // active flights: Flight instances (see view/anim.ts)
 let frameTimer: Timer | undefined // the frame timer; runs only while a flight is active
 let frames = 0
 let blink: string = DEFAULT_BLINK // the saved blink time name; stored with $.store under `blink`

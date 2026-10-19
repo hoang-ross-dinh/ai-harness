@@ -1,5 +1,5 @@
 // quarterdeck demo scenario: data only. A scenario is a roster and a list of events by second. A new scenario is new data.
-// Every name and text here is synthetic. The mock data source (mock.js) turns the events into raw firstmate records.
+// Every name and text here is synthetic. The mock data source (data/mock.ts) turns the events into raw firstmate records.
 // Timing: the records carry whole-second `at=` values like real ones, so events that must stay in order are at least
 // 1 s apart. The roster order is the dispatch order of the workers (their `spawn_gen`).
 //

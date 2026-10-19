@@ -21,7 +21,7 @@ const crew = (workerCounts: number[]) => ({
   messages: [],
 })
 
-// Known wide characters, written by hand and independent of layout.js: a terminal draws each in 2 columns.
+// Known wide characters, written by hand and independent of view/width.ts: a terminal draws each in 2 columns.
 const KNOWN_WIDE = new Set(['✅', '❌', '⚡', '⏳', '⭐', '➕', '⌚', '❓', '漢', '字', '日', '한', 'ア', '😀', '👍', '🚀'])
 const wide = (cp: number) => KNOWN_WIDE.has(String.fromCodePoint(cp))
 

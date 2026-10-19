@@ -1,7 +1,7 @@
 // quarterdeck drawing: classes that each draw themselves into an element tree. They take the element table `ui`
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
-// The lanes beside the decks are the LaneGraph of the plan (lanes.js).
+// The lanes beside the decks are the LaneGraph of the plan (view/lanes.ts).
 import type { BlinkStyle, Dir, LogMessage, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
 import { COLUMNS, DIR, logParts, NO_MESSAGES, stationParts } from './text.js'
@@ -37,7 +37,7 @@ export class Station {
     this.firstmate = firstmate
     this.theme = theme
     this.identity = identity // the name colour of a second mate: its identity colour
-    this.reversed = reversed // the name blinks: a message has just arrived here (blink.js). false, true (reverse) or { style, dir }
+    this.reversed = reversed // the name blinks: a message has just arrived here (view/blink.ts). false, true (reverse) or { style, dir }
   }
 
   draw(ui: Ui, key: string, cols = COLUMNS, indent = '') {

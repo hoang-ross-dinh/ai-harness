@@ -19,7 +19,7 @@ export const NO_READ = 'cannot read the firstmate records'
 export const READING = 'reading the firstmate records…'
 export const NO_MESSAGES = 'no messages yet'
 
-// Every mark is one terminal column wide (checked in the tests). Colours come from the preset (theme.js).
+// Every mark is one terminal column wide (checked in the tests). Colours come from the preset (view/theme.ts).
 export const STATE: Record<State, { mark: string }> = {
   working: { mark: '●' },
   idle: { mark: '○' },
