@@ -20,7 +20,7 @@ export interface Saved { preset: string; blink: string; speed: string; style: Bl
 export type Picked = Omit<Saved, 'refresh' | 'box'>
 
 interface Session {
-  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`), record read interval name (`refresh`) log time format (`timeFormat`) and messages box height (`boxRows`)
+  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`), record read interval name (`refresh`), log time format (`timeFormat`) and message rows of the box (`boxRows`)
   picked: Picked // what the settings pane has highlighted
   root: string // the firstmate home: the session working directory when it is one; empty means no polling
   dir: string // the session working directory last looked at, for the line of a directory that is no home

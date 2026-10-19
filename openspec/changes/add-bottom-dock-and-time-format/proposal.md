@@ -9,7 +9,7 @@ The captain uses few workers and wants the height of the pane used. Two things g
 - When the pane is too short for the whole map and the box, **cut the map first**: the box keeps its rows, the map drops its lowest lines and one `+N more` line replaces them. The line shows a yellow `◆` and a count when a hidden agent waits for the captain (`+4 more, 1 ◆`). When the pane is too short even for the header and the box, the box shrinks toward 3 message rows and the rule.
 - Give each **worker a second line** with its last report, indented under the name and cut to the pane width with an ellipsis. The first line keeps the state mark, the name and the age.
 - Probe the mods API for a pane **hover** or mouse event for a tooltip on the report lines (group C). Build nothing if the API gives none.
-- The settings pane stays within the measured window of 16 rows, so Up and Down still walk every row. Two rows (Time and Box) are added and the `Colours` section rule is removed to pay for them.
+- At 49 columns and wider, the settings pane stays within the measured window of 16 rows, so Up and Down still walk every row. Two rows (Time and Box) are added and the `Colours` section rule is removed to pay for them. A narrower pane wraps its choice rows and needs 18 rows (40 to 48 columns) or 29 rows (24 columns), as it did before this change, and Up and Down then scroll it.
 - Bump the plugin to 0.3.0.
 
 ## Capabilities

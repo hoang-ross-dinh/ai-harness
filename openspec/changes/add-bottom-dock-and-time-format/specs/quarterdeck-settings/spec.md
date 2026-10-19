@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Time setting
-The Time row SHALL have the choices `relative`, `clock` and `dynamic`, with the saved choice marked `✓`. The mod SHALL keep the choice in `$.store` under `timeFormat`, and the default SHALL be `dynamic`. IF the stored value names no choice, or the store has no such key (a store of an earlier round), THEN the mod SHALL use `dynamic`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the log at once and close the pane. WHEN the ring moves onto a choice, the sample log line SHALL show that choice at once. The time text of a message of age `a` (now less the message time, 0 when the message is in the future) SHALL be, for `relative`: `now` for `a` under 10 s, then `Ns` under 60 s, then `Nm` under 60 minutes, then `NhMm` under 24 hours (`Nh` on the hour), then `Nd`. For `clock` it SHALL be `HH:MM` in local time, and `D Mon HH:MM` (for example `17 Oct 10:42`) when the message is of another local calendar day than now. For `dynamic` it SHALL be the relative text while `a` is under 3 hours and the clock text from 3 hours. A missing time SHALL read `--:--`. The mod SHALL compute the text from the time of the latest refresh of the records (the poll), so the text advances at each refresh and SHALL stay frozen while a read fails.
+The Time row SHALL have the choices `relative`, `clock` and `dynamic`, with the saved choice marked `✓`. The mod SHALL keep the choice in `$.store` under `timeFormat`, and the default SHALL be `dynamic`. IF the stored value names no choice, or the store has no such key (a store of an earlier round), THEN the mod SHALL use `dynamic`. WHEN the captain presses Enter on a choice, the mod SHALL store it, apply it to the log at once and close the pane. WHEN the ring moves onto a choice, the sample log line SHALL show that choice at once. The time text of a message of age `a` (now less the message time, 0 when the message is in the future) SHALL be, for `relative`: `now` for `a` under 10 s, then `Ns` under 60 s, then `Nm` under 60 minutes, then `NhMm` under 24 hours (`Nh` on the hour), then `Nd`. For `clock` it SHALL be `HH:MM` in local time, and `D Mon HH:MM` (for example `17 Oct 10:42`) when the message is of another local calendar day than now. For `dynamic` it SHALL be the relative text while `a` is under 3 hours and the clock text from 3 hours. A missing or out-of-range time SHALL read `--:--`, and the `Nd` of `relative` SHALL stop at `99d`. The mod SHALL compute the text from the time of the latest refresh of the records (the poll), so the text advances at each refresh and SHALL stay frozen while a read fails.
 
 #### Scenario: Relative boundaries
 - **WHEN** the choice is `relative` and the age is 9 s, 10 s, 59 s, 60 s, 59 minutes, 2 h 40 min and 2 days
@@ -22,6 +22,10 @@ The Time row SHALL have the choices `relative`, `clock` and `dynamic`, with the 
 #### Scenario: Future time and missing time
 - **WHEN** the message time is after now, or there is none
 - **THEN** `relative` reads `now` for the future time, and every choice reads `--:--` for a missing time
+
+#### Scenario: Time out of range or very old
+- **WHEN** the message time is a number that no date can hold, or is more than 99 days old
+- **THEN** every choice reads `--:--` for the number that no date can hold, and `relative` reads `99d` for the old time
 
 #### Scenario: Round 5 store
 - **WHEN** the store holds no `timeFormat`
