@@ -1,8 +1,8 @@
 ## 1. Group A: the Time setting
 
-- [ ] 1.1 `model/time.ts`: the choices, the parser, the default and the pure `timeText(at, now, choice)`, with unit tests at 9 s, 10 s, 59 s, 60 s, 59 m, 3 h minus 1 s, 3 h, another day, midnight, a future time and a missing time.
-- [ ] 1.2 The Time row in the SETTINGS table and in the settings pane (the `Colours` rule is removed to keep the pane within 16 rows), the sample line follows the highlighted choice, the stored key `timeFormat` and the default `dynamic`.
-- [ ] 1.3 The log rows use the choice and one time width for the rows shown. Update the journal literals for the extra store read, and say so in the commit message.
+- [x] 1.1 `model/time.ts`: the choices, the parser, the default and the pure `timeText(at, now, choice)`, with unit tests at 9 s, 10 s, 59 s, 60 s, 59 m, 3 h minus 1 s, 3 h, another day, midnight, a future time and a missing time.
+- [x] 1.2 The Time row in the SETTINGS table and in the settings pane (the `Colours` rule is removed to keep the pane within 16 rows), the sample line follows the highlighted choice, the stored key `timeFormat` and the default `dynamic`.
+- [x] 1.3 The log rows use the choice and one time width for the rows shown. Update the journal literals for the extra store read, and say so in the commit message.
 
 ## 2. Group B: the bottom dock
 

@@ -2,8 +2,9 @@
 import { expect, test } from 'claude-code/testing'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { PRESETS } from '../hooks/view/theme.js'
-import { clock, DIR, FIRSTMATE_MARK, logParts, NO_MESSAGES, NO_READ, noHome, READING, STATE, stationParts } from '../hooks/view/text.js'
+import { DIR, FIRSTMATE_MARK, logParts, NO_MESSAGES, NO_READ, noHome, READING, STATE, stationParts } from '../hooks/view/text.js'
 import { gutterCols } from '../hooks/view/lanes.js'
+import { timeText } from '../hooks/model/time.js'
 import { fit, width } from '../hooks/view/width.js'
 import { plan } from '../hooks/view/plan.js'
 import { logString, stationString } from './helpers/text.ts'
@@ -93,7 +94,7 @@ test('a lane ends at its mate: │ above the corner, ╰ at it, never │ below'
 
 test('a log row reads time, sender, mark, receiver and text', () => {
   const at = new Date(2026, 0, 2, 23, 20).getTime()
-  expect(clock(at)).toBe('23:20')
+  expect(timeText(at, at, 'clock')).toBe('23:20')
   const m = { at, from: 'firstmate', to: 'alpha-sample', dir: 'down', text: 'backoff option A' }
   expect(logParts(m as never)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
   expect(logString({ ...m, to: 'gamma-mate' })).toBe('23:20 firstmate ▼ gamma-mate  backoff option A')

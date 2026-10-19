@@ -6,19 +6,20 @@ import type { Flight } from '../view/anim.js'
 import { createCache, type Cache } from '../data/reader.js'
 import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE } from '../view/blink.js'
 import { DEFAULT_REFRESH } from '../model/refresh.js'
+import { DEFAULT_TIME } from '../model/time.js'
 import { DEFAULT_PRESET, DEFAULT_THEME } from '../view/theme.js'
 import { COLUMNS } from '../view/text.js'
 
 // What the pane draws: the crew with its log, or the one line that says why there is none.
 export type Shown = { crew: Crew; log: Message[]; now: number; mode: Mode; error?: undefined } | { crew?: undefined; error: string; mode?: undefined }
 
-// The five settings of the settings pane. `saved` is what the store holds and what the drawing uses. `picked` is what the
+// The six settings of the settings pane. `saved` is what the store holds and what the drawing uses. `picked` is what the
 // ring has highlighted in the pane (the sample follows it): the refresh row has none.
-export interface Saved { preset: string; blink: string; speed: string; style: BlinkStyle; refresh: string }
+export interface Saved { preset: string; blink: string; speed: string; style: BlinkStyle; refresh: string; time: string }
 export type Picked = Omit<Saved, 'refresh'>
 
 interface Session {
-  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`) and record read interval name (`refresh`)
+  saved: Saved // the saved preset name (stored under `colours`), blink time (`blink`), blink speed in ms per step (`blinkSpeed`), blink style (`blinkStyle`), record read interval name (`refresh`) and log time format (`timeFormat`)
   picked: Picked // what the settings pane has highlighted
   root: string // the firstmate home: the session working directory when it is one; empty means no polling
   dir: string // the session working directory last looked at, for the line of a directory that is no home
@@ -45,8 +46,8 @@ interface Session {
 }
 
 export const session: Session = {
-  saved: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, refresh: DEFAULT_REFRESH },
-  picked: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE },
+  saved: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, refresh: DEFAULT_REFRESH, time: DEFAULT_TIME },
+  picked: { preset: DEFAULT_PRESET, blink: DEFAULT_BLINK, speed: DEFAULT_SPEED, style: DEFAULT_STYLE, time: DEFAULT_TIME },
   root: '', // the firstmate home: the session working directory when it is one; empty means no polling
   dir: '', // the session working directory last looked at, for the line of a directory that is no home
   timer: undefined, // the refresh; runs only while the pane is open

@@ -47,6 +47,7 @@ export function register(on: On) {
     session.root = await findHome($)
     if (!session.root) $.ui.toast(noHome(session.dir))
     session.saved.refresh = await loadSetting($, 'refresh')
+    session.saved.time = await loadSetting($, 'time')
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
     await $.command.register({ name: 'quarterdeck-settings', description: 'Open the quarterdeck settings: /quarterdeck-settings [preset]', immediate: true })
@@ -101,7 +102,7 @@ export function register(on: On) {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (active && e.requestId === SETTINGS_PANE) {
       const cols = bodyCols(e)
-      return settingsPane($.ui.resolve(e) as unknown as SettingsUi, { saved: session.saved.preset, picked: session.picked.preset, blink: session.saved.blink, pickedBlink: session.picked.blink, speed: session.saved.speed, pickedSpeed: session.picked.speed, style: session.saved.style, pickedStyle: session.picked.style, refresh: session.saved.refresh, reversed: (id) => sample.look(id, session.picked.style, themeOf(session.picked.preset)), focused: session.focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, 'preset', name), pressLegend: () => void openLegend($), pressBlink: (name) => void choose($, 'blink', name), pressSpeed: (name) => void choose($, 'speed', name), pressStyle: (name) => void choose($, 'style', name), pressRefresh: (name) => void choose($, 'refresh', name) }) as RenderElement
+      return settingsPane($.ui.resolve(e) as unknown as SettingsUi, { saved: session.saved.preset, picked: session.picked.preset, blink: session.saved.blink, pickedBlink: session.picked.blink, speed: session.saved.speed, pickedSpeed: session.picked.speed, style: session.saved.style, pickedStyle: session.picked.style, refresh: session.saved.refresh, time: session.saved.time, pickedTime: session.picked.time, reversed: (id) => sample.look(id, session.picked.style, themeOf(session.picked.preset)), focused: session.focused, cols, bodyRows: e.props?.scroll?.bodyRows, press: (name) => void choose($, 'preset', name), pressLegend: () => void openLegend($), pressBlink: (name) => void choose($, 'blink', name), pressSpeed: (name) => void choose($, 'speed', name), pressStyle: (name) => void choose($, 'style', name), pressRefresh: (name) => void choose($, 'refresh', name), pressTime: (name) => void choose($, 'time', name) }) as RenderElement
     }
     if (active && e.requestId === LEGEND_PANE) return legendPane($.ui.resolve(e) as unknown as SettingsUi, { theme: themeOf(session.saved.preset), cols: bodyCols(e), pressBack: () => void backFromLegend($, $.ui.close({ id: LEGEND_PANE })) }) as RenderElement
     if (!active || e.requestId !== PANE) return next(e)
@@ -117,6 +118,6 @@ export function register(on: On) {
       session.lastPlan = plan(session.shown.crew, { mode: session.shown.mode, now: session.shown.now, cols })
       session.flights = session.flights.map((f) => f.follow(session.lastPlan!)).filter((f): f is Flight => f !== null)
     }
-    return quarterdeck(ui, { ...session.shown, paint, cols, theme: session.theme, reversed: (id) => live.look(id, session.saved.style, session.theme) }) as RenderElement
+    return quarterdeck(ui, { ...session.shown, paint, cols, theme: session.theme, time: session.saved.time, reversed: (id) => live.look(id, session.saved.style, session.theme) }) as RenderElement
   })
 }

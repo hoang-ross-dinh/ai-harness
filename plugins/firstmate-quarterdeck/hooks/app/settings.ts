@@ -86,11 +86,13 @@ export function openSettings($: Host) {
 }
 
 // What a saved choice changes in the running mod. A new preset redraws at once (applyColours). A new blink time or speed sets
-// the blink timers of the live pane again. The style and the refresh interval are read where they are used.
+// the blink timers of the live pane again. A new time format redraws at once. The style and the refresh interval are read where
+// they are used.
 function applySetting($: Host, key: SettingKey, name: string) {
   if (key === 'preset') return applyColours($, name)
   session.saved[key] = name as never
   if (key === 'blink' || key === 'speed') live.setMs(blinkMs(session.saved.blink), speedMs(session.saved.speed))
+  if (key === 'time') $.ui.invalidate('ui.render')
 }
 
 // Enter on a choice of any row: save it, apply it and close the pane. A failed write leaves the pane open and the old value in

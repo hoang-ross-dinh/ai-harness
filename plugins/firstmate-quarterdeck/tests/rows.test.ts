@@ -8,8 +8,8 @@ import { textOf, walk } from './helpers/tree.ts'
 import { buttonTable as table } from './helpers/ui.ts'
 
 const draw = (cols: number, over: Record<string, unknown> = {}) => settingsPane(table, { saved: 'default', picked: 'default', cols, press: () => {}, ...over })
-// Pinned counts, a change of wording or of a width breaks them on purpose: 24 columns has 5 labels on their own lines, wrapped choices and a 2-line hint; 40 to 48 columns wrap the Preset and Style rows.
-const NARROW_ROWS = 24
+// Pinned counts, a change of wording or of a width breaks them on purpose: 24 columns has 6 labels on their own lines, wrapped choices and a 2-line hint; 40 to 48 columns wrap the Preset and Style rows (the Time row fits).
+const NARROW_ROWS = 26
 const MID_ROWS = 17
 
 test('PICKER_ROWS is the drawn row count at 50 columns and at any wider width', () => {
@@ -28,22 +28,20 @@ test('from 40 to 48 columns the Preset and Style rows wrap and from 49 columns e
 test('every row of choices is one row at 50 and 140 columns, with every saved choice marked', () => {
   const names = ['default', 'high-contrast', 'colour-blind', 'monochrome']
   for (const cols of [50, 140]) for (const saved of names) {
-    const tree = draw(cols, { saved, picked: saved, blink: '5s', speed: '1000', style: 'bold', refresh: '10s' })
+    const tree = draw(cols, { saved, picked: saved, blink: '5s', speed: '1000', style: 'bold', refresh: '10s', time: 'clock' })
     const rows = walk(tree).filter((n) => n.type === 'Box' && /^[a-z]+:row/.test(n.props.key ?? ''))
-    expect(rows.map((r) => r.props.key)).toEqual(['preset:row', 'blink:row', 'speed:row', 'style:row', 'refresh:row'])
+    expect(rows.map((r) => r.props.key)).toEqual(['preset:row', 'time:row', 'blink:row', 'speed:row', 'style:row', 'refresh:row'])
     for (const r of rows) expect(width(textOf(r))).toBeLessThanOrEqual(cols)
-    expect(walk(tree).filter((n) => n.type === 'Button' && / ✓$/.test(n.props.label)).length).toBe(5) // one saved choice in each row
+    expect(walk(tree).filter((n) => n.type === 'Button' && / ✓$/.test(n.props.label)).length).toBe(6) // one saved choice in each row
   }
 })
 
-test('the pane has no wait note and the Colours section is one Preset row', () => {
+test('the pane has no wait note and no Colours rule: the Preset and Time rows come before the Motion rule', () => {
   const lines = walk(draw(50)).filter((n) => n.type === 'Text').map(textOf)
   expect(lines.some((l) => /longest wait/.test(l))).toBe(false)
-  const at = lines.findIndex((l) => /^── Colours /.test(l))
-  expect(lines[at + 1]!.trim()).toBe('Preset')
-  const next = lines.findIndex((l, i) => i > at && /^── /.test(l))
-  expect(lines.slice(at + 1, next).map((l) => l.trim()).filter(Boolean)).toEqual(['Preset']) // only the label sits between the rule and the next rule
-  expect(lines.filter((l) => /^── /.test(l)).map((l) => l.split(' ')[1]!.replace(':', ''))).toEqual(['Colours', 'Motion', 'sample'])
+  const motion = lines.findIndex((l) => /^── Motion /.test(l))
+  expect(lines.slice(1, motion).map((l) => l.trim()).filter(Boolean)).toEqual(['↑↓ Tab move · Enter save · Esc close', 'Preset', 'Time']) // the hint and the two labels sit between the title and the Motion rule
+  expect(lines.filter((l) => /^── /.test(l)).map((l) => l.split(' ')[1]!.replace(':', ''))).toEqual(['Motion', 'sample'])
 })
 
 // --- the 4-line sample keeps a flight dot and the blink ---

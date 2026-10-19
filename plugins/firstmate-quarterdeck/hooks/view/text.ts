@@ -2,6 +2,7 @@
 // Pure functions, no `$`, no I/O.
 import type { Deck, Dir, LogMessage, Role, State, Station, Theme } from '../types.js'
 import { ageText, shortName } from '../model/crew.js'
+import { timeText } from '../model/time.js'
 import { DEFAULT_THEME } from './theme.js'
 import { clean, fit, fitSegments, units } from './width.js'
 
@@ -47,20 +48,15 @@ export function collapsedString(deck: Deck, now: number, cols = COLUMNS) {
   return fit(`${clean(deck.mate.name)} ▸ ${n} worker${n === 1 ? '' : 's'} · ${quiet}`, cols)
 }
 
-const two = (n: number) => String(n).padStart(2, '0')
-export const clock = (ms: number) => {
-  const d = new Date(ms)
-  return two(d.getHours()) + ':' + two(d.getMinutes())
-}
-
-// Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width. Each name has its role tag in
+// Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width. `when` is the time text (the Time
+// setting chooses it: see model/time.ts), the clock form of the message by default. Each name has its role tag in
 // front when the message knows it: `[fm] firstmate ▼ [sm] alpha-mate  text` (`[fm]` firstmate, `[sm]` second mate, `[w]` worker).
 const tag = (role?: Role) => (role ? `[${role}] ` : '')
-export function logParts(m: LogMessage, cols = COLUMNS, theme: Theme = DEFAULT_THEME) {
+export function logParts(m: LogMessage, cols = COLUMNS, theme: Theme = DEFAULT_THEME, when = timeText(m.at, m.at, 'clock')) {
   const dir: Dir = DIR[m.dir] ? m.dir : 'up'
   const d = { mark: DIR[dir].mark, color: theme[dir].text }
   const [time = '', from = '', mark = '', to = '', text = ''] = fitSegments(
-    [clock(m.at) + ' ', tag(m.fromRole) + shortName(clean(m.from)) + ' ', d.mark, ' ' + tag(m.toRole) + shortName(clean(m.to)) + '  ', clean(m.text).trim()],
+    [when + ' ', tag(m.fromRole) + shortName(clean(m.from)) + ' ', d.mark, ' ' + tag(m.toRole) + shortName(clean(m.to)) + '  ', clean(m.text).trim()],
     cols,
   )
   return { time, from, dir: d, mark, to, text }

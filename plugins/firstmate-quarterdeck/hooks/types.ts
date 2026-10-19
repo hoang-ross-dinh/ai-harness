@@ -59,6 +59,7 @@ export interface View {
   now: number
   mode?: Mode
   theme?: Theme
+  time?: string // the Time setting name
   cols?: number
   paint?: (key: string, rows: string[], colours: number[][]) => string
   reversed?: (id: string) => Reversed

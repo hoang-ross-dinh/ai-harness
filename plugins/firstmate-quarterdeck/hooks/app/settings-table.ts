@@ -1,7 +1,8 @@
-// quarterdeck settings table: the five settings of the settings pane in one table, and the pure step that follows the ring.
+// quarterdeck settings table: the six settings of the settings pane in one table, and the pure step that follows the ring.
 // No `$`, no timers: the handlers that save and apply a setting are in settings.ts.
 import { refreshName } from '../model/refresh.js'
-import { BLINK_KEY, PRESET_KEY, REFRESH_KEY, SPEED_KEY, STYLE_KEY } from '../view/settings-pane.js'
+import { DEFAULT_TIME, timeName } from '../model/time.js'
+import { BLINK_KEY, PRESET_KEY, REFRESH_KEY, SPEED_KEY, STYLE_KEY, TIME_KEY } from '../view/settings-pane.js'
 import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkName, speedName, styleName } from '../view/blink.js'
 import { DEFAULT_PRESET, presetName } from '../view/theme.js'
 import { DEFAULT_REFRESH } from '../model/refresh.js'
@@ -15,6 +16,7 @@ export const SETTINGS = {
   speed: { store: 'blinkSpeed', prefix: SPEED_KEY, parse: speedName, fallback: DEFAULT_SPEED }, // a store of an older round has neither key
   style: { store: 'blinkStyle', prefix: STYLE_KEY, parse: styleName, fallback: DEFAULT_STYLE },
   refresh: { store: 'refresh', prefix: REFRESH_KEY, parse: refreshName, fallback: DEFAULT_REFRESH },
+  time: { store: 'timeFormat', prefix: TIME_KEY, parse: timeName, fallback: DEFAULT_TIME }, // a store of an older round has no such key
 }
 export type SettingKey = keyof typeof SETTINGS
 
@@ -28,10 +30,10 @@ function ring<K extends keyof Picked>(key: K, saved: Saved, picked: Picked, el: 
 
 // What the settings pane highlights when it opens: the saved value of each row.
 export function pickedOf(saved: Saved): Picked {
-  return { preset: saved.preset, blink: saved.blink, speed: saved.speed, style: saved.style }
+  return { preset: saved.preset, blink: saved.blink, speed: saved.speed, style: saved.style, time: saved.time }
 }
 
 // What the settings pane has highlighted after the ring moves to the element `el`.
 export function moveRing(saved: Saved, picked: Picked, el: string): Picked {
-  return { preset: ring('preset', saved, picked, el), blink: ring('blink', saved, picked, el), speed: ring('speed', saved, picked, el), style: ring('style', saved, picked, el) }
+  return { preset: ring('preset', saved, picked, el), blink: ring('blink', saved, picked, el), speed: ring('speed', saved, picked, el), style: ring('style', saved, picked, el), time: ring('time', saved, picked, el) }
 }

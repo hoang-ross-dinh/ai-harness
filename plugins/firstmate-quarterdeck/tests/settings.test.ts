@@ -8,6 +8,7 @@ import { width } from '../hooks/view/width.js'
 import { PRESETS, PRESET_NAMES, ROLES, presetName, themeOf } from '../hooks/view/theme.js'
 import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/view/blink.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'
+import { TIME_NAMES } from '../hooks/model/time.js'
 import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
 import { dE } from './helpers/colour.ts'
 import { textOf, walk } from './helpers/tree.ts'
@@ -147,7 +148,7 @@ test('the picker pane draws the preset and blink buttons and the sample follows 
   await $.session.start(START)
   await $.command.run(SETTINGS)
   let ui = await $.ui.mount({ ...PICKER, surface: 'terminal' })
-  expect((await ui.findAll({ type: 'Button' })).length).toBe(4 + 5 + 3 + 4 + 4 + 1) // 4 presets, 5 blink times, 3 speeds, 4 styles, 4 refresh intervals and the Legend… button
+  expect((await ui.findAll({ type: 'Button' })).length).toBe(4 + 3 + 5 + 3 + 4 + 4 + 1) // 4 presets, 3 time formats, 5 blink times, 3 speeds, 4 styles, 4 refresh intervals and the Legend… button
   expect(await ui.find({ type: 'Text', text: /sample: default/ })).toBeDefined()
   await ui.unmount()
   await $.ui.focus({ requestId: SETTINGS_PANE, key: 'preset:monochrome' } as never)
@@ -306,21 +307,21 @@ test('a second Enter on the same preset does not crash and stores it once', asyn
 
 const lines = (tree: any) => walk(tree).filter((n) => n.type === 'Text').map(textOf)
 
-test('the pane is titled QUARTERDECK SETTINGS and has the sections Colours and Motion, in this order, above the sample and the Legend… button', () => {
+test('the pane is titled QUARTERDECK SETTINGS and has the Preset and Time rows, then the Motion section, above the sample and the Legend… button', () => {
   const tree = settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
   const l = lines(tree)
   expect(l[0]).toBe('⎈ QUARTERDECK SETTINGS')
   expect(l.join('\n')).not.toContain('COLOURS')
   const at = (re: RegExp) => l.findIndex((x) => re.test(x))
   const [colours, motion, sample] = [at(/^── Colours /), at(/^── Motion /), at(/^── sample: /)]
-  expect([colours, motion, sample].every((i) => i > 0)).toBe(true)
-  expect(colours).toBeLessThan(motion)
+  expect(colours).toBe(-1) // one Preset row and one Time row need no section rule (the pane stays within the 16-row window)
+  expect([motion, sample].every((i) => i > 0)).toBe(true)
   expect(motion).toBeLessThan(sample)
   expect(l.some((x) => /^── legend/.test(x))).toBe(false) // the legend has a pane of its own
   for (const x of l) expect([...x].length).toBeLessThanOrEqual(50)
-  // the presets sit under Colours and the Blink row under Motion
+  // the Preset and Time rows come first and the Blink row sits under Motion
   const keys = walk(tree).filter((n) => n.type === 'Button').map((b) => b.props.key)
-  expect(keys).toEqual([...PRESET_NAMES.map((n) => 'preset:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...SPEED_NAMES.map((n) => 'speed:' + n), ...STYLE_NAMES.map((n) => 'style:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n), 'legend'])
+  expect(keys).toEqual([...PRESET_NAMES.map((n) => 'preset:' + n), ...TIME_NAMES.map((n) => 'time:' + n), ...BLINK_NAMES.map((n) => 'blink:' + n), ...SPEED_NAMES.map((n) => 'speed:' + n), ...STYLE_NAMES.map((n) => 'style:' + n), ...REFRESH_NAMES.map((n) => 'refresh:' + n), 'legend'])
 })
 
 test('the Blink row offers off, 1s, 2s, 3s and 5s, marks the saved one, and Enter on one calls pressBlink', () => {

@@ -9,6 +9,7 @@ import { clean, fit, fitSegments } from './width.js'
 import { packCells } from './anim.js'
 import { blinkProps } from './blink.js'
 import { plan } from './plan.js'
+import { timeText } from '../model/time.js'
 
 // Backstop: lines are already cut by display width, and the host cuts any overflow instead of wrapping it.
 
@@ -77,21 +78,23 @@ export class Deck {
   }
 }
 
-// One message row of the log.
+// One message row of the log. `when` is its time text (the clock form of the message when absent).
 export class LogRow {
   m: LogMessage
   i: number
   theme?: Theme
+  when?: string
 
-  constructor(m: LogMessage, i: number, theme?: Theme) {
+  constructor(m: LogMessage, i: number, theme?: Theme, when?: string) {
     this.m = m
     this.i = i
     this.theme = theme
+    this.when = when
   }
 
   draw(ui: Ui, cols: number) {
     const { Text } = ui
-    const r = logParts(this.m, cols, this.theme)
+    const r = logParts(this.m, cols, this.theme, this.when)
     return Text({
       key: 'log-' + this.i,
       wrap: WRAP,
@@ -106,7 +109,8 @@ export class LogRow {
   }
 }
 
-// view: { crew, log, now, mode, theme?, paint?, reversed?, cols? } where cols is the body width, 50 by default and theme a preset.
+// view: { crew, log, now, mode, theme?, time?, paint?, reversed?, cols? } where cols is the body width, 50 by default, theme a preset
+// and time a Time setting name (see model/time.ts).
 // view.paint(key, rows) paints a Raster's rows with the flights; plain rows when absent.
 // view.reversed(id) says whether the name of that receiver is in reverse video (a blink); never when absent.
 export class Pane {
@@ -145,6 +149,15 @@ export class Pane {
     })
   }
 
+  // The newest messages, each with its time text. The time texts of the rows shown have one width, so the senders line up.
+  logRows(ui: Ui) {
+    const { view, cols } = this
+    const rows = view.log.slice(0, 5)
+    const whens = rows.map((m) => timeText(m.at, view.now, view.time))
+    const w = Math.max(...whens.map((s) => s.length))
+    return rows.map((m, i) => new LogRow(m, i, view.theme, whens[i]!.padEnd(w)).draw(ui, cols))
+  }
+
   draw(ui: Ui) {
     const { Box, Text } = ui
     const { view, cols } = this
@@ -158,7 +171,7 @@ export class Pane {
         new Station(view.crew.firstmate, { firstmate: true, theme: view.theme, reversed: view.reversed?.(view.crew.firstmate.id) }).draw(ui, 'fm', cols),
         ...(this.plan.decks.length ? [this.decks(ui)] : []),
         Text({ dimColor: true, wrap: WRAP, children: ['── messages ' + '─'.repeat(Math.max(0, cols - 12))] }),
-        ...(view.log.length ? view.log.slice(0, 5).map((m, i) => new LogRow(m, i, view.theme).draw(ui, cols)) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
+        ...(view.log.length ? this.logRows(ui) : [Text({ dimColor: true, wrap: WRAP, children: [NO_MESSAGES] })]),
       ],
     })
   }

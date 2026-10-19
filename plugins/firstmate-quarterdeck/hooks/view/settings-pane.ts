@@ -8,6 +8,7 @@ import { fit, fitSegments, width } from './width.js'
 import { sampleLines } from './sample.js'
 import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES } from '../model/refresh.js'
+import { DEFAULT_TIME, TIME_NAMES } from '../model/time.js'
 import { PRESETS, PRESET_NAMES, themeOf } from './theme.js'
 
 export const SETTINGS_PANE = 'quarterdeck-settings'
@@ -16,10 +17,11 @@ export const BLINK_KEY = 'blink:'
 export const REFRESH_KEY = 'refresh:'
 export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
+export const TIME_KEY = 'time:'
 export const LEGEND_KEY = 'legend' // the Legend… button
 export const LEGEND_PANE = 'quarterdeck-legend' // the pane of its own that the button opens
 export const LEGEND_ROWS = 15 // the rows of the legend pane: title and hint (2), the 12 legend rows and the Back button
-export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), Colours (header and the Preset row: 2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
+export const PICKER_ROWS = 15 // the rows the pane draws at 50 columns (and at any wider width): title and hint (2), the Preset and Time rows (2), Motion (header, Blink, Speed, Style and Refresh: 5), the sample (divider and 4 lines: 5), the Legend… button (1). A test counts the drawn rows.
 
 export interface SettingsOpts {
   saved: string
@@ -31,6 +33,8 @@ export interface SettingsOpts {
   style?: string
   pickedStyle?: string
   refresh?: string
+  time?: string
+  pickedTime?: string
   reversed?: (id: string) => Reversed
   focused?: string
   cols?: number
@@ -40,6 +44,7 @@ export interface SettingsOpts {
   pressSpeed?: (name: string) => void
   pressStyle?: (name: string) => void
   pressRefresh?: (name: string) => void
+  pressTime?: (name: string) => void
   pressLegend?: () => void
 }
 
@@ -103,7 +108,7 @@ function choiceRows(ui: SettingsUi, { label, prefix, names, saved, press, cols, 
   return gutter ? rows : [Text({ key: prefix + 'label', dimColor: true, children: [tag] }), ...rows]
 }
 
-// The settings pane, in sections: Colours (one row of presets) and Motion (the blink time, speed and style, and the refresh interval), then the sample and the legend.
+// The settings pane: the Preset and Time rows, the Motion section (the blink time, speed and style, and the refresh interval), then the sample and the legend.
 // state: { saved, picked } are preset names, { blink, pickedBlink } blink names and { refresh } a refresh name. `press(name)` is what Enter on a
 // preset does and `pressBlink(name)` what Enter on a blink time does. `reversed(id)` tells the sample which name is in
 // reverse video (the sample blinks its receiver for the highlighted blink time).
@@ -125,7 +130,7 @@ export function settingsPane(ui: SettingsUi, opts: SettingsOpts) {
   return opts.bodyRows !== undefined && treeRows(whole as Tree) > opts.bodyRows ? settingsBody(ui, opts, true) : whole
 }
 
-function settingsBody(ui: SettingsUi, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, reversed, focused = '', cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {}, pressLegend = () => {} }: SettingsOpts, scrolls: boolean) {
+function settingsBody(ui: SettingsUi, { saved, picked, blink = DEFAULT_BLINK, pickedBlink = blink, speed = DEFAULT_SPEED, pickedSpeed = speed, style = DEFAULT_STYLE, pickedStyle = style, refresh = DEFAULT_REFRESH, time = DEFAULT_TIME, pickedTime = time, reversed, focused = '', cols = COLUMNS, press, pressBlink = () => {}, pressSpeed = () => {}, pressStyle = () => {}, pressRefresh = () => {}, pressTime = () => {}, pressLegend = () => {} }: SettingsOpts, scrolls: boolean) {
   const { Box, Text, Button } = ui
   const head = (title: string) => Text({ dimColor: true, wrap: WRAP, children: [rule(title, cols)] })
   const sampleTitle = '── sample: ' + PRESETS[picked]!.label + ' · blink ' + pickedBlink + ' ' + pickedSpeed + 'ms ' + pickedStyle + ' '
@@ -134,15 +139,15 @@ function settingsBody(ui: SettingsUi, { saved, picked, blink = DEFAULT_BLINK, pi
     children: [
       Text({ bold: true, wrap: WRAP, children: [fit('⎈ QUARTERDECK SETTINGS', cols)] }),
       ...hint(ui, cols, scrolls),
-      head('Colours'),
       ...choiceRows(ui, { label: 'Preset', prefix: PRESET_KEY, names: PRESET_NAMES, saved, press, cols, focused, shown: (n) => PRESET_ROW[n]!, autoFocus: focused === LEGEND_KEY ? undefined : saved }), // of several autoFocus elements the first drawn wins, so back from the legend only the Legend… button has it
+      ...choiceRows(ui, { label: 'Time', prefix: TIME_KEY, names: TIME_NAMES, saved: time, press: pressTime, cols, focused }),
       head('Motion'),
       ...choiceRows(ui, { label: 'Blink', prefix: BLINK_KEY, names: BLINK_NAMES, saved: blink, press: pressBlink, cols, focused }),
       ...choiceRows(ui, { label: 'Speed', prefix: SPEED_KEY, names: SPEED_NAMES, saved: speed, press: pressSpeed, cols, focused, shown: (n) => n + ' ms' }),
       ...choiceRows(ui, { label: 'Style', prefix: STYLE_KEY, names: STYLE_NAMES, saved: style, press: pressStyle, cols, focused, shown: (n) => STYLE_LABELS[n as BlinkStyle] }),
       ...choiceRows(ui, { label: 'Refresh', prefix: REFRESH_KEY, names: REFRESH_NAMES, saved: refresh, press: pressRefresh, cols, focused }),
       Text({ dimColor: true, wrap: WRAP, children: [fit(sampleTitle.trimEnd() + (sampleTitle.length < cols ? ' ' + '─'.repeat(Math.max(0, cols - sampleTitle.length)) : ''), cols)] }),
-      ...sampleLines(ui, themeOf(picked), cols, reversed),
+      ...sampleLines(ui, themeOf(picked), cols, reversed, pickedTime),
       Button({ key: LEGEND_KEY, label: 'Legend…', plain: true, ...(focused === LEGEND_KEY ? { autoFocus: true } : {}), onPress: pressLegend }),
     ],
   })
