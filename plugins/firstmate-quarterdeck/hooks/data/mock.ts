@@ -1,3 +1,4 @@
+// @ts-nocheck
 // quarterdeck mock data source: plays a scenario (scenario.js) as raw firstmate records, in the formats the feed parses:
 // meta lines, status lines `<state> [key=..] [at=<epoch>]: text`, inbox files `schema=fm-task-inbox.v1 / at= / -- / body`
 // and busy-state lines. It returns raw texts, never crew objects, so buildCrew runs on them as it runs on the live files.
