@@ -7,7 +7,7 @@ import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/view/blink.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'
 import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/settings.js'
-import { width } from '../hooks/layout.js'
+import { width } from '../hooks/view/layout.js'
 import { COMMAND, NOW, RENDER, START, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 

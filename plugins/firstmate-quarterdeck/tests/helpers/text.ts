@@ -1,5 +1,5 @@
 // One-string forms of a station line and a log row, for the tests that check their text and width.
-import { COLUMNS, logParts, stationParts } from '../../hooks/layout.js'
+import { COLUMNS, logParts, stationParts } from '../../hooks/view/layout.js'
 
 export const stationString = (a: any, isFirstmate = false, cols = COLUMNS) => {
   const p = stationParts(a, isFirstmate, cols)

@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { flightPath } from '../hooks/view/anim.js'
 import { buildCrew, diffMessages, parseBusyState, parseInboxMessage, parseStatusLine } from '../hooks/model/feed.js'
-import { collapsedString, plan } from '../hooks/layout.js'
+import { collapsedString, plan } from '../hooks/view/layout.js'
 import { MockDataSource, play } from '../hooks/data/mock.js'
 import { createCache, readFiles } from '../hooks/data/reader.js'
 import { TOUR } from '../hooks/data/scenario.js'

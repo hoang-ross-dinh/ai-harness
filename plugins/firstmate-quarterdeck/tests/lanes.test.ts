@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS, flightPath, scheduleRelays, startPos } from '../hooks/view/anim.js'
 import { Junction, Lane, LaneGraph } from '../hooks/view/lanes.js'
-import { plan } from '../hooks/layout.js'
+import { plan } from '../hooks/view/layout.js'
 import { COMMAND, iso, MATE_HOME, MSG, NOW, ROOT, START, world } from './helpers/host.ts'
 import { glyph } from './helpers/cells.ts'
 import { st } from './helpers/stations.ts'
