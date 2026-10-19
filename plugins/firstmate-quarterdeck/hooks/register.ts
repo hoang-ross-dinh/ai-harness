@@ -2,6 +2,7 @@
 import type { On, RenderElement } from 'claude-code'
 import type { SettingsUi } from './types.js'
 import { quarterdeck } from './view/draw.js'
+import { dockRows } from './view/dock.js'
 import { LEGEND_PANE, SETTINGS_PANE, settingsPane } from './view/settings-pane.js'
 import { legendPane } from './view/legend.js'
 import { themeOf } from './view/theme.js'
@@ -114,7 +115,7 @@ export function register(on: On) {
     if (!session.shown.crew) return line(session.shown.error)
     // Draw to the body width the host reports, so no line depends on the host's cut.
     const cols = bodyCols(e)
-    const rows = e.props?.placement === 'dock' ? e.props.scroll?.bodyRows : undefined // an inline frame fits the tree, so only a docked pane has a height to fill
+    const rows = e.props?.placement === 'dock' ? dockRows(e.props.scroll?.bodyRows) : undefined // an inline frame fits the tree, so only a docked pane has a height to fill
     if (cols !== session.paneCols || rows !== session.paneRows) {
       session.paneCols = cols
       session.paneRows = rows

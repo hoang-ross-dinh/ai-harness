@@ -4,7 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Crew, Message, State, Station } from '../hooks/types.js'
 import { BOX_MAX, BOX_MIN, BOX_NAMES, DEFAULT_BOX, boxName, boxRows } from '../hooks/model/box.js'
 import { FRAME_MS, flightPath } from '../hooks/view/anim.js'
-import { MAP_MIN, dockLayout } from '../hooks/view/dock.js'
+import { MAP_MIN, dockLayout, dockRows } from '../hooks/view/dock.js'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { plan } from '../hooks/view/plan.js'
 import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/view/settings-pane.js'
@@ -353,6 +353,18 @@ test('a message to a mate that the cut hides makes no flight, one to a drawn mat
   expect(shape(await render($, 19)).rows).toBe(19)
   await advance(FRAME_MS * 12)
   expect(await flies('delta', 5)).toBe(true)
+})
+
+test('IF bodyRows is no finite number of 1 or more, THEN the pane is not docked, and a fraction is floored', async ($, on) => {
+  expect([NaN, Infinity, -Infinity, 0, -3, 0.5, '12', null, undefined].map(dockRows)).toEqual(Array(9).fill(undefined))
+  expect([dockRows(1.5), dockRows(12), dockRows(30.9)]).toEqual([1, 12, 30])
+  await started($, on, {})
+  for (const bad of [NaN, Infinity, 0, -3]) {
+    const s = shape(await render($, bad))
+    expect(s.box).toBe(6)
+    expect(s.rows).toBeLessThan(15) // no padding to a height that is no height
+  }
+  expect(shape(await render($, 30.9)).rows).toBe(30) // the fraction is floored: the tree is not taller than the room
 })
 
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {

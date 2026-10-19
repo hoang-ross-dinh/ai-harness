@@ -7,6 +7,9 @@ import { BOX_MIN } from '../model/box.js'
 export const BOX_RULE = 1 // the rule of the box, on top of its N message rows: N = 5 is the rule and 5 message rows
 export const MAP_MIN = 3 // the header, the firstmate line and the `+N more` line
 
+// The rows of a docked pane from the host's `scroll.bodyRows`: a finite number of 1 or more, floored. Anything else is no dock.
+export const dockRows = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : undefined)
+
 export interface Dock {
   box: number // the rows of the box: the rule and its message rows
   budget: number // the rows of the map: the header, the firstmate line and the decks
