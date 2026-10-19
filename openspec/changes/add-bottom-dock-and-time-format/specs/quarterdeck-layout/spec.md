@@ -5,7 +5,7 @@ The pane SHALL draw the messages box (the rule `── messages ───` and t
 
 #### Scenario: Tall pane
 - **WHEN** the pane is 40 rows tall, the box is 5 rows and the map is 9 rows
-- **THEN** the pane draws the 9 rows of the map, 25 blank rows and the box in rows 36 to 40
+- **THEN** the pane draws the 9 rows of the map, 26 blank rows and the box in rows 36 to 40
 
 #### Scenario: Agents come and go
 - **WHEN** a worker joins a deck and the pane height is the same
