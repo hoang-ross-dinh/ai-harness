@@ -1,0 +1,32 @@
+// quarterdeck settings table: the five settings of the settings pane in one table, and the pure step that follows the ring.
+// No `$`, no timers: the handlers that save and apply a setting are in settings.ts.
+import { refreshName } from '../model/refresh.js'
+import { BLINK_KEY, PRESET_KEY, REFRESH_KEY, SPEED_KEY, STYLE_KEY } from '../view/settings-pane.js'
+import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkName, speedName, styleName } from '../view/blink.js'
+import { DEFAULT_PRESET, presetName } from '../view/theme.js'
+import { DEFAULT_REFRESH } from '../model/refresh.js'
+import type { Picked, Saved } from './session.js'
+
+// `store` is the key in the Claude Code plugin store, `prefix` the key prefix of the choices in the pane, `parse` turns a stored
+// or focused text into a name (null when it names none) and `fallback` is the name when nothing valid is stored.
+export const SETTINGS = {
+  preset: { store: 'colours', prefix: PRESET_KEY, parse: presetName, fallback: DEFAULT_PRESET },
+  blink: { store: 'blink', prefix: BLINK_KEY, parse: blinkName, fallback: DEFAULT_BLINK },
+  speed: { store: 'blinkSpeed', prefix: SPEED_KEY, parse: speedName, fallback: DEFAULT_SPEED }, // a store of an older round has neither key
+  style: { store: 'blinkStyle', prefix: STYLE_KEY, parse: styleName, fallback: DEFAULT_STYLE },
+  refresh: { store: 'refresh', prefix: REFRESH_KEY, parse: refreshName, fallback: DEFAULT_REFRESH },
+}
+export type SettingKey = keyof typeof SETTINGS
+
+// The highlighted value of one row after the ring moves to `el`: the value of a choice of that row, or the saved value when
+// the ring left the row (the row goes back to what is saved). An unknown choice keeps the value picked before.
+function ring<K extends keyof Picked>(key: K, saved: Saved, picked: Picked, el: string): Picked[K] {
+  const { prefix, parse } = SETTINGS[key]
+  if (!el.startsWith(prefix)) return saved[key]
+  return (parse(el.slice(prefix.length)) ?? picked[key]) as Picked[K]
+}
+
+// What the settings pane has highlighted after the ring moves to the element `el`.
+export function moveRing(saved: Saved, picked: Picked, el: string): Picked {
+  return { preset: ring('preset', saved, picked, el), blink: ring('blink', saved, picked, el), speed: ring('speed', saved, picked, el), style: ring('style', saved, picked, el) }
+}

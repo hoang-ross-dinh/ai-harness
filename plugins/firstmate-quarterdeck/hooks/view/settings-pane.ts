@@ -13,7 +13,7 @@ import { PRESETS, PRESET_NAMES, themeOf } from './theme.js'
 export const SETTINGS_PANE = 'quarterdeck-settings'
 export const PRESET_KEY = 'preset:'
 export const BLINK_KEY = 'blink:'
-const REFRESH_KEY = 'refresh:'
+export const REFRESH_KEY = 'refresh:'
 export const SPEED_KEY = 'speed:'
 export const STYLE_KEY = 'style:'
 export const LEGEND_KEY = 'legend' // the Legend… button

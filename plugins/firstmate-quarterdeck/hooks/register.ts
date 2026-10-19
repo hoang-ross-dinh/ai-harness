@@ -2,20 +2,20 @@
 import type { On, RenderElement } from 'claude-code'
 import type { SettingsUi } from './types.js'
 import { quarterdeck } from './view/draw.js'
-import { DEFAULT_REFRESH, refreshName } from './model/refresh.js'
-import { BLINK_KEY, LEGEND_PANE, PRESET_KEY, SETTINGS_PANE, settingsPane, SPEED_KEY, STYLE_KEY } from './view/settings-pane.js'
+import { LEGEND_PANE, SETTINGS_PANE, settingsPane } from './view/settings-pane.js'
 import { legendPane } from './view/legend.js'
-import { DEFAULT_PRESET, presetName, themeOf } from './view/theme.js'
+import { themeOf } from './view/theme.js'
 import { COLUMNS, MIN_COLS, noHome, READING, WRAP } from './view/text.js'
 import { fit } from './view/width.js'
 import { plan } from './view/plan.js'
-import { DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
+import { blinkMs, speedMs } from './view/blink.js'
 import { live, sample } from './app/blinker.js'
 import { session } from './app/session.js'
 import { PANE } from './app/panes.js'
 import { runDemo, runQuarterdeck, runSettings } from './app/commands.js'
 import { paint } from './app/flights.js'
-import { backFromLegend, choose, chooseBlink, chooseRefresh, chooseSpeed, chooseStyle, openLegend, restartSample } from './app/settings.js'
+import { moveRing } from './app/settings-table.js'
+import { loadSetting, backFromLegend, choose, chooseBlink, chooseRefresh, chooseSpeed, chooseStyle, openLegend, restartSample } from './app/settings.js'
 import { findHome, stopPolling } from './app/poll.js'
 import { Flight } from './view/anim.js'
 
@@ -35,18 +35,18 @@ export function register(on: On) {
     active = (await $.env.get('FM_QUARTERDECK')) === '1'
     if (!active) return next(e)
     session.mode = (await $.store.get('mode')) === 'cap' ? 'cap' : 'collapse'
-    session.saved.preset = presetName(await $.store.get('colours')) ?? DEFAULT_PRESET
+    session.saved.preset = await loadSetting($, 'preset')
     sample.stop()
     session.theme = themeOf(session.saved.preset)
-    session.saved.blink = blinkName(await $.store.get('blink')) ?? DEFAULT_BLINK
-    session.saved.speed = speedName(await $.store.get('blinkSpeed')) ?? DEFAULT_SPEED // a store of an older round has neither key
-    session.saved.style = styleName(await $.store.get('blinkStyle')) ?? DEFAULT_STYLE
+    session.saved.blink = await loadSetting($, 'blink')
+    session.saved.speed = await loadSetting($, 'speed')
+    session.saved.style = await loadSetting($, 'style')
     live.setMs(blinkMs(session.saved.blink), speedMs(session.saved.speed))
     // One warning per session when the on switch is set in a directory that is no firstmate home (not on stdout: it would
     // break the screen). The live pane then shows the same text as its one line.
     session.root = await findHome($)
     if (!session.root) $.ui.toast(noHome(session.dir))
-    session.saved.refresh = refreshName(await $.store.get('refresh')) ?? DEFAULT_REFRESH
+    session.saved.refresh = await loadSetting($, 'refresh')
     await $.command.register({ name: 'quarterdeck', description: 'Open or close the quarterdeck', immediate: true })
     await $.command.register({ name: 'quarterdeck-demo', description: 'Open or close the quarterdeck demo (invented crew)', immediate: true })
     await $.command.register({ name: 'quarterdeck-settings', description: 'Open the quarterdeck settings: /quarterdeck-settings [preset]', immediate: true })
@@ -74,15 +74,7 @@ export function register(on: On) {
     // `element` is the key of the element taking the ring; the test harness hands a `$.ui.focus` call over as `key`.
     const el = e.element ?? (e as { key?: string }).key ?? ''
     if (active) {
-      const is = (prefix: string) => el.startsWith(prefix)
-      if (!is(PRESET_KEY)) session.picked.preset = session.saved.preset
-      if (!is(BLINK_KEY)) session.picked.blink = session.saved.blink
-      if (!is(SPEED_KEY)) session.picked.speed = session.saved.speed
-      if (!is(STYLE_KEY)) session.picked.style = session.saved.style
-      if (is(PRESET_KEY)) session.picked.preset = presetName(el.slice(PRESET_KEY.length)) ?? session.picked.preset
-      if (is(BLINK_KEY)) session.picked.blink = blinkName(el.slice(BLINK_KEY.length)) ?? session.picked.blink
-      if (is(SPEED_KEY)) session.picked.speed = speedName(el.slice(SPEED_KEY.length)) ?? session.picked.speed
-      if (is(STYLE_KEY)) session.picked.style = styleName(el.slice(STYLE_KEY.length)) ?? session.picked.style
+      session.picked = moveRing(session.saved, session.picked, el)
       session.focused = el
       $.ui.invalidate('ui.render')
       await restartSample($) // the sample blinks for the highlighted blink time, speed and style, the saved ones off their rows

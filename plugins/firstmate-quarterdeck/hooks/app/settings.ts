@@ -10,9 +10,16 @@ import { COLUMNS } from '../view/text.js'
 import { blinkMs, speedMs } from '../view/blink.js'
 import { arrive, live, sample } from './blinker.js'
 import { stopFlights } from './flights.js'
-import { session } from './session.js'
+import { session, type Saved } from './session.js'
+import { SETTINGS, type SettingKey } from './settings-table.js'
 
 // A new mode redraws at once: flights belong to the old layout.
+// A setting from the store: the name it holds, or the fallback when it holds none that is valid.
+export async function loadSetting<K extends SettingKey>($: Host, key: K) {
+  const { store, parse, fallback } = SETTINGS[key]
+  return (parse(await $.store.get(store)) ?? fallback) as Saved[K]
+}
+
 export function applyMode($: Host, next: Mode) {
   session.mode = next
   stopFlights()
