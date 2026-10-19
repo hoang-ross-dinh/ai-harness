@@ -1,6 +1,7 @@
 // /quarterdeck-settings: the presets, the picker drawing, the command, the stored choice.
 import { expect, test } from 'claude-code/testing'
-import { PRESET_ROW, SETTINGS_PANE, settingsPane, sampleLines, treeRows } from '../hooks/view/settings.js'
+import { PRESET_ROW, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/view/settings-pane.js'
+import { sampleLines } from '../hooks/view/sample.js'
 import { FRAME_MS } from '../hooks/view/anim.js'
 import { DIR, STATE } from '../hooks/view/text.js'
 import { width } from '../hooks/view/width.js'
