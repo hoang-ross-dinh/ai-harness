@@ -143,17 +143,18 @@ export class Pane {
     return Raster({ key: 'lanes', columns: gutter, rows: lanes.length, cells })
   }
 
-  // The `+N more` line of the cut map: dim, and its `◆` in the waiting colour when a hidden agent waits.
+  // The `+N more` line of the cut map: dim, one column in like the cap line, and its `◆` in the waiting colour when a hidden agent waits.
   moreLine(ui: Ui, cols: number) {
     const { Text } = ui
     const { more } = this.plan
     if (!more) return []
+    cols -= 1 // the indent
     // A line too wide for the column loses its count first and its words next, never its `◆`.
     const bare = more.text.replace(/, \d+ ◆$/, '')
     const text = !more.waiting || width(more.text) <= cols ? fit(more.text, cols) : width(bare + ' ◆') <= cols ? bare + ' ◆' : fit(bare, cols - 2) + ' ◆'
     const at = more.waiting ? text.lastIndexOf('◆') : -1
-    if (at < 0) return [Text({ key: 'more', wrap: WRAP, dimColor: true, children: [text] })]
-    return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]
+    if (at < 0) return [Text({ key: 'more', wrap: WRAP, dimColor: true, children: [' ' + text] })]
+    return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [' ' + text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]
   }
 
   decks(ui: Ui) {

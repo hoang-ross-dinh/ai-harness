@@ -100,11 +100,11 @@ test('with no row count the pane draws the whole map and a box of N rows, with n
 test('the map is cut first: the box keeps its rows and a `+N more` line stands in the place of the dropped lines', () => {
   for (const rows of [10, 16, 24]) {
     const s = screen(draw(crewOf([3, 3, 3, 3]), rows))
-    const more = s.findIndex((l) => /^\+\d+ more/.test(l))
+    const more = s.findIndex((l) => /^ \+\d+ more/.test(l))
     expect(more).toBeGreaterThan(1)
-    expect(s[rule(s) - 1]!.startsWith('+') || s[rule(s) - 1]!.trim() === '').toBe(true) // the line is above the box, then at most blank rows
+    expect(s[rule(s) - 1]!.startsWith(' +') || s[rule(s) - 1]!.trim() === '').toBe(true) // the line is above the box, then at most blank rows
     const shown = s.slice(2, more).filter((l) => /^ ?[●○◆✖] /.test(l)).length // station lines above the cut
-    const hidden = Number(/^\+(\d+) more/.exec(s[more]!)![1])
+    const hidden = Number(/^ \+(\d+) more/.exec(s[more]!)![1])
     expect(shown + hidden).toBe(4 + 12) // every agent is in the map or in the count
   }
   expect(screen(draw(crewOf([3, 3, 3, 3]), 40)).some((l) => /more/.test(l))).toBe(false) // it fits at 40
@@ -114,22 +114,22 @@ test('a waiting agent is never out of sight: the line of the cut map carries its
   for (const cols of WIDTHS) for (const rows of HEIGHTS) {
     const line = screen(draw(crewOf([3, 3, 3, 3], ['w-3-2']), rows, { cols })).find((l) => /more/.test(l))
     if (rows === 40) expect(line).toBeUndefined() // everything fits
-    else expect(line).toMatch(/^\+\d+ more, 1 ◆$/)
+    else expect(line).toMatch(/^ \+\d+ more, 1 ◆$/)
   }
 })
 
 test('a hidden agent that waits shows `, W ◆` on the line, and no waiting agent shows no diamond', () => {
   const tall = crewOf([3, 3, 3, 3], ['w-3-2']) // the last worker of the last deck waits
   const s = screen(draw(tall, 16))
-  expect(s.find((l) => /more/.test(l))).toMatch(/^\+\d+ more, 1 ◆$/)
+  expect(s.find((l) => /more/.test(l))).toMatch(/^ \+\d+ more, 1 ◆$/)
   const two = screen(draw(crewOf([3, 3, 3, 3], ['w-3-2', 'w-3-1']), 16)).find((l) => /more/.test(l))
-  expect(two).toMatch(/^\+\d+ more, 2 ◆$/)
-  expect(screen(draw(crewOf([3, 3, 3, 3]), 16)).find((l) => /more/.test(l))).toMatch(/^\+\d+ more$/)
+  expect(two).toMatch(/^ \+\d+ more, 2 ◆$/)
+  expect(screen(draw(crewOf([3, 3, 3, 3]), 16)).find((l) => /more/.test(l))).toMatch(/^ \+\d+ more$/)
   // the diamond is drawn in the waiting colour
   const line = walk(draw(tall, 16, { theme: PRESETS.default })).find((n) => n.type === 'Text' && n.props?.key === 'more')!
   expect(walk(line).find((n) => n.type === 'Text' && textOf(n) === '◆')!.props.color).toBe('yellow')
   // a waiting agent that is drawn is not counted
-  expect(screen(draw(crewOf([3, 3, 3, 3], ['w-0-0']), 16)).find((l) => /more/.test(l))).toMatch(/^\+\d+ more$/)
+  expect(screen(draw(crewOf([3, 3, 3, 3], ['w-0-0']), 16)).find((l) => /more/.test(l))).toMatch(/^ \+\d+ more$/)
 })
 
 test('at 24 columns the `+N more` line cuts its count and never its diamond (8 mates, one hidden waiting agent)', () => {
@@ -139,7 +139,7 @@ test('at 24 columns the `+N more` line cuts its count and never its diamond (8 m
   expect(line).toContain('◆')
   expect(width(line)).toBeLessThanOrEqual(24 - 12) // the gutter of 8 mates is 12 columns
   const wide = screen(draw(crewOf([3, 3, 3, 3, 3, 3, 3, 3], ['w-7-2']), 12, { cols: 50 })).find((l) => /more/.test(l))!
-  expect(wide).toMatch(/^\+\d+ more, 1 ◆$/) // the room of 50 columns keeps the count
+  expect(wide).toMatch(/^ \+\d+ more, 1 ◆$/) // the room of 50 columns keeps the count
 })
 
 test('the lanes have one row per drawn line at every height, also when the cut hides lines of a deck and no whole deck', () => {
@@ -172,9 +172,9 @@ test('a dropped collapsed deck counts its mate and its workers, and a dropped ca
   const s = screen(draw(quiet, 10, { box: 3 })) // 10 rows, a box of 3 message rows and the rule: the map has 6 rows: the header, the firstmate line, the fan-out row, 2 decks and the `+N more` line
   expect(s.find((l) => /more/.test(l))).toBeDefined()
   expect(s.filter((l) => /▸/.test(l))).toHaveLength(2) // two decks fit
-  expect(s.find((l) => /more/.test(l))).toBe('+6 more') // the two other decks hold 3 agents each
+  expect(s.find((l) => /more/.test(l))).toBe(' +6 more') // the two other decks hold 3 agents each
   const cap = screen(draw(crewOf([5, 5]), 12, { mode: 'cap', box: 3 }))
-  const hidden = Number(/^\+(\d+) more/.exec(cap.find((l) => /^\+\d+ more/.test(l))!)![1])
+  const hidden = Number(/^ \+(\d+) more/.exec(cap.find((l) => /^ \+\d+ more/.test(l))!)![1])
   expect(hidden).toBe(10) // room for 4 rows: the mate and one worker (2 rows) stay. Dropped: the second worker (1), the cap line (3 hidden) and the second deck (its mate, 2 workers, 3 hidden: 6)
 })
 
@@ -182,7 +182,7 @@ test('a short pane shrinks the box toward 3 message rows and keeps the header, t
   const s7 = screen(draw(crewOf([2, 2]), 7))
   expect(s7).toHaveLength(7)
   expect(rule(s7)).toBe(3) // a box of 4 rows
-  expect(s7[2]).toMatch(/^\+\d+ more/)
+  expect(s7[2]).toMatch(/^ \+\d+ more/)
   const s6 = screen(draw(crewOf([2, 2]), 6))
   expect(rule(s6)).toBe(3) // below 7 rows the box stays at 3 message rows and the rule, and the pane is taller than the host window
   expect(s6).toHaveLength(7)
@@ -236,7 +236,7 @@ test('the lanes keep their width under a cut, the lane of a hidden second mate r
 test('a unit is cut whole: a worker and its report line go together, and the leftover row is blank between the `+N more` line and the box', () => {
   const s = screen(draw(crewOf([3]), 12, { box: 5 })) // header, firstmate, fan, then room for 2 rows: the mate line (1) and a worker with its report (2) do not both fit
   expect(s[3]).toMatch(/mate-0/)
-  expect(s[4]).toBe('+3 more') // the three workers, none of them drawn half
+  expect(s[4]).toBe(' +3 more') // the three workers, none of them drawn half
   expect(s[5]!.trim()).toBe('') // the leftover row
   expect(rule(s)).toBe(6)
   expect(s).toHaveLength(12)
