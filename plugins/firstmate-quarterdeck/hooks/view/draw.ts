@@ -1,8 +1,8 @@
-// @ts-nocheck
 // quarterdeck drawing: classes that each draw themselves into an element tree. They take the element table `ui`
 // ({ Box, Text, Raster }) and never `$`, so the tests draw them with a plain table.
 // Pane holds the whole view. Deck draws the text lines of one second mate, Station one line, LogRow one message.
 // The lanes beside the decks are the LaneGraph of the plan (lanes.js).
+import type { BlinkStyle, Dir, Message, Plan, PlanDeck, Props, Reversed, Rgb, Station as StationData, Theme, Ui, View } from '../types.js'
 import { DEFAULT_THEME, identityOf } from './theme.js'
 import { COLUMNS, DIR, clean, NO_MESSAGES, fit, fitSegments, logParts, packCells, plan, stationParts } from './layout.js'
 
@@ -11,9 +11,9 @@ const WRAP = 'truncate-end'
 
 // The props of a name that blinks, over its normal ones: `true` is the reverse style of rounds 1 to 3. A colour pulse takes the
 // colour of the arrow that arrived (down is the instruction colour, up the report colour).
-export function blinkProps(look, theme) {
+export function blinkProps(look: Reversed, theme?: Theme): Props {
   if (!look) return {}
-  const { style, dir } = look === true ? { style: 'reverse' } : look
+  const { style, dir }: { style: BlinkStyle; dir?: Dir } = look === true ? { style: 'reverse' } : look
   if (style === 'pulse') return { color: (theme ?? DEFAULT_THEME)[dir === 'up' ? 'up' : 'down'].text }
   if (style === 'bold') return { bold: true, underline: true }
   if (style === 'dim') return { dimColor: true }
@@ -23,7 +23,13 @@ export function blinkProps(look, theme) {
 // One station line: mark, short name, age, start of the last report. `indent` is the blank column in front of a
 // worker line; it comes out of the budget.
 export class Station {
-  constructor(a, { firstmate = false, theme, identity, reversed = false } = {}) {
+  a: Pick<StationData, 'name' | 'state' | 'age' | 'last'>
+  firstmate: boolean
+  theme?: Theme
+  identity?: Rgb | null
+  reversed: Reversed
+
+  constructor(a: Station['a'], { firstmate = false, theme, identity, reversed = false }: { firstmate?: boolean; theme?: Theme; identity?: Rgb | null; reversed?: Reversed } = {}) {
     this.a = a
     this.firstmate = firstmate
     this.theme = theme
@@ -31,7 +37,7 @@ export class Station {
     this.reversed = reversed // the name blinks: a message has just arrived here (blink.js). false, true (reverse) or { style, dir }
   }
 
-  draw(ui, key, cols = COLUMNS, indent = '') {
+  draw(ui: Ui, key: string, cols = COLUMNS, indent = '') {
     const { Text } = ui
     const p = stationParts(this.a, this.firstmate, cols - indent.length, this.theme)
     return Text({
@@ -44,7 +50,12 @@ export class Station {
 
 // The text lines of one deck, one per lane row: the mate line, its workers, an optional `+N more`.
 export class Deck {
-  constructor(d, i, theme, reversed = () => false) {
+  d: PlanDeck
+  i: number
+  theme?: Theme
+  reversed: (id: string) => Reversed
+
+  constructor(d: PlanDeck, i: number, theme?: Theme, reversed: (id: string) => Reversed = () => false) {
     this.d = d
     this.i = i
     this.theme = theme
@@ -52,16 +63,16 @@ export class Deck {
   }
 
   // A quiet deck is one dim line. Its name keeps the identity colour, so the name and the junction still agree.
-  collapsedLine(ui, d, i) {
+  collapsedLine(ui: Ui, d: PlanDeck, i: number) {
     const { Text } = ui
     const id = identityOf(this.theme ?? DEFAULT_THEME, i)
     const name = clean(d.deck.mate.name)
     const key = 'deck-' + i
-    if (!id || !d.text.startsWith(name)) return Text({ key, wrap: WRAP, dimColor: true, children: [d.text] }) // no colour, or a cut inside the name
-    return Text({ key, wrap: WRAP, children: [Text({ bold: true, color: id.text, children: [name] }), Text({ dimColor: true, children: [d.text.slice(name.length)] })] })
+    if (!id || !d.text!.startsWith(name)) return Text({ key, wrap: WRAP, dimColor: true, children: [d.text] }) // no colour, or a cut inside the name
+    return Text({ key, wrap: WRAP, children: [Text({ bold: true, color: id.text, children: [name] }), Text({ dimColor: true, children: [d.text!.slice(name.length)] })] })
   }
 
-  draw(ui, cols, gutter) {
+  draw(ui: Ui, cols: number, gutter: number) {
     const { Text } = ui
     const { d, i, theme, reversed } = this
     if (d.collapsed) return [this.collapsedLine(ui, d, i)]
@@ -76,13 +87,17 @@ export class Deck {
 
 // One message row of the log.
 export class LogRow {
-  constructor(m, i, theme) {
+  m: Message
+  i: number
+  theme?: Theme
+
+  constructor(m: Message, i: number, theme?: Theme) {
     this.m = m
     this.i = i
     this.theme = theme
   }
 
-  draw(ui, cols) {
+  draw(ui: Ui, cols: number) {
     const { Text } = ui
     const r = logParts(this.m, cols, this.theme)
     return Text({
@@ -103,22 +118,26 @@ export class LogRow {
 // view.paint(key, rows) paints a Raster's rows with the flights; plain rows when absent.
 // view.reversed(id) says whether the name of that receiver is in reverse video (a blink); never when absent.
 export class Pane {
-  constructor(view) {
+  view: View
+  cols: number
+  plan: Plan
+
+  constructor(view: View) {
     this.view = view
     this.cols = view.cols ?? COLUMNS
     this.plan = plan(view.crew, { mode: view.mode, now: view.now, cols: this.cols })
   }
 
-  lanes(ui) {
+  lanes(ui: Ui) {
     const { Raster } = ui
     const { gutter, lanes } = this.plan
     const theme = this.view.theme ?? DEFAULT_THEME
-    const colours = this.plan.graph.colours(theme)
+    const colours = this.plan.graph!.colours(theme)
     const cells = this.view.paint ? this.view.paint('lanes', lanes, colours) : packCells(lanes, theme.lane.rgb, colours)
     return Raster({ key: 'lanes', columns: gutter, rows: lanes.length, cells })
   }
 
-  decks(ui) {
+  decks(ui: Ui) {
     const { Box, Text } = ui
     const { decks, gutter } = this.plan
     return Box({
@@ -134,7 +153,7 @@ export class Pane {
     })
   }
 
-  draw(ui) {
+  draw(ui: Ui) {
     const { Box, Text } = ui
     const { view, cols } = this
     const theme = view.theme ?? DEFAULT_THEME
@@ -153,4 +172,4 @@ export class Pane {
   }
 }
 
-export const quarterdeck = (ui, view) => new Pane(view).draw(ui)
+export const quarterdeck = (ui: Ui, view: View) => new Pane(view).draw(ui)

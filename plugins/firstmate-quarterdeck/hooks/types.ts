@@ -37,10 +37,24 @@ export interface Rgb { text: string; rgb: number }
 export interface Theme { label: string; working: Rgb; idle: Rgb; waiting: Rgb; stopped: Rgb; down: Rgb; up: Rgb; lane: Rgb; identity: Rgb[]; noPulse?: true }
 export type Cell = readonly [row: number, col: number]
 export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cell[] }
-export type Line = { kind: 'mate' | 'worker'; a: Station } | { kind: 'more'; text: string }
+export type Line = { kind: 'mate'; a: Station } | { kind: 'worker'; a: Station } | { kind: 'more'; text: string }
 export interface PlanDeck { deck: Deck; collapsed: boolean; lines: Line[]; text?: string; workers?: Station[]; mateRow?: number }
 export interface Plan { lanes: string[]; gutter: number; decks: PlanDeck[]; graph: LaneGraph | null }
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
+export type Reversed = BlinkLook | true // `true` is the reverse style of the first rounds
+export type Props = Record<string, unknown>
+// The element table the drawing classes take: the host's Box, Text and Raster, or a plain stand-in in the tests.
+export interface Ui { Box(p: Props): unknown; Text(p: Props): unknown; Raster(p: Props): unknown }
+export interface View {
+  crew: Crew
+  log: Message[]
+  now: number
+  mode?: Mode
+  theme?: Theme
+  cols?: number
+  paint?: (key: string, rows: string[], colours: number[][]) => string
+  reversed?: (id: string) => Reversed
+}
 
 // The slice of the host `$` that the reader uses. A small structural type, so a test fake satisfies it without a cast.
 export interface ReaderHost {
