@@ -5,7 +5,7 @@
 import { Deck, LogRow, Station } from './draw.js'
 import { DOT_MARKS, flightPath, makeFlight, paintTriplets, toBase64, trailColours } from './anim.js'
 import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, fit, fitSegments, plan, width } from './layout.js'
-import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './blink.js'
+import { BLINK_NAMES, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, SPEED_NAMES, STYLE_LABELS, STYLE_NAMES } from './view/blink.js'
 import { DEFAULT_REFRESH, REFRESH_NAMES } from './model/refresh.js'
 import { PRESETS, PRESET_NAMES, identityOf, themeOf } from './view/theme.js'
 

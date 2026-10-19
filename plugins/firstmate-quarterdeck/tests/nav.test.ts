@@ -3,7 +3,7 @@
 // event (`$.ui.focus`), Enter (`ui.press`) and Escape.
 import { expect, test } from 'claude-code/testing'
 import { FRAME_MS } from '../hooks/anim.js'
-import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/blink.js'
+import { BLINK_NAMES, SPEED_NAMES, STYLE_NAMES } from '../hooks/view/blink.js'
 import { PRESET_NAMES, PRESETS } from '../hooks/view/theme.js'
 import { REFRESH_NAMES } from '../hooks/model/refresh.js'
 import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/settings.js'

@@ -9,7 +9,7 @@ import { DEFAULT_REFRESH, refreshMs, refreshName } from './model/refresh.js'
 import { BLINK_KEY, LEGEND_KEY, LEGEND_PANE, LEGEND_ROWS, SAMPLE_RECEIVER, SETTINGS_PANE, PICKER_ROWS, PRESET_KEY, SPEED_KEY, STYLE_KEY, legendPane, settingsPane } from './settings.js'
 import { DEFAULT_PRESET, DEFAULT_THEME, PRESET_NAMES, PRESETS, presetName, themeOf } from './view/theme.js'
 import { COLUMNS, MIN_COLS, NO_READ, READING, fit, noHome, plan } from './layout.js'
-import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './blink.js'
+import { Blinks, DEFAULT_BLINK, DEFAULT_SPEED, DEFAULT_STYLE, blinkLook, blinkMs, blinkName, speedMs, speedName, styleName } from './view/blink.js'
 import { FRAME_MS, Flight, flightPath, paintTriplets, scheduleRelays, toBase64 } from './anim.js'
 
 const PANE = 'quarterdeck'

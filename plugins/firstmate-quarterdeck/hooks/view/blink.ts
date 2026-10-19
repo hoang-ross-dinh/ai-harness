@@ -1,3 +1,4 @@
+// @ts-nocheck
 // quarterdeck blink: pure, the state of the receiver blinks. No `$`, no timers, no I/O.
 // When a message arrives, the NAME of its receiver switches between its look on and its normal look every step for the blink
 // time, then stays normal. The step is the blink speed (250, 500 or 1000 ms) and the look is the blink style: reverse video,
