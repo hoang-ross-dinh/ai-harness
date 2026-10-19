@@ -8,9 +8,11 @@ for f in model/*.ts data/*.ts view/*.ts types.ts register.ts app/*.ts; do
   [ -f "$f" ] || continue
   layer=${f%%/*}
   case "$f" in types.ts | register.ts) layer=${f%.ts} ;; esac
-  for spec in $(sed -n "s/.*from '\([^']*\)'.*/\1/p" "$f"); do
+  # the specifier of `from '..'`, a side-effect `import '..'` and a dynamic `import('..')`, in single or double quotes
+  for spec in $(sed -n -E "s/.*(from|import)[ (]*['\"]([^'\" ]+)['\"].*/\2/p" "$f"); do
     n=$((n + 1))
     case "$spec" in
+      ./*/*) target=$(echo "$spec" | cut -d/ -f2) ;; # types.ts and register.ts sit above the folders
       ./*) target=$layer ;;
       ../types.js) target=types ;;
       ../*/*) target=$(echo "$spec" | cut -d/ -f2) ;;
@@ -19,10 +21,10 @@ for f in model/*.ts data/*.ts view/*.ts types.ts register.ts app/*.ts; do
     case "$layer:$target" in
       model:model | model:types | data:data | data:model | data:types | view:view | view:model | view:types) ;;
       app:* | register:*) ;;
-      *) echo "(fail) $f imports $spec ($layer must not import $target)"; fails=$((fails + 1)) ;;
+      *) echo "(fail) $f imports $spec: $layer must not import $target"; fails=$((fails + 1)) ;;
     esac
     [ "$layer" != app ] && [ "$f" != register.ts ] && [ "$target" = app ] && { echo "(fail) $f imports app"; fails=$((fails + 1)); }
   done
 done
 echo "$n imports checked, $fails failed"
-[ $fails -eq 0 ]
+[ "$n" -gt 0 ] && [ $fails -eq 0 ]
