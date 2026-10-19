@@ -1,18 +1,19 @@
-// @ts-nocheck
 // quarterdeck colour presets: pure data. A role is a mark or a line: the four states, the two message directions
 // and the lane. `text` is a Text colour (a name follows the person's terminal palette, hex is exact) and `rgb` is the
 // same colour for a Raster cell. The marks never change, so a preset can only recolour them.
-const hex = (n) => '#' + n.toString(16).padStart(6, '0')
-const c = (rgb, text = hex(rgb)) => ({ text, rgb })
+import type { Rgb, Theme } from '../types.js'
+
+const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
+const c = (rgb: number, text = hex(rgb)): Rgb => ({ text, rgb })
 
 export const LINE_COLOR = 0x808080
 // A second mate's identity colour goes on its name, its junction and its workers' branch lines, in the order of the decks
 // and then again. The palette of a preset may be empty (monochrome): the mate then has no colour of its own.
-const palette = (...rgb) => rgb.map((n) => c(n))
-export const identityOf = (theme, i) => (theme.identity?.length ? theme.identity[i % theme.identity.length] : null)
+const palette = (...rgb: number[]) => rgb.map((n) => c(n))
+export const identityOf = (theme: Theme, i: number): Rgb | null => (theme.identity?.length ? theme.identity[i % theme.identity.length]! : null)
 export const ROLES = ['working', 'idle', 'waiting', 'stopped', 'down', 'up', 'lane']
 
-export const PRESETS = {
+export const PRESETS: Record<string, Theme> = {
   default: {
     label: 'default',
     working: c(0x00d75f, 'green'), idle: c(0x808080, 'gray'), waiting: c(0xd7af00, 'yellow'), stopped: c(0xd70000, 'red'),
@@ -49,14 +50,14 @@ export const PRESETS = {
 }
 export const PRESET_NAMES = Object.keys(PRESETS)
 export const DEFAULT_PRESET = 'default'
-export const DEFAULT_THEME = PRESETS[DEFAULT_PRESET]
+export const DEFAULT_THEME = PRESETS[DEFAULT_PRESET]!
 
-const ALIASES = { 'colour-blind-safe': 'colour-blind', 'color-blind': 'colour-blind', 'color-blind-safe': 'colour-blind', colourblind: 'colour-blind', highcontrast: 'high-contrast', contrast: 'high-contrast', mono: 'monochrome' }
+const ALIASES: Record<string, string> = { 'colour-blind-safe': 'colour-blind', 'color-blind': 'colour-blind', 'color-blind-safe': 'colour-blind', colourblind: 'colour-blind', highcontrast: 'high-contrast', contrast: 'high-contrast', mono: 'monochrome' }
 
 // A preset name from user text or the store, or null when it names none.
-export function presetName(text) {
+export function presetName(text: unknown): string | null {
   const t = String(text ?? '').trim().toLowerCase()
   const name = ALIASES[t] ?? t
   return Object.hasOwn(PRESETS, name) ? name : null
 }
-export const themeOf = (text) => PRESETS[presetName(text) ?? DEFAULT_PRESET]
+export const themeOf = (text: unknown): Theme => PRESETS[presetName(text) ?? DEFAULT_PRESET]!
