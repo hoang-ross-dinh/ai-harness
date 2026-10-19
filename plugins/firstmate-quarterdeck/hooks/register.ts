@@ -1,7 +1,7 @@
 // quarterdeck: live, read-only view of firstmate, second mates and workers. Active only with FM_QUARTERDECK=1.
 import type { EngineInterface as Host, On, RenderElement } from 'claude-code'
 import type { BlinkStyle, Crew, DataSource, Dir, Message, Mode, Plan, Theme } from './types.js'
-import { buildCrew, diffMessages } from './model/feed.js'
+import { buildCrew, diffMessages } from './model/crew.js'
 import { createCache, safeHome } from './data/reader.js'
 import { fileSource } from './data/source.js'
 import { quarterdeck } from './view/draw.js'

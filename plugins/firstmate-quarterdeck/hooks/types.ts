@@ -17,7 +17,7 @@ export type LogMessage = Pick<Message, 'at' | 'dir' | 'from' | 'to' | 'fromRole'
 export interface Deck { mate: Station; workers: Station[]; lastAt?: number | null; remote?: true }
 export interface Crew { firstmate: Station; decks: Deck[]; messages: Message[] }
 
-// What the parsers of model/feed return.
+// What the parsers of model/parse return.
 export interface Route { id: string; summary: string; home: string; remote: boolean }
 export interface StatusLine { state: string; key: string | null; at: number | null; text: string }
 export interface InboxMessage { schema: string; at: number | null; body: string; firstLine: string }

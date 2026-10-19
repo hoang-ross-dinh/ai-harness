@@ -1,6 +1,6 @@
 // quarterdeck layout: pure functions from a crew to a drawing plan. No `$`, no I/O.
 import type { Crew, Deck, Dir, Line, LogMessage, Mode, Plan, PlanDeck, Role, State, Station, Theme } from '../types.js'
-import { ageText, shortName } from '../model/feed.js'
+import { ageText, shortName } from '../model/crew.js'
 import { DEFAULT_THEME } from './theme.js'
 import { LaneGraph, gutterCols } from './lanes.js'
 

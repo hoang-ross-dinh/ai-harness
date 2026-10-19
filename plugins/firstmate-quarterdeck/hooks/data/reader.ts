@@ -2,7 +2,7 @@
 // It takes `$` and uses only $.fs.exists, $.fs.read, $.fs.list and $.process.run (a fixed argv, no shell).
 // readFiles returns the `files` input of feed.buildCrew, or null when the second-mate list was never readable.
 import type { HomeRecords, RawRecords, ReaderHost, Route } from '../types.js'
-import { parseSecondmates } from '../model/feed.js'
+import { parseSecondmates } from '../model/parse.js'
 
 const TMUX_TIMEOUT_MS = 1500
 const TMUX = ['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_name}']

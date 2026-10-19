@@ -1,6 +1,7 @@
 // Feed parsers and crew builder, on synthetic records in the real record formats.
 import { expect, test } from 'claude-code/testing'
-import { ageText, buildCrew, diffMessages, parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine, shortName } from '../hooks/model/feed.js'
+import { ageText, buildCrew, diffMessages, shortName } from '../hooks/model/crew.js'
+import { parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine } from '../hooks/model/parse.js'
 import { NOW } from './helpers/host.ts'
 
 const epoch = (iso: string) => Math.floor(Date.parse(iso) / 1000)

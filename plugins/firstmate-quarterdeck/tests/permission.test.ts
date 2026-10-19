@@ -1,7 +1,8 @@
 // The permission marker: ◆ with reason `permission`, unless the marker is older than the last activity of the agent.
 // Synthetic records only. busy-state ts 1767344400 is 2026-01-02T09:00:00Z.
 import { expect, test } from 'claude-code/testing'
-import { buildCrew, parseAttention, parseBusyRecord } from '../hooks/model/feed.js'
+import { buildCrew } from '../hooks/model/crew.js'
+import { parseAttention, parseBusyRecord } from '../hooks/model/parse.js'
 import { createCache, readFiles } from '../hooks/data/reader.js'
 import { fake, MATE_HOME, NOW, ROOT, tree } from './helpers/host.ts'
 
