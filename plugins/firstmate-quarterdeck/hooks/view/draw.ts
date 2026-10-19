@@ -78,14 +78,14 @@ export class Deck {
   }
 }
 
-// One message row of the log. `when` is its time text (the clock form of the message when absent).
+// One message row of the log. `when` is its time text.
 export class LogRow {
   m: LogMessage
   i: number
   theme?: Theme
-  when?: string
+  when: string
 
-  constructor(m: LogMessage, i: number, theme?: Theme, when?: string) {
+  constructor(m: LogMessage, i: number, theme: Theme | undefined, when: string) {
     this.m = m
     this.i = i
     this.theme = theme
@@ -94,7 +94,7 @@ export class LogRow {
 
   draw(ui: Ui, cols: number) {
     const { Text } = ui
-    const r = logParts(this.m, cols, this.theme, this.when)
+    const r = logParts(this.m, this.when, cols, this.theme)
     return Text({
       key: 'log-' + this.i,
       wrap: WRAP,

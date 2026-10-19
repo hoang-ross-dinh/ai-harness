@@ -96,7 +96,7 @@ test('a log row reads time, sender, mark, receiver and text', () => {
   const at = new Date(2026, 0, 2, 23, 20).getTime()
   expect(timeText(at, at, 'clock')).toBe('23:20')
   const m = { at, from: 'firstmate', to: 'alpha-sample', dir: 'down', text: 'backoff option A' }
-  expect(logParts(m as never)).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
+  expect(logParts(m as never, '23:20')).toEqual({ time: '23:20 ', from: 'firstmate ', dir: { mark: '▼', color: '#87afff' }, mark: '▼', to: ' alpha-sample  ', text: 'backoff option A' })
   expect(logString({ ...m, to: 'gamma-mate' })).toBe('23:20 firstmate ▼ gamma-mate  backoff option A')
 })
 
@@ -107,7 +107,7 @@ test('a log row tags both names with their role: [fm] firstmate, [sm] second mat
   expect(logString({ ...m, from: 'alpha-mate', to: 'alpha-worker', fromRole: 'sm', toRole: 'w' }, 80)).toBe('10:42 [sm] alpha-mate ▼ [w] alpha-worker  fix the lane')
   expect(logString({ ...m, dir: 'up', from: 'alpha-worker', to: 'alpha-mate', fromRole: 'w', toRole: 'sm' }, 80)).toBe('10:42 [w] alpha-worker ▲ [sm] alpha-mate  fix the lane')
   expect(logString({ ...m, from: 'x', to: 'y' }, 80)).toBe('10:42 x ▼ y  fix the lane') // no role known: no tag
-  expect(logParts({ ...m, from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm' } as never).from).toBe('[fm] firstmate ')
+  expect(logParts({ ...m, from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm' } as never, '10:42').from).toBe('[fm] firstmate ')
   // a name is still cut at 16 characters, the tag is not part of that cut
   expect(logString({ ...m, from: 'a'.repeat(30), to: 'b', fromRole: 'sm', toRole: 'w' }, 80)).toBe('10:42 [sm] aaaaaaaaaaaaaaa… ▼ [w] b  fix the lane')
   // crew lines get no tag

@@ -2,7 +2,6 @@
 // Pure functions, no `$`, no I/O.
 import type { Deck, Dir, LogMessage, Role, State, Station, Theme } from '../types.js'
 import { ageText, shortName } from '../model/crew.js'
-import { timeText } from '../model/time.js'
 import { DEFAULT_THEME } from './theme.js'
 import { clean, fit, fitSegments, units } from './width.js'
 
@@ -49,10 +48,10 @@ export function collapsedString(deck: Deck, now: number, cols = COLUMNS) {
 }
 
 // Log row: time, sender, mark, receiver, first line of the text, fitted to the pane width. `when` is the time text (the Time
-// setting chooses it: see model/time.ts), the clock form of the message by default. Each name has its role tag in
+// setting chooses it: see model/time.ts). Each name has its role tag in
 // front when the message knows it: `[fm] firstmate ▼ [sm] alpha-mate  text` (`[fm]` firstmate, `[sm]` second mate, `[w]` worker).
 const tag = (role?: Role) => (role ? `[${role}] ` : '')
-export function logParts(m: LogMessage, cols = COLUMNS, theme: Theme = DEFAULT_THEME, when = timeText(m.at, m.at, 'clock')) {
+export function logParts(m: LogMessage, when: string, cols = COLUMNS, theme: Theme = DEFAULT_THEME) {
   const dir: Dir = DIR[m.dir] ? m.dir : 'up'
   const d = { mark: DIR[dir].mark, color: theme[dir].text }
   const [time = '', from = '', mark = '', to = '', text = ''] = fitSegments(

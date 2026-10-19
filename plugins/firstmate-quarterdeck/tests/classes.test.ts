@@ -31,7 +31,7 @@ test('a Deck draws its mate line and one line per worker, or one collapsed line'
 })
 
 test('a LogRow draws time, names, direction mark and text, and a Pane draws everything and equals quarterdeck()', () => {
-  expect(text(new LogRow(view.log[0] as never, 0).draw(ui, 50))).toMatch(/firstmate ▼ alpha-mate {2}go$/)
+  expect(text(new LogRow(view.log[0] as never, 0, undefined, '10:00').draw(ui, 50))).toMatch(/firstmate ▼ alpha-mate {2}go$/)
   const pane = new Pane(view as never)
   expect(pane.plan.decks).toHaveLength(1)
   expect(pane.draw(ui)).toEqual(quarterdeck(ui, view as never))
