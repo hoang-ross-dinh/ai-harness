@@ -261,12 +261,12 @@ const shape = (tree: unknown) => {
   const at = root.children.findIndex((c: any) => c.type === 'Text' && /^── messages/.test(textOf(c)))
   return { rows: treeRows(root), box: root.children.length - at }
 }
-const live = (rows: number) => ({ ...RENDER, props: { ...RENDER.props, scroll: { offset: 0, bodyRows: rows } } })
+const render = ($: { ui: { render(e: never): Promise<unknown> } }, rows: number) => $.ui.render({ ...RENDER, props: { ...RENDER.props, scroll: { offset: 0, bodyRows: rows } } } as never)
 
 test('the live pane docks its box to the rows the host gives it, at the saved height; Enter on a height saves boxRows and redraws', async ($, on) => {
   const w = await started($, on, { store: { boxRows: '8' } })
-  expect(shape(await $.ui.render(live(40) as never))).toEqual({ rows: 40, box: 8 })
-  expect(shape(await $.ui.render(live(20) as never))).toEqual({ rows: 20, box: 8 })
+  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 8 })
+  expect(shape(await render($, 20))).toEqual({ rows: 20, box: 8 })
   await $.command.run(SETTINGS)
   const before = w.journal.invalidations
   const ui = await $.ui.mount({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } })
@@ -274,13 +274,13 @@ test('the live pane docks its box to the rows the host gives it, at the saved he
   await ui.unmount()
   expect(w.stored.boxRows).toBe('12')
   expect(w.journal.invalidations).toBeGreaterThan(before)
-  expect(shape(await $.ui.render(live(40) as never))).toEqual({ rows: 40, box: 12 })
+  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 12 })
   expect(w.journal.writes).toBe(0)
 })
 
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {
   await started($, on, { store: { boxRows: '40' } })
-  expect(shape(await $.ui.render(live(40) as never))).toEqual({ rows: 40, box: 5 })
+  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 5 })
   const undocked = shape(await $.ui.render({ ...RENDER, props: { ...RENDER.props, scroll: undefined } } as never))
   expect(undocked.box).toBe(5)
   expect(undocked.rows).toBeLessThan(15) // the map and the box, with no blank row
