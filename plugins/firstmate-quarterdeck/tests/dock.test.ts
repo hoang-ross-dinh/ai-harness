@@ -328,6 +328,16 @@ test('the live pane docks its box to the rows the host gives it, at the saved he
   expect(w.journal.writes).toBe(0)
 })
 
+test('Enter on a Box height re-plans at once: the next render at the same rows has the new box', async ($, on) => {
+  await started($, on, {})
+  expect(shape(await render($, 20))).toEqual({ rows: 20, box: 6 })
+  await $.command.run(SETTINGS)
+  const ui = await $.ui.mount({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } })
+  await ui.press({ key: 'box:12' })
+  await ui.unmount()
+  expect(shape(await render($, 20))).toEqual({ rows: 20, box: 13 }) // no size change and no refresh in between
+})
+
 test('an inline pane gets no blank rows and no cut, whatever bodyRows says', async ($, on) => {
   await started($, on, {})
   const inline = shape(await renderWith($, { placement: 'inline', scroll: { offset: 0, bodyRows: 40 } }))
