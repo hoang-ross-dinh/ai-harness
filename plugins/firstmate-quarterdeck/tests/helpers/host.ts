@@ -158,7 +158,7 @@ export function world(
 }
 
 
-export const RENDER = { plugin: 'firstmate-quarterdeck', surface: 'terminal' as const, component: 'Pane' as const, requestId: 'quarterdeck', viewport: { columns: 50, rows: 30 }, props: { title: 'Quarterdeck', isFocused: false, bodyColumns: 50, placement: 'inline' as const, scroll: { offset: 0, bodyRows: 28 }, view: {} } }
+export const RENDER = { plugin: 'firstmate-quarterdeck', surface: 'terminal' as const, component: 'Pane' as const, requestId: 'quarterdeck', viewport: { columns: 50, rows: 30 }, props: { title: 'Quarterdeck', isFocused: false, bodyColumns: 50, placement: 'dock' as const, scroll: { offset: 0, bodyRows: 28 }, view: {} } }
 
 export const NOW = Date.UTC(2026, 0, 2, 10, 0, 0)
 export const iso = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')

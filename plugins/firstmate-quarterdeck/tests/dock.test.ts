@@ -288,6 +288,14 @@ test('the live pane docks its box to the rows the host gives it, at the saved he
   expect(w.journal.writes).toBe(0)
 })
 
+test('an inline pane gets no blank rows and no cut, whatever bodyRows says', async ($, on) => {
+  await started($, on, {})
+  const inline = shape(await $.ui.render({ ...RENDER, props: { ...RENDER.props, placement: 'inline', scroll: { offset: 0, bodyRows: 40 } } } as never))
+  expect(inline.box).toBe(6)
+  expect(inline.rows).toBeLessThan(15) // the map and the box, no padding to 40 rows
+  expect(shape(await render($, 40)).rows).toBe(40) // the same rows docked are padded
+})
+
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {
   await started($, on, { store: { boxRows: '40' } })
   expect(shape(await render($, 40))).toEqual({ rows: 40, box: 6 })
