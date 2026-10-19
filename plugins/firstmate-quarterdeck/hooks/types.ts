@@ -28,6 +28,10 @@ export interface HomeRecords { meta: Rec; status: Rec; busy: Rec; attention: Rec
 export interface RawRecords { secondmates: string; windows: string[] | null; homes: Record<string, HomeRecords> }
 export interface DataSource { read(): Promise<RawRecords | null>; mode?: Mode }
 
+// The demo scenario: a roster and events by second. Which fields an event has says what it is (see data/scenario).
+export interface ScenarioEvent { t: number; id?: string; to?: string; text?: string; state?: 'working' | 'idle' | 'waiting' | 'resolved'; busy?: boolean; window?: boolean; deck?: string; minutes?: number; mode?: Mode }
+export interface Scenario { name: string; decks: Record<string, string[]>; length: number; events: ScenarioEvent[] }
+
 // Drawing.
 export interface Rgb { text: string; rgb: number }
 export interface Theme { label: string; working: Rgb; idle: Rgb; waiting: Rgb; stopped: Rgb; down: Rgb; up: Rgb; lane: Rgb; identity: Rgb[]; noPulse?: true }
