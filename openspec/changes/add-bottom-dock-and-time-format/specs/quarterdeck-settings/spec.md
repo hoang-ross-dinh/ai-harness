@@ -28,7 +28,7 @@ The Time row SHALL have the choices `relative`, `clock` and `dynamic`, with the 
 - **THEN** the mod keeps its saved values and uses `dynamic`
 
 ### Requirement: Box setting
-The Box row SHALL have the choices `3`, `4`, `5`, `6`, `8`, `10`, `12` and `15` (the height of the messages box in rows, the rule counted), with the saved choice marked `✓`. The mod SHALL keep the choice in `$.store` under `boxRows`, and the default SHALL be `5`. IF the stored value is no whole number from 3 to 15, or the store has no such key, THEN the mod SHALL use `5`. A stored whole number from 3 to 15 that the row does not offer (7, 9, 11, 13 and 14) SHALL be used, and no choice SHALL be marked. WHEN the captain presses Enter on a choice, the mod SHALL store it, redraw the live pane at once and close the pane.
+The Box row SHALL have the choices `3`, `4`, `5`, `6`, `8`, `10`, `12` and `15` (the message rows of the messages box, the rule is extra), with the saved choice marked `✓`. The mod SHALL keep the choice in `$.store` under `boxRows`, and the default SHALL be `5`. IF the stored value is no whole number from 3 to 15, or the store has no such key, THEN the mod SHALL use `5`. A stored whole number from 3 to 15 that the row does not offer (7, 9, 11, 13 and 14) SHALL be used, and no choice SHALL be marked. WHEN the captain presses Enter on a choice, the mod SHALL store it, redraw the live pane at once and close the pane.
 
 #### Scenario: Pick 8
 - **WHEN** the captain presses Enter on `8`

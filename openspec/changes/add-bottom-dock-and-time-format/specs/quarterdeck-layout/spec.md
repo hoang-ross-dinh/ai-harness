@@ -1,30 +1,30 @@
 ## ADDED Requirements
 
 ### Requirement: Messages box docked to the bottom edge
-The pane SHALL draw the messages box (the rule `── messages ───` and the message rows under it) at a fixed height of N rows, docked to the bottom edge of the pane, WHERE N is the Box setting (3 to 15, default 5, the rule counted). The pane SHALL take its height from the rows the host gives it (`scroll.bodyRows`). WHILE the pane holds the header, the firstmate line, the whole agents map and the box, the pane SHALL draw blank rows between the map and the box, so the box stays on the same rows when agents come and go. The box SHALL hold the newest messages first, one row each, and SHALL leave a row blank when there is no message for it. WHEN the host gives no row count, the pane SHALL draw the map and the box of N rows with no blank row between them.
+The pane SHALL draw the messages box (the rule `── messages ───` and the message rows under it) at a fixed height of N message rows and the rule (N + 1 rows), docked to the bottom edge of the pane, WHERE N is the Box setting (3 to 15, default 5, the rule is extra). The pane SHALL take its height from the rows the host gives it (`scroll.bodyRows`). WHILE the pane holds the header, the firstmate line, the whole agents map and the box, the pane SHALL draw blank rows between the map and the box, so the box stays on the same rows when agents come and go. The box SHALL hold the newest messages first, one row each, and SHALL leave a row blank when there is no message for it. WHEN the host gives no row count, the pane SHALL draw the map and the box of N + 1 rows with no blank row between them.
 
 #### Scenario: Tall pane
-- **WHEN** the pane is 40 rows tall, the box is 5 rows and the map is 9 rows
-- **THEN** the pane draws the 9 rows of the map, 26 blank rows and the box in rows 36 to 40
+- **WHEN** the pane is 40 rows tall, N is 5 (a box of 6 rows) and the map is 9 rows
+- **THEN** the pane draws the 9 rows of the map, 25 blank rows and the box in rows 35 to 40
 
 #### Scenario: Agents come and go
 - **WHEN** a worker joins a deck and the pane height is the same
-- **THEN** the box rows do not move and one blank row less sits above the box
+- **THEN** the box rows do not move and one blank row less sits above the box (two for a worker with a report, which takes two rows)
 
 #### Scenario: Fewer messages than rows
-- **WHEN** the box has 4 message rows and 2 messages exist
-- **THEN** the rule and the 2 messages are drawn, then 2 blank rows, and the box is still 5 rows
+- **WHEN** N is 5 and 2 messages exist
+- **THEN** the rule and the 2 messages are drawn, then 3 blank rows, and the box is still 6 rows
 
 #### Scenario: No messages
 - **WHEN** no message exists
-- **THEN** the box draws the rule and `no messages yet`, and is still N rows
+- **THEN** the box draws the rule and `no messages yet`, and is still N + 1 rows
 
 ### Requirement: Map cut with a count line
-WHEN the pane is too short for the header, the firstmate line, the whole map and the N rows of the box, the pane SHALL keep the N rows of the box, SHALL drop the lowest lines of the map and SHALL draw one `+N more` line in place of them, where N is the number of agents on the dropped lines. A mate or a worker counts 1, a collapsed deck counts its mate and its workers, and the cap-mode `+k more` line counts k. WHEN any dropped agent waits for the captain, the line SHALL read `+N more, W ◆` with W the count of waiting agents and the `◆` in the waiting colour. The pane SHALL cut whole units only: a worker and its report line go together. The lane gutter SHALL keep its width, the lane of a hidden second mate SHALL run down to the `+N more` line, and a flight whose hop is not drawn SHALL NOT start. IF the pane is too short even for the header, the firstmate line, the `+N more` line and the box (fewer than N + 3 rows), THEN the box SHALL shrink toward 3 rows and the map SHALL keep the header, the firstmate line and the `+N more` line.
+WHEN the pane is too short for the header, the firstmate line, the whole map and the box of N + 1 rows, the pane SHALL keep the N + 1 rows of the box, SHALL drop the lowest lines of the map and SHALL draw one `+N more` line in place of them, where N is the number of agents on the dropped lines. A mate or a worker counts 1, a collapsed deck counts its mate and its workers, and the cap-mode `+k more` line counts k. WHEN any dropped agent waits for the captain, the line SHALL read `+N more, W ◆` with W the count of waiting agents and the `◆` in the waiting colour. The pane SHALL cut whole units only: a worker and its report line go together. The lane gutter SHALL keep its width, the lane of a hidden second mate SHALL run down to the `+N more` line, and a flight whose hop is not drawn SHALL NOT start. IF the pane is too short even for the header, the firstmate line, the `+N more` line and the box (fewer than N + 4 rows), THEN the box SHALL shrink toward 3 message rows and the rule and the map SHALL keep the header, the firstmate line and the `+N more` line.
 
 #### Scenario: Map does not fit
-- **WHEN** the pane is 16 rows, the box is 5 rows and the map is 14 rows with 12 agents
-- **THEN** the pane draws the header, the firstmate line and the lines that fit in 9 rows less one, then `+N more` with N the agents on the dropped lines, then the box
+- **WHEN** the pane is 16 rows, N is 5 and the map is 14 rows with 12 agents
+- **THEN** the pane draws the header, the firstmate line and the lines that fit in 10 rows less one, then `+N more` with N the agents on the dropped lines, then the box
 
 #### Scenario: Hidden agent waits
 - **WHEN** the line is cut and one dropped agent shows `◆`
@@ -35,8 +35,8 @@ WHEN the pane is too short for the header, the firstmate line, the whole map and
 - **THEN** the line reads `+4 more` with no diamond and no count of waiting agents
 
 #### Scenario: Pane shorter than the box
-- **WHEN** the pane is 7 rows and the box is 5 rows
-- **THEN** the box is 4 rows, and the map is the header, the firstmate line and the `+N more` line, with no lanes
+- **WHEN** the pane is 7 rows and N is 5
+- **THEN** the box is the rule and 3 message rows (4 rows), and the map is the header, the firstmate line and the `+N more` line, with no lanes
 
 #### Scenario: Whole map fits
 - **WHEN** the map and the box fit the pane

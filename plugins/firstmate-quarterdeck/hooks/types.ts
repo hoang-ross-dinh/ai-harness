@@ -41,7 +41,7 @@ export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cel
 export type Line = { kind: 'mate'; a: Station } | { kind: 'worker'; a: Station } | { kind: 'more'; text: string }
 // The `+N more` line of the map cut by the dock: its text, and whether it ends in `◆` (a hidden agent waits for the captain).
 export interface MoreLine { text: string; waiting: boolean }
-// How the rows of the pane are shared: the box height (the rule counted) and the blank rows between the map and the box.
+// How the rows of the pane are shared: the box height (its message rows and the rule) and the blank rows between the map and the box.
 export interface DockRows { box: number; blanks: number }
 export interface PlanDeck { deck: Deck; collapsed: boolean; lines: Line[]; text?: string; workers?: Station[]; mateRow?: number }
 // What the flights and the drawing ask of the lane graph of a plan (view/lanes LaneGraph implements it).
@@ -65,7 +65,7 @@ export interface View {
   theme?: Theme
   time?: string // the Time setting name
   rows?: number // the rows the host gives the pane (absent: no dock)
-  box?: number // the height of the messages box, the rule counted
+  box?: number // the message rows of the messages box (the rule is extra)
   cols?: number
   paint?: (key: string, rows: string[], colours: number[][]) => string
   reversed?: (id: string) => Reversed

@@ -37,7 +37,7 @@ export const MIN_TEXT = 12
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
 // 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
-// `rows` is the rows the host gives the pane and `box` the height of the messages box: the box is docked to the bottom edge,
+// `rows` is the rows the host gives the pane and `box` the message rows of the messages box (the rule is on top of them): the box is docked to the bottom edge,
 // and when the map does not fit above it the plan cuts the map (see cut below). Without `rows` nothing is cut.
 export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, rows, box = boxRows(DEFAULT_BOX) }: { mode?: Mode; now?: number; cols?: number; rows?: number; box?: number } = {}): Plan {
   const n = crew.decks.length

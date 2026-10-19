@@ -34,7 +34,7 @@ const rule = (s: string[]) => s.findIndex((l) => l.startsWith('── messages')
 
 // --- the Box setting, pure ---
 
-test('the box height is 3 to 15, 5 by default, the pane offers 8 of the values and a stored value in the range is used', () => {
+test('the box has 3 to 15 message rows, 5 by default, the pane offers 8 of the values and a stored value in the range is used', () => {
   expect([BOX_MIN, BOX_MAX, DEFAULT_BOX]).toEqual([3, 15, '5'])
   expect(BOX_NAMES).toEqual(['3', '4', '5', '6', '8', '10', '12', '15'])
   for (const n of [3, 7, 9, 11, 13, 14, 15]) expect([boxName(n), boxRows(String(n))]).toEqual([String(n), n]) // also a value the row does not offer
@@ -45,17 +45,17 @@ test('the box height is 3 to 15, 5 by default, the pane offers 8 of the values a
   expect(boxName(' 8 ')).toBe('8')
 })
 
-test('dockLayout gives the box its rows first, then the map, and shrinks the box toward 3 rows only when the map cannot keep its 3', () => {
+test('dockLayout gives the box its rows first (N message rows and the rule), then the map, and shrinks the box toward 3 message rows only when the map cannot keep its 3', () => {
   expect(MAP_MIN).toBe(3)
-  expect(dockLayout(40, 5, 9)).toEqual({ box: 5, budget: 35, blanks: 26, cut: false })
-  expect(dockLayout(14, 5, 9)).toEqual({ box: 5, budget: 9, blanks: 0, cut: false }) // exactly full
-  expect(dockLayout(13, 5, 9)).toEqual({ box: 5, budget: 8, blanks: 0, cut: true })
-  expect(dockLayout(8, 5, 9)).toEqual({ box: 5, budget: 3, blanks: 0, cut: true }) // the map keeps header, firstmate line and `+N more`
-  expect(dockLayout(7, 5, 9)).toEqual({ box: 4, budget: 3, blanks: 0, cut: true }) // the box shrinks
-  expect(dockLayout(6, 5, 9)).toEqual({ box: 3, budget: 3, blanks: 0, cut: true })
-  expect(dockLayout(4, 5, 9).box).toBe(3) // never below 3
-  expect(dockLayout(40, 15, 9).box).toBe(15)
-  expect(dockLayout(undefined, 5, 9)).toEqual({ box: 5, budget: 9, blanks: 0, cut: false }) // no row count: no dock
+  expect(dockLayout(40, 5, 9)).toEqual({ box: 6, budget: 34, blanks: 25, cut: false }) // 5 message rows and the rule
+  expect(dockLayout(15, 5, 9)).toEqual({ box: 6, budget: 9, blanks: 0, cut: false }) // exactly full
+  expect(dockLayout(14, 5, 9)).toEqual({ box: 6, budget: 8, blanks: 0, cut: true })
+  expect(dockLayout(9, 5, 9)).toEqual({ box: 6, budget: 3, blanks: 0, cut: true }) // the map keeps header, firstmate line and `+N more`
+  expect(dockLayout(8, 5, 9)).toEqual({ box: 5, budget: 3, blanks: 0, cut: true }) // the box shrinks
+  expect(dockLayout(7, 5, 9)).toEqual({ box: 4, budget: 3, blanks: 0, cut: true })
+  expect(dockLayout(4, 5, 9).box).toBe(4) // never below 3 message rows and the rule
+  expect(dockLayout(40, 15, 9).box).toBe(16)
+  expect(dockLayout(undefined, 5, 9)).toEqual({ box: 6, budget: 9, blanks: 0, cut: false }) // no row count: no dock
 })
 
 // --- the drawing at heights and widths ---
@@ -68,30 +68,30 @@ test('the pane is as tall as the host gives it and the box is on the bottom rows
     const tree: any = draw(crewOf([3, 3, 3, 3]), rows, { cols })
     expect(treeRows(tree)).toBe(rows)
     const s = screen(tree)
-    expect(rule(s)).toBe(rows - 5) // the rule is the first row of a box of 5 rows
+    expect(rule(s)).toBe(rows - 6) // the rule is the first row of a box of 6 rows
     const box = s.slice(rule(s) + 1)
-    expect(box).toHaveLength(4) // the rule and 4 message rows
-    expect(box.map((l) => /steer/.test(l))).toEqual([true, true, true, false]) // 3 messages and a blank row
+    expect(box).toHaveLength(5) // the rule and 5 message rows
+    expect(box.map((l) => /steer/.test(l))).toEqual([true, true, true, false, false]) // 3 messages and 2 blank rows
     for (const l of s) expect(width(l)).toBeLessThanOrEqual(cols)
   }
 })
 
 test('with room to spare, blank rows sit between the map and the box, and the box does not move when agents come and go', () => {
   const at = (counts: number[]) => rule(screen(draw(crewOf(counts), 40)))
-  expect(at([1])).toBe(35)
-  expect(at([1, 2])).toBe(35)
-  expect(at([3, 3, 3])).toBe(35)
-  const s = screen(draw(crewOf([1]), 40, { log: log(4) }))
+  expect(at([1])).toBe(34)
+  expect(at([1, 2])).toBe(34)
+  expect(at([3, 3, 3])).toBe(34)
+  const s = screen(draw(crewOf([1]), 40, { log: log(5) }))
   expect([s[0]!.slice(0, 1), s[1]!.slice(0, 1)]).toEqual(['⎈', '⎈']) // the title row and the firstmate line
-  expect(s.filter((l) => l.trim() === '').length).toBe(1 + 29) // the fan-out row and the 29 blank rows: 40 less the map (6) and the box (5)
+  expect(s.filter((l) => l.trim() === '').length).toBe(1 + 28) // the fan-out row and the 28 blank rows: 40 less the map (6) and the box (6)
   expect(s.slice(0, 6).every((l) => l.trim() !== '' || l === s[2])).toBe(true) // the map is at the top, in one block
 })
 
 test('with no row count the pane draws the whole map and a box of N rows, with no blank row', () => {
   const tree: any = draw(crewOf([3, 3, 3, 3]), undefined)
   const s = screen(tree)
-  expect(s.filter((l) => l.trim() === '').length).toBe(2) // the fan-out row, and the blank row of the box (3 messages in 4 rows)
-  expect(s.length - rule(s)).toBe(5)
+  expect(s.filter((l) => l.trim() === '').length).toBe(3) // the fan-out row, and the 2 blank rows of the box (3 messages in 5 rows)
+  expect(s.length - rule(s)).toBe(6)
   expect(s.some((l) => /more/.test(l))).toBe(false)
 })
 
@@ -125,35 +125,35 @@ test('a hidden agent that waits shows `, W ◆` on the line, and no waiting agen
 test('a dropped collapsed deck counts its mate and its workers, and a dropped cap-mode line counts the workers it hides', () => {
   const quiet = crewOf([2, 2, 2, 2])
   quiet.decks.forEach((d) => (d.lastAt = NOW - 99 * 60000)) // every deck is quiet: one line each in collapse mode
-  const s = screen(draw(quiet, 9, { box: 3 })) // 9 rows, box 3: the map has 6 rows: the header, the firstmate line, the fan-out row, 2 decks and the `+N more` line
+  const s = screen(draw(quiet, 10, { box: 3 })) // 10 rows, a box of 3 message rows and the rule: the map has 6 rows: the header, the firstmate line, the fan-out row, 2 decks and the `+N more` line
   expect(s.find((l) => /more/.test(l))).toBeDefined()
   expect(s.filter((l) => /▸/.test(l)).length + Number(/^\+(\d+) more/.exec(s.find((l) => /more/.test(l))!)![1]) / 3).toBe(4) // each hidden deck is 3 agents
-  const cap = screen(draw(crewOf([5, 5]), 11, { mode: 'cap', box: 3 }))
+  const cap = screen(draw(crewOf([5, 5]), 12, { mode: 'cap', box: 3 }))
   const hidden = Number(/^\+(\d+) more/.exec(cap.find((l) => /^\+\d+ more/.test(l))!)![1])
   expect(hidden).toBe(10) // room for 4 rows: the mate and one worker (2 rows) stay. Dropped: the second worker (1), the cap line (3 hidden) and the second deck (its mate, 2 workers, 3 hidden: 6)
 })
 
-test('a short pane shrinks the box toward 3 rows and keeps the header, the firstmate line and the `+N more` line', () => {
+test('a short pane shrinks the box toward 3 message rows and keeps the header, the firstmate line and the `+N more` line', () => {
   const s7 = screen(draw(crewOf([2, 2]), 7))
   expect(s7).toHaveLength(7)
   expect(rule(s7)).toBe(3) // a box of 4 rows
   expect(s7[2]).toMatch(/^\+\d+ more/)
   const s6 = screen(draw(crewOf([2, 2]), 6))
-  expect(rule(s6)).toBe(3) // a box of 3 rows
-  expect(s6).toHaveLength(6)
-  for (const box of [3, 8, 15]) expect(screen(draw(crewOf([1]), 40, { box })).length - rule(screen(draw(crewOf([1]), 40, { box })))).toBe(box)
+  expect(rule(s6)).toBe(3) // below 7 rows the box stays at 3 message rows and the rule, and the pane is taller than the host window
+  expect(s6).toHaveLength(7)
+  for (const box of [3, 8, 15]) expect(screen(draw(crewOf([1]), 40, { box })).length - rule(screen(draw(crewOf([1]), 40, { box })))).toBe(box + 1)
 })
 
-test('the box shows the newest messages first, as many as its rows less the rule, and leaves a row blank when there is no message', () => {
+test('the box shows the newest messages first, as many as its N message rows, and leaves a row blank when there is no message', () => {
   const many = (box: number) => screen(draw(crewOf([1]), 40, { box, log: log(30) }))
   for (const box of [3, 5, 15]) {
     const s = many(box)
     const rows = s.slice(rule(s) + 1)
-    expect(rows).toHaveLength(box - 1)
-    expect(rows.map((l) => /steer (\d+)/.exec(l)![1])).toEqual(Array.from({ length: box - 1 }, (_, i) => String(i))) // newest first
+    expect(rows).toHaveLength(box)
+    expect(rows.map((l) => /steer (\d+)/.exec(l)![1])).toEqual(Array.from({ length: box }, (_, i) => String(i))) // newest first
   }
   const few = screen(draw(crewOf([1]), 40, { box: 8, log: log(2) }))
-  expect(few.slice(rule(few) + 1).map((l) => l.trim() === '')).toEqual([false, false, true, true, true, true, true])
+  expect(few.slice(rule(few) + 1).map((l) => l.trim() === '')).toEqual([false, false, true, true, true, true, true, true])
   const none = screen(draw(crewOf([1]), 40, { box: 5, log: [] }))
   expect(none.slice(rule(none) + 1)[0]).toBe('no messages yet')
   expect(none).toHaveLength(40)
@@ -163,7 +163,7 @@ test('no agents: the header and the firstmate line are at the top and the box on
   for (const rows of HEIGHTS) {
     const s = screen(draw(crewOf([]), rows))
     expect(s).toHaveLength(rows)
-    expect(rule(s)).toBe(rows - 5)
+    expect(rule(s)).toBe(rows - 6)
     expect(s[1]).toMatch(/^⎈ firstmate/)
   }
 })
@@ -265,8 +265,8 @@ const render = ($: { ui: { render(e: never): Promise<unknown> } }, rows: number)
 
 test('the live pane docks its box to the rows the host gives it, at the saved height; Enter on a height saves boxRows and redraws', async ($, on) => {
   const w = await started($, on, { store: { boxRows: '8' } })
-  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 8 })
-  expect(shape(await render($, 20))).toEqual({ rows: 20, box: 8 })
+  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 9 }) // the rule and 8 message rows
+  expect(shape(await render($, 20))).toEqual({ rows: 20, box: 9 })
   await $.command.run(SETTINGS)
   const before = w.journal.invalidations
   const ui = await $.ui.mount({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } })
@@ -274,14 +274,14 @@ test('the live pane docks its box to the rows the host gives it, at the saved he
   await ui.unmount()
   expect(w.stored.boxRows).toBe('12')
   expect(w.journal.invalidations).toBeGreaterThan(before)
-  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 12 })
+  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 13 })
   expect(w.journal.writes).toBe(0)
 })
 
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {
   await started($, on, { store: { boxRows: '40' } })
-  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 5 })
+  expect(shape(await render($, 40))).toEqual({ rows: 40, box: 6 })
   const undocked = shape(await $.ui.render({ ...RENDER, props: { ...RENDER.props, scroll: undefined } } as never))
-  expect(undocked.box).toBe(5)
+  expect(undocked.box).toBe(6)
   expect(undocked.rows).toBeLessThan(15) // the map and the box, with no blank row
 })

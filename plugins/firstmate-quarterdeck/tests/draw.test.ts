@@ -266,12 +266,12 @@ test('the lanes are dropped past the cap and every row still fits', () => {
   expectFits(crewOf(Array(8).fill(1)), 24)
 })
 
-test('the log shows the 4 message rows of the default box, newest first, and a line when it is empty', () => {
+test('the log shows the 5 message rows of the default box, newest first, and a line when it is empty', () => {
   const six = Array.from({ length: 6 }, (_, i) => msg(5 - i)) // newest first
   const rows = find(drawn(crewOf([1]), six).tree, (n) => String(n.props.key).startsWith('log-'))
-  expect(rows).toHaveLength(4)
+  expect(rows).toHaveLength(5)
   expect(text(rows[0])).toContain('steer 5')
-  expect(text(rows[3])).toContain('steer 2')
+  expect(text(rows[4])).toContain('steer 1')
   expect(lines(drawn(crewOf([1]), []).tree)).toContain(NO_MESSAGES)
 })
 

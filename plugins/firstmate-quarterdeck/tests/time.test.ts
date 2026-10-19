@@ -110,7 +110,7 @@ const crew: Crew = { firstmate: { id: 'firstmate', name: 'firstmate', state: 'wo
 const msg = (age: number, text: string): Message => ({ id: text, at: at(age), from: 'firstmate', to: 'alpha-mate', fromRole: 'fm', toRole: 'sm', dir: 'down', text })
 const logTexts = (time: string | undefined, log: Message[]) => {
   const tree = quarterdeck(drawTable, { crew, log, now: NOON, mode: 'collapse', time })
-  return walk(tree).filter((n) => n.type === 'Text' && n.props?.key?.startsWith('log-')).map(textOf)
+  return walk(tree).filter((n) => n.type === 'Text' && /^log-\d/.test(n.props?.key ?? '')).map(textOf)
 }
 
 test('the log rows use the Time setting, dynamic by default, and one time width for the rows shown', () => {
