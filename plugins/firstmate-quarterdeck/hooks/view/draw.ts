@@ -131,7 +131,7 @@ export class Pane {
   constructor(view: View) {
     this.view = view
     this.cols = view.cols ?? COLUMNS
-    this.plan = plan(view.crew, { mode: view.mode, now: view.now, cols: this.cols, rows: view.rows, box: view.box })
+    this.plan = view.plan ?? plan(view.crew, { mode: view.mode, now: view.now, cols: this.cols, rows: view.rows, box: view.box })
   }
 
   lanes(ui: Ui) {

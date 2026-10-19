@@ -3,14 +3,14 @@
 import { expect, test } from 'claude-code/testing'
 import type { Crew, Message, State, Station } from '../hooks/types.js'
 import { BOX_MAX, BOX_MIN, BOX_NAMES, DEFAULT_BOX, boxName, boxRows } from '../hooks/model/box.js'
-import { flightPath } from '../hooks/view/anim.js'
+import { FRAME_MS, flightPath } from '../hooks/view/anim.js'
 import { MAP_MIN, dockLayout } from '../hooks/view/dock.js'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { plan } from '../hooks/view/plan.js'
 import { PICKER_ROWS, SETTINGS_PANE, settingsPane, treeRows } from '../hooks/view/settings-pane.js'
 import { PRESETS } from '../hooks/view/theme.js'
 import { width } from '../hooks/view/width.js'
-import { COMMAND, NOW, RENDER, START, started, world } from './helpers/host.ts'
+import { COMMAND, MATE_HOME, MSG, NOW, RENDER, ROOT, START, iso, started, tree, world } from './helpers/host.ts'
 import { textOf, walk } from './helpers/tree.ts'
 import { buttonTable, drawTable } from './helpers/ui.ts'
 
@@ -294,6 +294,57 @@ test('an inline pane gets no blank rows and no cut, whatever bodyRows says', asy
   expect(inline.box).toBe(6)
   expect(inline.rows).toBeLessThan(15) // the map and the box, no padding to 40 rows
   expect(shape(await render($, 40)).rows).toBe(40) // the same rows docked are padded
+})
+
+// Four second mates with one worker each, every deck open (3 rows each): a pane of 19 rows has room for three decks above a box of 5
+// and for all four above a box of 3.
+const MATES = ['alpha', 'beta', 'gamma', 'delta']
+function crewTree() {
+  const fs = tree()
+  const rows = [`- alpha-mate - Owns alpha. (home: ${MATE_HOME}; scope: alpha; projects: none; added 2026-01-01)\n`]
+  for (const m of MATES.slice(1)) {
+    rows.push(`- ${m}-mate - Owns ${m}. (home: /mates/${m}; scope: ${m}; projects: none; added 2026-01-01)\n`)
+    fs.set(`${ROOT}/state/${m}-mate.meta`, `window=sess:fm-${m}-mate\nkind=secondmate\n`)
+    fs.set(`${ROOT}/state/${m}-mate.status`, 'working [at=1767344400]: hello\n')
+    fs.set(`${ROOT}/state/${m}-mate.inbox/002.msg`, MSG(iso(NOW - 120000), 'earlier steer')) // a recent message keeps the deck open
+    for (const f of ['bin/fm-session-start.sh', 'AGENTS.md']) fs.set(`/mates/${m}/${f}`, '#\n')
+    fs.set(`/mates/${m}/state/${m}-w.meta`, `window=sess:fm-${m}-w\nkind=ship\n`)
+    fs.set(`/mates/${m}/state/${m}-w.status`, 'working [at=1767344460]: tests\n')
+  }
+  fs.set(`${ROOT}/data/secondmates.md`, rows.join(''))
+  return fs
+}
+const tmuxAll = async () => ({ exitCode: 0, stdout: MATES.flatMap((m) => [`sess:fm-${m}-mate`, `sess:fm-${m === 'alpha' ? 'alpha-sample' : m + '-w'}`]).join('\n') + '\n' })
+
+test('a message to a mate that the cut hides makes no flight, one to a drawn mate does, and a Box change moves the flights with the lanes', async ($, on) => {
+  const fs = crewTree()
+  const w = world(on, { now: NOW, fs, tmux: tmuxAll })
+  await $.session.start(START)
+  await $.command.run(COMMAND)
+  await w.clock.advance(0)
+  expect(shape(await render($, 19)).rows).toBe(19) // the box of 5 leaves room for three decks: delta-mate is cut
+  let elapsed = 0
+  const advance = async (ms: number) => {
+    elapsed += ms
+    await w.clock.advance(ms)
+  }
+  const flies = async (mate: string, n: number) => {
+    const before = w.journal.blits.length
+    fs.set(`${ROOT}/state/${mate}-mate.inbox/00${n}.msg`, MSG(iso(NOW + elapsed), 'steer ' + n)) // a message of this second
+    await advance(2000)
+    await advance(FRAME_MS * 3)
+    return w.journal.blits.length > before
+  }
+  expect(await flies('delta', 3)).toBe(false) // its lane is not drawn
+  expect(await flies('alpha', 4)).toBe(true) // its lane is
+  await advance(FRAME_MS * 12) // the flights end
+  await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
+  const ui = await $.ui.mount({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } })
+  await ui.press({ key: 'box:3' }) // a box of 4 rows gives the map its 15 rows: all four decks are drawn
+  await ui.unmount()
+  expect(shape(await render($, 19)).rows).toBe(19)
+  await advance(FRAME_MS * 12)
+  expect(await flies('delta', 5)).toBe(true)
 })
 
 test('IF the stored height is no whole number from 3 to 15, THEN the live pane uses 5, and no row count means no dock', async ($, on) => {

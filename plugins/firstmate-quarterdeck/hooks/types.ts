@@ -66,6 +66,7 @@ export interface View {
   time?: string // the Time setting name
   rows?: number // the rows the host gives the pane (absent: no dock)
   box?: number // the message rows of the messages box (the rule is extra)
+  plan?: Plan // the plan the flights walk: the drawing uses it, so a flight and a lane never disagree (absent: the pane plans from rows and box)
   cols?: number
   paint?: (key: string, rows: string[], colours: number[][]) => string
   reversed?: (id: string) => Reversed
