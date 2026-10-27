@@ -93,12 +93,11 @@ function cutMap(decks: PlanDeck[], gap: number, rows: number | undefined, want: 
   const units = unitsOf(decks)
   const body = units.reduce((sum, u) => sum + u.rows, 0)
   const dock0 = dockLayout(rows, want, HEAD_ROWS + (decks.length ? gap + body : 0))
-  let fan = decks.length ? Math.max(0, gap - Math.max(0, HEAD_ROWS + gap + body - dock0.budget)) : 0 // the rows that the budget leaves over the units, up to the gap
+  const fan = decks.length ? Math.max(0, gap - Math.max(0, HEAD_ROWS + gap + body - dock0.budget)) : 0 // the rows that the budget leaves over the units, up to the gap
   const dock = dockLayout(rows, want, HEAD_ROWS + (decks.length ? fan + body : 0))
   if (!dock.cut || !units.length) return { decks, more: null, hidden: 0, bare: false, gap: fan, dock: { box: dock.box, blanks: dock.blanks } }
   const bare = dock.budget < HEAD_ROWS + (gap ? 1 : 0) + 1 // no room for a row of the fan-out and the `+N more` line: draw the line alone
-  fan = 0
-  const room = Math.max(0, dock.budget - HEAD_ROWS - fan - 1) // the rows for units: the `+N more` line takes one
+  const room = Math.max(0, dock.budget - HEAD_ROWS - 1) // the rows for units: a cut map has no gap, and the `+N more` line takes one
   let used = 0
   let kept = 0
   while (kept < units.length && used + units[kept]!.rows <= room) used += units[kept++]!.rows
@@ -112,5 +111,5 @@ function cutMap(decks: PlanDeck[], gap: number, rows: number | undefined, want: 
     return [{ ...d, lines, workers: d.workers!.slice(0, lines.filter((l) => l.kind === 'worker').length) }]
   })
   const more = { text: `+${count} more` + (waiting ? `, ${waiting} ◆` : ''), waiting: waiting > 0 }
-  return { decks: keptDecks, more, hidden: decks.length - keptDecks.length, bare, gap: fan, dock: { box: dock.box, blanks: Math.max(0, dock.budget - HEAD_ROWS - fan - used - 1) } }
+  return { decks: keptDecks, more, hidden: decks.length - keptDecks.length, bare, gap: 0, dock: { box: dock.box, blanks: Math.max(0, dock.budget - HEAD_ROWS - used - 1) } }
 }
