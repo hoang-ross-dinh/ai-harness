@@ -373,7 +373,7 @@ test('an inline pane gets no blank rows and no cut, whatever bodyRows says', asy
   await started($, on, {})
   const inline = shape(await renderWith($, { placement: 'inline', scroll: { offset: 0, bodyRows: 40 } }))
   expect(inline.box).toBe(6)
-  expect(inline.rows).toBeLessThan(17) // the map (with its fan-out rows) and the box, no padding to 40 rows
+  expect(inline.rows).toBe(15) // the map (header, firstmate line, 3 fan-out rows, a mate and a worker with a report) and the box, no padding to 40 rows
   expect(shape(await render($, 40)).rows).toBe(40) // the same rows docked are padded
 })
 
@@ -435,7 +435,7 @@ test('IF bodyRows is no finite number of 1 or more, THEN the pane is not docked,
   for (const bad of [NaN, Infinity, 0, -3]) {
     const s = shape(await render($, bad))
     expect(s.box).toBe(6)
-    expect(s.rows).toBeLessThan(17) // no padding to a height that is no height
+    expect(s.rows).toBe(15) // no padding to a height that is no height
   }
   expect(shape(await render($, 30.9)).rows).toBe(30) // the fraction is floored: the tree is not taller than the room
 })
@@ -455,5 +455,5 @@ test('IF the stored height is no whole number from 3 to 15, THEN the live pane u
   expect(shape(await render($, 40))).toEqual({ rows: 40, box: 6 })
   const undocked = shape(await renderWith($, { scroll: undefined }))
   expect(undocked.box).toBe(6)
-  expect(undocked.rows).toBeLessThan(17) // the map and the box, with no blank row
+  expect(undocked.rows).toBe(15) // the map and the box, with no blank row
 })
