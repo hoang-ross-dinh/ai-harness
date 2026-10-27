@@ -2,6 +2,7 @@
 // (3, 2, 1, 0) before the cut drops a mate line, and no gap with no second mate.
 import { expect, test } from 'claude-code/testing'
 import type { Crew, Message, State, Station } from '../hooks/types.js'
+import { flightPath } from '../hooks/view/anim.js'
 import { quarterdeck } from '../hooks/view/draw.js'
 import { MATE_GAP } from '../hooks/view/lanes.js'
 import { plan } from '../hooks/view/plan.js'
@@ -88,4 +89,16 @@ test('no second mate shown draws no gap', () => {
   const bare = plan(crewOf([1]), { now: NOW, rows: 9, box: 5 }) // the header, the firstmate line and the `+N more` line only
   expect(bare.gutter).toBe(0)
   expect(bare.gap).toBe(0)
+})
+
+test('a flight from the firstmate walks the lane of a cut map, whose gap is 0, from row 0 to the stub of its mate', () => {
+  const p = plan(crewOf([2, 2, 2, 2]), { now: NOW, rows: 12, box: 5 })
+  expect(p.gap).toBe(0)
+  expect(p.more).not.toBeNull()
+  expect(p.decks[0]!.mateRow).toBe(0) // the first mate line is the first row of the lanes
+  const path = flightPath(p, { from: 'firstmate', to: 'mate-0', dir: 'down' })!
+  expect(path.cells.at(-1)).toEqual([0, p.gutter - 2]) // the ─ right of the ┬
+  expect(path.cells[0]![0]).toBe(0) // it starts on row 0
+  path.cells.slice(1).forEach((c, i) => expect(Math.abs(c[0] - path.cells[i]![0]) + Math.abs(c[1] - path.cells[i]![1])).toBe(1)) // one cell per step
+  expect(flightPath(p, { from: 'firstmate', to: 'mate-3', dir: 'down' })).toBeNull() // a hidden mate has no flight
 })
