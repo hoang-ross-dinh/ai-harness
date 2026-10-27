@@ -15,4 +15,4 @@ The row between the firstmate line and the first second mate line was the fan-ou
 ## Risks
 
 - The lane graph and the drawn rows must agree row by row. The tests assert that the Raster rows equal the drawn rows, and that the first rows are `│` in every lane.
-- A docked pane shows 2 blank rows less above the box, and a short pane cuts a unit one row earlier than the gap of 3 would allow. The gap giving way keeps the cut where it was before this change, because the old fan-out row was 1 row of the same budget.
+- A docked pane shows 2 blank rows less above the box. A cut map has no gap, where the old cut kept one fan-out row, so a short pane cuts one row later than before this change: it keeps one more row for units.
