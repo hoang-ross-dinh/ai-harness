@@ -230,6 +230,15 @@ test('a report card counts the rows through the box: blank rows between the map 
   expect(card!.props.top).toBe(8) // under the report row, which is row 7: the 3 rows of the fan-out are above it, and the 4 rows of the box and the 29 blank rows are room enough
 })
 
+test('a report card follows the gap when the gap gives way: it stays on the row under its report row at 3, 2, 1 and 0 rows of gap', () => {
+  const long = 'word '.repeat(200)
+  for (const [rows, gap] of [[14, 3], [13, 2], [12, 1], [11, 0]] as const) {
+    // the header, the firstmate line, the gap, the mate line, the worker line and its report row, over a box of 6 rows
+    const [card] = cards(draw(crewOf(long), 50, rows, [], 5))
+    expect(card!.props.top).toBe(5 + gap) // the report row is row 4 + gap
+  }
+})
+
 test('a log card ends on the row above its cut line, with a `+N more` line, blank rows and the plain map', () => {
   for (const [crew, rows] of [[crewOf(LONG, LONG, LONG, LONG, LONG, LONG), 14], [crewOf(LONG, LONG, LONG, LONG, LONG, LONG), 12], [crewOf('a'), 40], [crewOf('a'), undefined]] as const) {
     const tree = draw(crew, 50, rows, [msg(0, LONG), msg(1, 'short')], 5)
