@@ -179,7 +179,7 @@ test('the demo draws one lane per second mate, as the captain asked', () => {
   const { p } = view(4)
   expect(p.gutter).toBe(7)
   expect(p.lanes).toEqual([
-    '│││    ',
+    '│││    ', '│││    ', '│││    ',
     '││╰─┬─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  ├─ ', '││  │  ', '││  └─ ', '││     ', // the mate and each worker have a report row, and the junction and the branch go on through it
     '│╰──┬─ ', '│   │  ', '│   ├─ ', '│   │  ', '│   └─ ', '│      ',
     '╰───┬─ ', '    │  ', '    ├─ ', '    │  ', '    └─ ', '       ',

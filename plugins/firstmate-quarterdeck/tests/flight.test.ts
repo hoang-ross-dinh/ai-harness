@@ -36,8 +36,8 @@ test('a deck opens for a recent message, a waiting or stopped agent, and a remot
 test('collapse changes the lanes: a quiet deck takes one row', () => {
   const p = plan(crew(deckOf('a', NOW - 20 * MIN), deckOf('b', NOW - MIN, [st('w1'), st('w2')]), deckOf('c', NOW - 30 * MIN)), { now: NOW })
   expect(p.decks.map((d: any) => d.collapsed)).toEqual([true, false, true])
-  expect(p.lanes).toEqual(['│││    ', '││╰─── ', '│╰──┬─ ', '│   ├─ ', '│   └─ ', '╰───── '])
-  expect(p.decks.map((d: any) => d.mateRow)).toEqual([1, 2, 5])
+  expect(p.lanes).toEqual(['│││    ', '│││    ', '│││    ', '││╰─── ', '│╰──┬─ ', '│   ├─ ', '│   └─ ', '╰───── '])
+  expect(p.decks.map((d: any) => d.mateRow)).toEqual([3, 4, 7])
 })
 
 // --- cap mode ---
@@ -50,7 +50,7 @@ test('cap mode shows the 2 most urgent workers per deck, in feed order, and +N m
   expect(d!.workers!.map((w: any) => w.id)).toEqual(['work-1', 'wait-1']) // the urgent pair, in the order of the feed
   expect(d!.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker', 'more'])
   expect((d!.lines[3] as { text: string }).text).toBe('+2 more')
-  expect(p.lanes).toEqual(['│    ', '╰─┬─ ', '  ├─ ', '  ├─ ', '  └─ ']) // the `+N more` line closes the branch
+  expect(p.lanes).toEqual(['│    ', '│    ', '│    ', '╰─┬─ ', '  ├─ ', '  ├─ ', '  └─ ']) // the `+N more` line closes the branch
   const few = plan(crew(deckOf('a', null, [st('x'), st('y')])), { mode: 'cap', now: NOW }).decks[0]
   expect(few!.lines.map((l: any) => l.kind)).toEqual(['mate', 'worker', 'worker'])
 })
@@ -71,16 +71,16 @@ test('cap mode keeps the drawn order when a state changes: the urgency only pick
 const open = plan(crew(deckOf('alpha-mate', NOW - MIN, [st('w1'), st('w2')]), deckOf('beta-mate', NOW - MIN, [st('w3')])), { now: NOW })
 
 test('a down flight to a second mate runs down its own lane, round the corner and along to the cell right of the ┬', () => {
-  // two mates: gutter 6; alpha owns lane 1 and beta lane 0; alpha-mate is on row 1 and beta-mate on row 4
+  // two mates: gutter 6; alpha owns lane 1 and beta lane 0; the 3 rows of the fan-out are above them, alpha-mate is on row 3 and beta-mate on row 6
   const path = flightPath(open, { from: 'firstmate', to: 'beta-mate', dir: 'down' })!
   expect(path.key).toBe('lanes')
-  expect(open.lanes).toEqual(['││    ', '│╰─┬─ ', '│  ├─ ', '│  └─ ', '╰──┬─ ', '   └─ '])
+  expect(open.lanes).toEqual(['││    ', '││    ', '││    ', '│╰─┬─ ', '│  ├─ ', '│  └─ ', '╰──┬─ ', '   └─ '])
   const mateRow = open.decks[1]!.mateRow
   expect(path.cells[0]).toEqual([0, 0])
   expect(path.cells.slice(0, mateRow! + 1).every(([, c]) => c === 0)).toBe(true) // straight down lane 0
   expect(path.cells.slice(mateRow! + 1)).toEqual([[mateRow, 1], [mateRow, 2], [mateRow, 3], [mateRow, 4]]) // right along the dashes, over the ┬ at 3, to the ─ at 4
   const alpha = flightPath(open, { from: 'firstmate', to: 'alpha-mate', dir: 'down' })!
-  expect(alpha.cells).toEqual([[0, 1], [1, 1], [1, 2], [1, 3], [1, 4]])
+  expect(alpha.cells).toEqual([[0, 1], [1, 1], [2, 1], [3, 1], [3, 2], [3, 3], [3, 4]])
   const up = flightPath(open, { from: 'beta-mate', to: 'firstmate', dir: 'up' })!
   expect(up.cells).toEqual([...path.cells].reverse()) // a dot leaves the mate on the ─ right of its ┬
 })
@@ -88,10 +88,10 @@ test('a down flight to a second mate runs down its own lane, round the corner an
 test('a worker flight runs between the cell right of the ┬ and its worker line, one hop', () => {
   const up = flightPath(open, { from: 'w2', to: 'alpha-mate', dir: 'up' })!
   expect(up.key).toBe('lanes')
-  expect(up.cells).toEqual([[3, 4], [3, 3], [2, 3], [1, 3], [1, 4]])
+  expect(up.cells).toEqual([[5, 4], [5, 3], [4, 3], [3, 3], [3, 4]])
   const down = flightPath(open, { from: 'beta-mate', to: 'w3', dir: 'down' })!
   expect(down.key).toBe('lanes')
-  expect(down.cells).toEqual([[4, 4], [4, 3], [5, 3], [5, 4]]) // from the ─ right of the ┬ at (4, 3), the cell the flight into the mate ended on
+  expect(down.cells).toEqual([[6, 4], [6, 3], [7, 3], [7, 4]]) // from the ─ right of the ┬ at (6, 3), the cell the flight into the mate ended on
 })
 
 test('a hop that is not drawn has no path', () => {
@@ -175,7 +175,7 @@ test('two messages in one refresh fly at the same time on their own paths', asyn
   await clock.advance(FRAME_MS)
   expect(new Set(journal.blits.map((b) => b.key))).toEqual(new Set(['lanes'])) // one Raster: both dots are in the same blit
   expect(cell(journal.blits[0] as never, 1, 0)).toEqual({ ch: '●', fg: BLUE }) // the instruction, down the lane
-  expect(cell(journal.blits[0] as never, 3, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
+  expect(cell(journal.blits[0] as never, 5, 2)).toEqual({ ch: '●', fg: GREEN }) // the report, up from the worker line
 })
 
 test('/quarterdeck cap and /quarterdeck collapse switch the mode and keep it in the store', async ($, on) => {
@@ -219,7 +219,7 @@ test('an instruction flies down its lane in blue, one cell per frame', async ($,
   expect(cell(first as never, 1, 0)).toEqual({ ch: '●', fg: BLUE })
   expect(cell(first as never, 0, 0).ch).toBe('•') // the trail behind it
   await clock.advance(FRAME_MS)
-  expect(cell(journal.blits[1] as never, 1, 1).ch).toBe('●') // round the corner and along the ─ to the ╮
+  expect(cell(journal.blits[1] as never, 2, 0).ch).toBe('●') // on down the lane, through the fan-out rows (the corner is at row 3)
 })
 
 test('a worker report flies up from its worker line in green and arrives on the last cell after length-1 frames', async ($, on) => {
@@ -228,9 +228,9 @@ test('a worker report flies up from its worker line in green and arrives on the 
   await clock.advance(2000)
   await clock.advance(FRAME_MS)
   expect(journal.blits[0]!.key).toBe('lanes')
-  expect(cell(journal.blits[0] as never, 3, 2)).toEqual({ ch: '●', fg: GREEN })
+  expect(cell(journal.blits[0] as never, 5, 2)).toEqual({ ch: '●', fg: GREEN })
   await clock.advance(FRAME_MS)
-  expect(cell(journal.blits[1] as never, 2, 2).ch).toBe('●') // the dot is on the report row of the mate; the path has 5 cells and ends right of the ┬ after 4 frames
+  expect(cell(journal.blits[1] as never, 4, 2).ch).toBe('●') // the dot is on the report row of the mate; the path has 5 cells and ends right of the ┬ after 4 frames
 })
 
 test('closing the pane mid-flight stops every blit and timer', async ($, on) => {
@@ -302,7 +302,7 @@ test('a crew past the lane cap draws no lanes and no flight path, and a crew at 
   const mates = (n: number) => Array.from({ length: n }, (_, i) => deckOf(`m${i}`, NOW - MIN, [st(`w${i}`)]))
   const at50 = plan(crew(...mates(34)), { now: NOW, cols: 50 })
   expect(at50.gutter).toBe(38)
-  expect(at50.lanes).toHaveLength(1 + 34 * 2)
+  expect(at50.lanes).toHaveLength(3 + 34 * 2)
   const over = plan(crew(...mates(35)), { now: NOW, cols: 50 })
   expect(over).toMatchObject({ lanes: [], gutter: 0 })
   expect(over.decks).toHaveLength(35) // every deck still draws its lines

@@ -62,6 +62,9 @@ export class Junction {
   }
 }
 
+// The blank rows between the firstmate line and the first second mate line, where the lanes fan out: the lanes run through them.
+export const MATE_GAP = 3
+
 // Width of the lane gutter: n lanes, the corner and run, the junction, its stub and one blank column.
 export const gutterCols = (n: number) => (n ? n + 4 : 0)
 
@@ -79,14 +82,14 @@ export class LaneGraph implements LaneRoutes {
 
   // `decks` come from the plan: { collapsed, lines, workers }. The graph sets each deck's `mateRow`. `total` is the number of second
   // mates, also those below the cut of the map (their lanes keep the width and run down to the `+N more` row, which `more` says is
-  // drawn). A worker with a report takes two rows: its branch goes on through the second one.
-  constructor(decks: PlanDeck[], total = decks.length, more = false) {
+  // drawn). `gap` is the rows of the fan-out above the first mate line. A worker with a report takes two rows: its branch goes on through the second one.
+  constructor(decks: PlanDeck[], total = decks.length, more = false, gap = MATE_GAP) {
     const n = total
     this.width = gutterCols(n)
     this.lanes = []
     this.junctions = []
     this.hops = new Map() // mate id -> { top: Lane, joint: Junction, branches: [{ id, junction }] }
-    let row = 1 // row 0 is the fan-out from the firstmate
+    let row = gap // rows 0 to gap - 1 are the fan-out from the firstmate: the lanes run through them
     decks.forEach((d, i) => {
       const c = n - 1 - i
       const mateRow = (d.mateRow = row++)

@@ -227,7 +227,7 @@ test('a report card counts the rows through the box: blank rows between the map 
   const tree = draw(crewOf(long), 50, 40, [], 3)
   const [card] = cards(tree)
   expect(card!.children).toHaveLength(CARD_ROWS)
-  expect(card!.props.top).toBe(6) // under the report row, which is row 5: the 4 rows of the box and the 29 blank rows are room enough
+  expect(card!.props.top).toBe(8) // under the report row, which is row 7: the 3 rows of the fan-out are above it, and the 4 rows of the box and the 29 blank rows are room enough
 })
 
 test('a log card ends on the row above its cut line, with a `+N more` line, blank rows and the plain map', () => {

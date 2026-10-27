@@ -86,9 +86,9 @@ test('with room to spare, blank rows sit between the map and the box, and the bo
   expect(at([3, 3, 3])).toBe(34)
   const s = screen(draw(crewOf([1]), 40, { log: log(5) }))
   expect([s[0]!.slice(0, 1), s[1]!.slice(0, 1)]).toEqual(['⎈', '⎈']) // the title row and the firstmate line
-  expect(s.filter((l) => l.trim() === '').length).toBe(1 + 28) // the fan-out row and the 28 blank rows: 40 less the map (6) and the box (6)
-  const blank = s.flatMap((l, i) => (l.trim() === '' && i !== 2 ? [i] : []))
-  expect(blank).toEqual(Array.from({ length: 28 }, (_, i) => rule(s) - 28 + i)) // one block of blank rows, right above the rule: the map is at the top
+  expect(s.filter((l) => l.trim() === '').length).toBe(3 + 26) // the 3 fan-out rows and the 26 blank rows: 40 less the map (8) and the box (6)
+  const blank = s.flatMap((l, i) => (l.trim() === '' && (i < 2 || i > 4) ? [i] : []))
+  expect(blank).toEqual(Array.from({ length: 26 }, (_, i) => rule(s) - 26 + i)) // one block of blank rows, right above the rule: the map is at the top
 })
 
 test('a card of a cut line is no row of the screen', () => {
@@ -100,7 +100,7 @@ test('a card of a cut line is no row of the screen', () => {
 test('with no row count the pane draws the whole map and a box of N rows, with no blank row', () => {
   const tree = draw(crewOf([3, 3, 3, 3]), undefined)
   const s = screen(tree)
-  expect(s.filter((l) => l.trim() === '').length).toBe(3) // the fan-out row, and the 2 blank rows of the box (3 messages in 5 rows)
+  expect(s.filter((l) => l.trim() === '').length).toBe(5) // the 3 fan-out rows, and the 2 blank rows of the box (3 messages in 5 rows)
   expect(s.length - rule(s)).toBe(6)
   expect(s.some((l) => /more/.test(l))).toBe(false)
 })
@@ -172,7 +172,8 @@ test('the lanes have one row per drawn line at every height, also when the cut h
   const p = plan(crewOf([1, 3]), { now: NOW, rows: 14, box: 5 }) // the last deck keeps its mate line and loses its workers
   expect(p.decks).toHaveLength(2)
   expect(p.more).not.toBeNull()
-  expect(p.lanes).toHaveLength(p.decks.reduce((s, d) => s + d.lines.length + (d.workers ? d.workers.filter((w) => w.last).length : 0), 1) + 1) // the fan row, the lines and the `+N more` row
+  expect(p.gap).toBe(0) // the cut leaves no fan-out row
+  expect(p.lanes).toHaveLength(p.decks.reduce((s, d) => s + d.lines.length + (d.workers ? d.workers.filter((w) => w.last).length : 0), p.gap) + 1) // the fan-out rows, the lines and the `+N more` row
 })
 
 test('a pane with no agents never draws `+0 more`, however short the pane is', () => {
@@ -186,13 +187,13 @@ test('a pane with no agents never draws `+0 more`, however short the pane is', (
 test('a dropped collapsed deck counts its mate and its workers, and a dropped cap-mode line counts the workers it hides', () => {
   const quiet = crewOf([2, 2, 2, 2])
   quiet.decks.forEach((d) => (d.lastAt = NOW - 99 * 60000)) // every deck is quiet: one line each in collapse mode
-  const s = screen(draw(quiet, 10, { box: 3 })) // 10 rows, a box of 3 message rows and the rule: the map has 6 rows: the header, the firstmate line, the fan-out row, 2 decks and the `+N more` line
+  const s = screen(draw(quiet, 9, { box: 3 })) // 9 rows, a box of 3 message rows and the rule: the map has 5 rows: the header, the firstmate line, 2 decks and the `+N more` line, and no fan-out row
   expect(s.find((l) => /more/.test(l))).toBeDefined()
   expect(s.filter((l) => /▸/.test(l))).toHaveLength(2) // two decks fit
   expect(s.find((l) => /more/.test(l))).toBe(' +6 more') // the two other decks hold 3 agents each
   const cap = screen(draw(crewOf([5, 5]), 12, { mode: 'cap', box: 3 }))
   const hidden = Number(/^ \+(\d+) more/.exec(cap.find((l) => /^ \+\d+ more/.test(l))!)![1])
-  expect(hidden).toBe(10) // room for 4 rows: the mate and one worker (2 rows) stay. Dropped: the second worker (1), the cap line (3 hidden) and the second deck (its mate, 2 workers, 3 hidden: 6)
+  expect(hidden).toBe(9) // room for 5 rows: the mate (1) and 2 workers (2 rows each) stay. Dropped: the cap line (3 hidden) and the second deck (its mate, 2 workers, 3 hidden: 6)
 })
 
 test('a short pane shrinks the box toward 3 message rows and keeps the header, the firstmate line and the `+N more` line', () => {
@@ -251,12 +252,12 @@ test('the lanes keep their width under a cut, the lane of a hidden second mate r
 })
 
 test('a unit is cut whole: a worker and its report line go together, and the leftover row is blank between the `+N more` line and the box', () => {
-  const s = screen(draw(crewOf([3]), 12, { box: 5 })) // header, firstmate, fan, then room for 2 rows: the mate line (1) and a worker with its report (2) do not both fit
-  expect(s[3]).toMatch(/mate-0/)
-  expect(s[4]).toBe(' +3 more') // the three workers, none of them drawn half
-  expect(s[5]!.trim()).toBe('') // the leftover row
-  expect(rule(s)).toBe(6)
-  expect(s).toHaveLength(12)
+  const s = screen(draw(crewOf([3]), 11, { box: 5 })) // header, firstmate, then room for 2 rows (the fan-out gave way): the mate line (1) and a worker with its report (2) do not both fit
+  expect(s[2]).toMatch(/mate-0/)
+  expect(s[3]).toBe(' +3 more') // the three workers, none of them drawn half
+  expect(s[4]!.trim()).toBe('') // the leftover row
+  expect(rule(s)).toBe(5)
+  expect(s).toHaveLength(11)
 })
 
 // --- the worker report line ---
@@ -288,9 +289,9 @@ test('the blink is on the name of the first line only, and a mate line has no re
 
 test('the lane draws the branch through the report row of a worker that is not the last, and a flight walks that row', () => {
   const p = plan(crewOf([2, 1]), { now: NOW })
-  expect(p.lanes).toEqual(['││    ', '│╰─┬─ ', '│  ├─ ', '│  │  ', '│  └─ ', '│     ', '╰──┬─ ', '   └─ ', '      '])
+  expect(p.lanes).toEqual(['││    ', '││    ', '││    ', '│╰─┬─ ', '│  ├─ ', '│  │  ', '│  └─ ', '│     ', '╰──┬─ ', '   └─ ', '      '])
   const up = flightPath(p, { from: 'w-0-1', to: 'mate-0', dir: 'up' })!
-  expect(up.cells).toEqual([[4, 4], [4, 3], [3, 3], [2, 3], [1, 3], [1, 4]]) // a cell for every row of the branch
+  expect(up.cells).toEqual([[6, 4], [6, 3], [5, 3], [4, 3], [3, 3], [3, 4]]) // a cell for every row of the branch
   for (let i = 1; i < up.cells.length; i++) expect(Math.abs(up.cells[i]![0] - up.cells[i - 1]![0]) + Math.abs(up.cells[i]![1] - up.cells[i - 1]![1])).toBe(1)
 })
 
@@ -372,12 +373,12 @@ test('an inline pane gets no blank rows and no cut, whatever bodyRows says', asy
   await started($, on, {})
   const inline = shape(await renderWith($, { placement: 'inline', scroll: { offset: 0, bodyRows: 40 } }))
   expect(inline.box).toBe(6)
-  expect(inline.rows).toBeLessThan(15) // the map and the box, no padding to 40 rows
+  expect(inline.rows).toBeLessThan(17) // the map (with its fan-out rows) and the box, no padding to 40 rows
   expect(shape(await render($, 40)).rows).toBe(40) // the same rows docked are padded
 })
 
-// Four second mates with one worker each, every deck open (4 rows each: the mate, its report, the worker and its report): a pane of 23 rows has room for three decks above a box of 5
-// and for all four above a box of 3.
+// Four second mates with one worker each, every deck open (4 rows each: the mate, its report, the worker and its report): a pane of 22 rows has room for three decks above a box of 5
+// (the fan-out rows gave way) and for all four above a box of 3.
 const MATES = ['alpha', 'beta', 'gamma', 'delta']
 function crewTree() {
   const fs = tree()
@@ -402,7 +403,7 @@ test('a message to a mate that the cut hides makes no flight, one to a drawn mat
   await $.session.start(START)
   await $.command.run(COMMAND)
   await w.clock.advance(0)
-  expect(shape(await render($, 23)).rows).toBe(23) // the box of 5 leaves room for three decks: delta-mate is cut
+  expect(shape(await render($, 22)).rows).toBe(22) // the box of 5 leaves room for three decks: delta-mate is cut
   let elapsed = 0
   const advance = async (ms: number) => {
     elapsed += ms
@@ -420,9 +421,9 @@ test('a message to a mate that the cut hides makes no flight, one to a drawn mat
   await advance(FRAME_MS * 12) // the flights end
   await $.command.run({ ...COMMAND, command: 'quarterdeck-settings' })
   const ui = await $.ui.mount({ ...RENDER, requestId: SETTINGS_PANE, props: { ...RENDER.props, bodyColumns: 50 } })
-  await ui.press({ key: 'box:3' }) // a box of 4 rows gives the map its 19 rows: all four decks are drawn
+  await ui.press({ key: 'box:3' }) // a box of 4 rows gives the map its 18 rows: all four decks are drawn
   await ui.unmount()
-  expect(shape(await render($, 23)).rows).toBe(23)
+  expect(shape(await render($, 22)).rows).toBe(22)
   await advance(FRAME_MS * 12)
   expect(await flies('delta', 5)).toBe(true)
 })
@@ -434,7 +435,7 @@ test('IF bodyRows is no finite number of 1 or more, THEN the pane is not docked,
   for (const bad of [NaN, Infinity, 0, -3]) {
     const s = shape(await render($, bad))
     expect(s.box).toBe(6)
-    expect(s.rows).toBeLessThan(15) // no padding to a height that is no height
+    expect(s.rows).toBeLessThan(17) // no padding to a height that is no height
   }
   expect(shape(await render($, 30.9)).rows).toBe(30) // the fraction is floored: the tree is not taller than the room
 })
@@ -454,5 +455,5 @@ test('IF the stored height is no whole number from 3 to 15, THEN the live pane u
   expect(shape(await render($, 40))).toEqual({ rows: 40, box: 6 })
   const undocked = shape(await renderWith($, { scroll: undefined }))
   expect(undocked.box).toBe(6)
-  expect(undocked.rows).toBeLessThan(15) // the map and the box, with no blank row
+  expect(undocked.rows).toBeLessThan(17) // the map and the box, with no blank row
 })

@@ -32,9 +32,9 @@ test('a lane draws │ along its run, a rounded corner at the turn and ─ to it
 
 test('the mate junction is ┬ and the lane goes on right into the station, as in the captain example', () => {
   const rows = new LaneGraph(twoDecks.decks).rows()
-  expect(rows[1]).toBe('│╰─┬─ ')
-  expect(rows[4]).toBe('╰──┬─ ')
-  expect(rows.map((r: string) => [...r][3])).toEqual([' ', '┬', '├', '└', '┬', '└']) // the workers branch below each ┬
+  expect(rows[3]).toBe('│╰─┬─ ') // the 3 rows of the fan-out are above it
+  expect(rows[6]).toBe('╰──┬─ ')
+  expect(rows.map((r: string) => [...r][3])).toEqual([' ', ' ', ' ', '┬', '├', '└', '┬', '└']) // the workers branch below each ┬
 })
 
 // Item 1 of round 4: a flight that has the second mate as sender or receiver ends on the lane cell right of the ┬ (the
@@ -46,8 +46,8 @@ const mateEnd = (p: any, mate: string) => {
 }
 
 test('a flight to a second mate ends right of the ┬, with workers or without, down from the firstmate or up from a worker', () => {
-  expect(threeDecks.lanes[1]).toBe('││╰─┬─ ') // alpha-mate has workers
-  expect(threeDecks.lanes[6]).toBe('╰───── ') // gamma-mate has none
+  expect(threeDecks.lanes[3]).toBe('││╰─┬─ ') // alpha-mate has workers
+  expect(threeDecks.lanes[8]).toBe('╰───── ') // gamma-mate has none
   for (const mate of ['alpha-mate', 'beta-mate', 'gamma-mate']) {
     const end = mateEnd(threeDecks, mate)
     const down = flightPath(threeDecks, { from: 'firstmate', to: mate, dir: 'down' })!
@@ -83,8 +83,8 @@ test('a relay walks on: the hops of a chain join on the mate stub, one cell per 
     cells.slice(1).forEach((c: number[], i: number) => expect(adjacent(cells[i]!, c)).toBe(true)) // one cell per step, no pause
   }
   const stub = up[0]!.at(-1)!
-  expect(stub).toEqual([1, 4]) // alpha-mate's ─ right of its ┬ at (1, 3)
-  expect(chain(up as never).filter((c: number[]) => c.join() === '1,3')).toHaveLength(2) // the report crosses the ┬ into the mate and again out
+  expect(stub).toEqual([3, 4]) // alpha-mate's ─ right of its ┬ at (3, 3)
+  expect(chain(up as never).filter((c: number[]) => c.join() === '3,3')).toHaveLength(2) // the report crosses the ┬ into the mate and again out
 })
 
 test('a relay starts on the frame after the hop before it arrives', () => {
@@ -114,7 +114,7 @@ test('a worker report relayed by its mate in the same refresh crosses the ┬ on
     expect(at).toHaveLength(1) // one head on the Raster at every frame
     heads.push(at[0]!)
   }
-  expect(heads).toEqual([[3, 2], [2, 2], [1, 2], [1, 3], [1, 2]]) // up the branch, through the report row of the mate (2, 2), over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬
+  expect(heads).toEqual([[5, 2], [4, 2], [3, 2], [3, 3], [3, 2]]) // up the branch, through the report row of the mate (4, 2), over the ┬ at (3, 2), onto the mate's ─ at (3, 3), back over the ┬
   heads.slice(1).forEach((h, i) => expect(adjacent(heads[i]!, h)).toBe(true))
 })
 
@@ -133,13 +133,13 @@ test('a down relay with the same second as its instruction walks on the same way
   fs.set(`${MATE_HOME}/state/alpha-sample.inbox/001.msg`, MSG(iso(NOW), 'go on')) // the mate to its worker, same second
   await clock.advance(2000)
   const seen: number[][] = []
-  for (let f = 0; f < 7; f++) {
+  for (let f = 0; f < 9; f++) {
     await clock.advance(FRAME_MS)
     const h = heads(journal.blits.at(-1)!)
     expect(h).toHaveLength(1)
     seen.push(h[0]!)
   }
-  expect(seen).toEqual([[1, 0], [1, 1], [1, 2], [1, 3], [1, 2], [2, 2], [3, 2]]) // down the lane, over the ┬ at (1, 2), onto the mate's ─ at (1, 3), back over the ┬, down through the report row of the mate (2, 2) to the worker
+  expect(seen).toEqual([[1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [3, 3], [3, 2], [4, 2], [5, 2]]) // down the lane through the fan-out rows, over the ┬ at (3, 2), onto the mate's ─ at (3, 3), back over the ┬, down through the report row of the mate (4, 2) to the worker
 })
 
 test('a flight that waits for its relay source follows it when the source path changes length', () => {

@@ -29,7 +29,7 @@ const FLIGHTS: [Pick<Message, 'from' | 'to' | 'dir'>, number][] = [
 // The firstmate line sits on the fan-out row of the lanes, which is how 3 lane rows serve 3 lines.
 export function sampleLines(ui: Ui, theme: Theme, cols: number, reversed: (id: string) => Reversed = () => false, time?: string) {
   const { Box, Raster } = ui
-  const p = plan(SAMPLE, { now: 0, cols })
+  const p = plan(SAMPLE, { now: 0, cols, gap: 1 })
   const flights = FLIGHTS.map(([m, pos]) => Object.assign(makeFlight(flightPath(p, m as Message)!, m as Message, theme), { pos })) // the sample message has no id and no time, and the flight reads neither
   const cells = toBase64(paintTriplets(p.lanes, 'lanes', flights, theme.lane.rgb, p.graph!.colours(theme)))
   return [

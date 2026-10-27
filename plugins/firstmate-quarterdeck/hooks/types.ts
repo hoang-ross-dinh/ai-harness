@@ -49,7 +49,7 @@ export interface LaneRoutes {
   route(msg: Pick<Message, 'dir' | 'from' | 'to'>): { id: string; cells: Cell[] } | null
   colours(theme: Theme): number[][]
 }
-export interface Plan { lanes: string[]; gutter: number; decks: PlanDeck[]; graph: LaneRoutes | null; more: MoreLine | null; dock: DockRows }
+export interface Plan { lanes: string[]; gutter: number; gap: number; decks: PlanDeck[]; graph: LaneRoutes | null; more: MoreLine | null; dock: DockRows }
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
 export type Reversed = BlinkLook
 export type Props = Record<string, unknown>

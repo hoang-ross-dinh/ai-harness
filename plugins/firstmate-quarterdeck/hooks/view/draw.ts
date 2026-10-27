@@ -184,9 +184,9 @@ export class Pane {
   // card above its line (the box is at the bottom edge). A card that does not fit on its side goes to the other side, or is
   // cut to the rows that the pane has there: it never leaves the pane and never covers the header or the firstmate line.
   cards(ui: Ui) {
-    const { decks, gutter, more, dock } = this.plan
+    const { decks, gutter, gap, more, dock } = this.plan
     const cuts: Cut[] = []
-    let row = decks.length || more ? HEAD_ROWS + (gutter ? 1 : 0) : HEAD_ROWS // the rows above the next line: the header, the firstmate line and the fan-out row
+    let row = decks.length || more ? HEAD_ROWS + gap : HEAD_ROWS // the rows above the next line: the header, the firstmate line and the fan-out rows
     for (const [i, d] of decks.entries()) {
       if (d.collapsed) row += 1
       else
@@ -223,7 +223,7 @@ export class Pane {
 
   decks(ui: Ui) {
     const { Box, Text } = ui
-    const { decks, gutter } = this.plan
+    const { decks, gutter, gap } = this.plan
     return Box({
       flexDirection: 'row',
       children: [
@@ -231,7 +231,7 @@ export class Pane {
         Box({
           flexDirection: 'column',
           flexGrow: 1,
-          children: [...(gutter ? [Text({ key: 'fan', wrap: WRAP, children: [' '] })] : []), ...decks.flatMap((d, i) => new Deck(d, i, this.view.theme, this.view.reversed).draw(ui, this.cols, gutter)), ...this.moreLine(ui, this.cols - gutter)],
+          children: [...Array.from({ length: gap }, (_, k) => Text({ key: 'fan' + k, wrap: WRAP, children: [' '] })), ...decks.flatMap((d, i) => new Deck(d, i, this.view.theme, this.view.reversed).draw(ui, this.cols, gutter)), ...this.moreLine(ui, this.cols - gutter)],
         }),
       ],
     })

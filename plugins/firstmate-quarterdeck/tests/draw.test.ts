@@ -55,6 +55,8 @@ test('each second mate has its own lane: the lanes run side by side and turn rig
   const p = plan(crew([2, 1, 0]) as never, { now: 0 })
   expect(p.lanes).toEqual([
     '│││    ',
+    '│││    ',
+    '│││    ', // the 3 rows of the fan-out: the lanes run through them
     '││╰─┬─ ',
     '││  ├─ ',
     '││  └─ ',
@@ -63,7 +65,7 @@ test('each second mate has its own lane: the lanes run side by side and turn rig
     '╰───── ', // no worker line: no branch, so the junction is a plain ─
   ])
   expect(p.gutter).toBe(7)
-  expect(p.decks.map((d) => d.mateRow)).toEqual([1, 4, 6])
+  expect(p.decks.map((d) => d.mateRow)).toEqual([3, 6, 8])
   const drawn = p.lanes.map((r: string) => r.replace(/ +$/, '')).join('\n')
   expect(drawn).toContain('││╰─┬─')
   expect(drawn).not.toContain('││││') // the mate's own glyph is ┬ (left, right and down), not │
@@ -72,7 +74,7 @@ test('each second mate has its own lane: the lanes run side by side and turn rig
 test('the gutter has one row per drawn line and n + 4 columns, and none for an empty crew', () => {
   for (const counts of [[1], [3, 0], [1, 2, 2], [0, 0, 0, 5]]) {
     const p = plan(crew(counts) as never, { now: 0 })
-    expect(p.lanes).toHaveLength(1 + counts.reduce((a, w) => a + 1 + w, 0))
+    expect(p.lanes).toHaveLength(3 + counts.reduce((a, w) => a + 1 + w, 0))
     expect(p.lanes.every((r: string) => [...r].length === counts.length + 4)).toBe(true)
     expect(p.gutter).toBe(gutterCols(counts.length))
   }
@@ -206,7 +208,7 @@ const deckLinesOf = (d: Node[]) => d.map(text)
 test('3 second mates with 1, 2 and 2 workers draw 3 decks with 4, 6 and 6 lines (a mate and a worker have a report line) on one lane gutter', () => {
   const { lanes, decks, tree } = drawn(crewOf([1, 2, 2]))
   expect(decks.map((d: Node[]) => d.length)).toEqual([4, 6, 6])
-  expect(lanes!.props).toMatchObject({ columns: 7, rows: 1 + 4 + 6 + 6 })
+  expect(lanes!.props).toMatchObject({ columns: 7, rows: 3 + 4 + 6 + 6 })
   expect(find(tree, (n) => n.type === 'Raster')).toHaveLength(1) // one gutter Raster: no shared spine, no per-deck branch
   expect(find(tree, (n) => n.type === 'Box' && n.props.borderStyle)).toHaveLength(0) // no deck border
   const firstmate = find(tree, (n) => n.type === 'Text' && n.props.key === 'fm')[0]
@@ -224,7 +226,7 @@ test('a worker line sits one column right of its mate line', () => {
 test('10 workers in one deck, an empty crew, a deck with no workers and a remote deck all fit', () => {
   const big = drawn(crewOf([10]))
   expect(big.decks[0]).toHaveLength(22) // the mate and 10 workers of 2 lines each
-  expect(big.lanes!.props.rows).toBe(1 + 22)
+  expect(big.lanes!.props.rows).toBe(3 + 22)
   const empty = drawn(crewOf([]))
   expect(empty.decks).toEqual([])
   expect(empty.lanes).toBeUndefined() // no second mate: no lanes
@@ -241,7 +243,7 @@ function expectFits(c: any, width: number, log: any[] = [], extra: Record<string
   const gutter = lanes ? lanes.props.columns : 0
   const rows = decks.flat()
   for (const l of rows) expect(gutter + cols(text(l))).toBeLessThanOrEqual(width)
-  if (lanes) expect(lanes.props.rows).toBe(1 + rows.length) // the fan-out row, then one lane row per text line
+  if (lanes) expect(lanes.props.rows).toBe(3 + rows.length) // the 3 fan-out rows, then one lane row per text line
   for (const l of lines(tree)) expect(cols(l)).toBeLessThanOrEqual(width)
   return { gutter, rows }
 }

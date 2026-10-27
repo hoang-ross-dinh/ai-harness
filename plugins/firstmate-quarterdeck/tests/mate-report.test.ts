@@ -86,7 +86,7 @@ test('the firstmate line keeps its report at the end of its line and takes one r
   crew.firstmate.last = 'standing by'
   const s = screen(draw(crew, undefined))
   expect(s[1]).toBe('⎈ firstmate  1m  standing by')
-  expect(s[2]!.trim()).toBe('') // the fan-out row, not a report line
+  expect(s.slice(2, 5).every((l) => l.trim() === '')).toBe(true) // the 3 rows of the fan-out, not a report line
 })
 
 test('a collapsed deck shows its summary line only, with no report line, and opens with the report line when a message is recent', () => {
@@ -151,11 +151,11 @@ test('a collapsed deck above an open deck takes one lane row and no spacer row, 
   crew.decks[0]!.lastAt = NOW - 99 * 60000 // quiet: one summary line
   const p = plan(crew, { now: NOW, cols: 50 })
   expect(p.decks.map((d) => d.collapsed)).toEqual([true, false])
-  expect(p.decks.map((d) => d.mateRow)).toEqual([1, 2])
+  expect(p.decks.map((d) => d.mateRow)).toEqual([3, 4])
   const tree = draw(crew, undefined)
-  expect(p.lanes.length).toBe(decksColumn(tree)) // the fan-out row, the summary line, then the 4 rows of the open deck
+  expect(p.lanes.length).toBe(decksColumn(tree)) // the 3 fan-out rows, the summary line, then the 4 rows of the open deck
   expect(laneRows(tree)).toBe(p.lanes.length)
-  expect(flightPath(p, { from: 'mate-1', to: 'w-1-0', dir: 'down' })!.cells.at(-1)![0]).toBe(4) // under the mate line (2) and its report line (3)
+  expect(flightPath(p, { from: 'mate-1', to: 'w-1-0', dir: 'down' })!.cells.at(-1)![0]).toBe(6) // under the mate line (4) and its report line (5)
 })
 
 test('the cut test of a mate report uses the indent of 2: a report of width cols - gutter - 2 fits and has no card, one column more is cut and has one', () => {
@@ -172,14 +172,14 @@ test('the cut test of a mate report uses the indent of 2: a report of width cols
 })
 
 test('a mate unit is cut whole with its report line, and the count of `+N more` counts agents, not rows', () => {
-  // 12 rows, box 5 (6 rows): the map has 6 rows: the header, the firstmate line, the fan-out row, then room for 2 rows and the `+N more` line
-  const s = screen(draw(crewOf([2, 2]), 12))
-  expect(s[3]).toBe('● mate-0  1m')
-  expect(s[4]).toBe('  mate report')
-  expect(s[5]).toMatch(/^ \+5 more$/) // 2 workers of mate-0, mate-1 and its 2 workers: 5 agents
-  expect(rule(s)).toBe(6) // no blank row is left
-  // 11 rows: room for 1 row, so the mate and its report line (2 rows) do not fit: the whole map is dropped into the line
-  const t = screen(draw(crewOf([2, 2]), 11))
+  // 11 rows, box 5 (6 rows): the map has 5 rows: the header, the firstmate line (the fan-out rows gave way), then room for 2 rows and the `+N more` line
+  const s = screen(draw(crewOf([2, 2]), 11))
+  expect(s[2]).toBe('● mate-0  1m')
+  expect(s[3]).toBe('  mate report')
+  expect(s[4]).toMatch(/^ \+5 more$/) // 2 workers of mate-0, mate-1 and its 2 workers: 5 agents
+  expect(rule(s)).toBe(5) // no blank row is left
+  // 10 rows: room for 1 row, so the mate and its report line (2 rows) do not fit: the whole map is dropped into the line
+  const t = screen(draw(crewOf([2, 2]), 10))
   expect(t.find((l) => /more/.test(l))).toBe(' +6 more') // 2 mates and 4 workers
   expect(t.slice(0, rule(t)).some((l) => /mate-0/.test(l))).toBe(false)
 })
@@ -202,14 +202,14 @@ test('the 7-row floor holds: the header, the firstmate line, the `+N more` line 
 
 test('the lane gutter draws the junction through the report row of a mate, and a blank when the mate has no worker', () => {
   const p = plan(crewOf([2, 0]), { now: NOW })
-  expect(p.lanes).toEqual(['││    ', '│╰─┬─ ', '│  │  ', '│  ├─ ', '│  │  ', '│  └─ ', '│     ', '╰──── ', '      '])
-  expect(p.decks.map((d) => d.mateRow)).toEqual([1, 7])
+  expect(p.lanes).toEqual(['││    ', '││    ', '││    ', '│╰─┬─ ', '│  │  ', '│  ├─ ', '│  │  ', '│  └─ ', '│     ', '╰──── ', '      '])
+  expect(p.decks.map((d) => d.mateRow)).toEqual([3, 9])
   const two = plan(crewOf([0]), { now: NOW })
-  expect(two.lanes).toEqual(['│    ', '╰─── ', '     '])
+  expect(two.lanes).toEqual(['│    ', '│    ', '│    ', '╰─── ', '     '])
 })
 
 test('a mate with a worker and no report draws no spacer row', () => {
-  expect(plan(crewOf([1], { mate: '' }), { now: NOW }).lanes).toEqual(['│    ', '╰─┬─ ', '  └─ ', '     '])
+  expect(plan(crewOf([1], { mate: '' }), { now: NOW }).lanes).toEqual(['│    ', '│    ', '│    ', '╰─┬─ ', '  └─ ', '     '])
 })
 
 // --- the flights ---
@@ -219,13 +219,13 @@ const adjacent = (a: readonly number[], b: readonly number[]) => Math.abs(a[0]! 
 test('a flight to a worker crosses the report row of its mate one cell at a time, and a flight to the mate ends on its first line', () => {
   const p = plan(crewOf([2, 1]), { now: NOW })
   const down = flightPath(p, { from: 'mate-0', to: 'w-0-1', dir: 'down' })!
-  expect(down.cells).toEqual([[1, 4], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [5, 4]]) // the stub, the junction, the report row of the mate, the first worker with its report row, the second worker
+  expect(down.cells).toEqual([[3, 4], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [7, 4]]) // the stub, the junction, the report row of the mate, the first worker with its report row, the second worker
   for (let i = 1; i < down.cells.length; i++) expect(adjacent(down.cells[i - 1]!, down.cells[i]!)).toBe(true)
   const up = flightPath(p, { from: 'w-0-1', to: 'mate-0', dir: 'up' })!
   expect(up.cells).toEqual([...down.cells].reverse())
   const toMate = flightPath(p, { from: 'firstmate', to: 'mate-0', dir: 'down' })!
-  expect(toMate.cells.at(-1)).toEqual([1, 4]) // beside the mark on the first line of the mate
-  expect(toMate.cells.at(-2)).toEqual([1, 3])
+  expect(toMate.cells.at(-1)).toEqual([3, 4]) // beside the mark on the first line of the mate
+  expect(toMate.cells.at(-2)).toEqual([3, 3])
   const fromMate = flightPath(p, { from: 'mate-1', to: 'firstmate', dir: 'up' })!
   expect(fromMate.cells[0]).toEqual([p.decks[1]!.mateRow, 4])
 })

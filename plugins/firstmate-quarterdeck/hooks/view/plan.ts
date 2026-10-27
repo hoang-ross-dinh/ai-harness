@@ -2,7 +2,7 @@
 import type { Crew, Deck, Line, Mode, Plan, PlanDeck, Station } from '../types.js'
 import { DEFAULT_BOX, boxRows } from '../model/box.js'
 import { dockLayout } from './dock.js'
-import { LaneGraph, gutterCols } from './lanes.js'
+import { LaneGraph, MATE_GAP, gutterCols } from './lanes.js'
 import { COLUMNS, collapsedString, hasReport } from './text.js'
 
 const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
@@ -20,7 +20,8 @@ export function isQuiet(deck: Deck, now: number) {
 
 
 // The lane gutter for n second mates is n + 4 columns wide and one Raster row per drawn line (view/lanes.ts draws it). Row 0
-// is the fan-out from the firstmate: n lanes side by side. Mate i (top down) owns lane c = n - 1 - i, so the lanes of the
+// is the fan-out from the firstmate: n lanes side by side, MATE_GAP rows of them (rows 0 to MATE_GAP - 1, drawn as `│` in a
+// line). Mate i (top down) owns lane c = n - 1 - i, so the lanes of the
 // mates below it keep running on its left. Its mate line turns right at lane c with `╰`, runs `─` to the junction `┬` at
 // column n + 1 and goes on with `─` into the station. The junction joins the lane to the workers below it
 // (`─` instead when the deck draws no worker line). A worker line is `├─` or `└─` under the `┬`.
@@ -37,9 +38,9 @@ export const MIN_TEXT = 12
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
 // 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
-// `rows` is the rows the host gives the pane and `box` the message rows of the messages box (the rule is on top of them): the box is docked to the bottom edge,
+// `gap` is the blank rows of the fan-out (the sample of the settings pane draws 1). `rows` is the rows the host gives the pane and `box` the message rows of the messages box (the rule is on top of them): the box is docked to the bottom edge,
 // and when the map does not fit above it the plan cuts the map (see cut below). Without `rows` nothing is cut.
-export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, rows, box = boxRows(DEFAULT_BOX) }: { mode?: Mode; now?: number; cols?: number; rows?: number; box?: number } = {}): Plan {
+export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, rows, box = boxRows(DEFAULT_BOX), gap = MATE_GAP }: { mode?: Mode; now?: number; cols?: number; rows?: number; box?: number; gap?: number } = {}): Plan {
   const n = crew.decks.length
   const gutter = gutterCols(n) <= cols - MIN_TEXT ? gutterCols(n) : 0
   const decks = crew.decks.map((deck): PlanDeck => {
@@ -57,11 +58,11 @@ export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, r
     if (more) lines.push({ kind: 'more', text: `+${more} more` })
     return { deck, collapsed: false, lines, workers }
   })
-  const fan = gutter ? 1 : 0 // the blank row of the fan-out beside the firstmate lines, over the first deck
-  const cut = cutMap(decks, fan, rows, box)
+  const cut = cutMap(decks, gutter ? gap : 0, rows, box)
   const drawn = cut.bare ? 0 : gutter // a map of the header, the firstmate line and the `+N more` line has no lanes
-  const graph = drawn ? new LaneGraph(cut.decks, n, cut.more !== null) : null
-  return { lanes: graph ? graph.rows() : [], gutter: drawn, decks: cut.decks, graph, more: cut.more, dock: cut.dock }
+  const fan = drawn ? cut.gap : 0
+  const graph = drawn ? new LaneGraph(cut.decks, n, cut.more !== null, fan) : null
+  return { lanes: graph ? graph.rows() : [], gutter: drawn, gap: fan, decks: cut.decks, graph, more: cut.more, dock: cut.dock }
 }
 
 // One unit of the map: what the cut drops or keeps whole. A mate line, a worker with its report line, a collapsed deck and
@@ -86,14 +87,17 @@ function unitsOf(decks: PlanDeck[]): Unit[] {
 // that fit above a `+N more` line, in order, and drops the rest whole. N counts the agents of the dropped units, and the line
 // ends in `, W ◆` when W of them wait for the captain, so a waiting agent is never out of sight. The lanes of a second mate below
 // the cut run down to that line (LaneGraph).
-function cutMap(decks: PlanDeck[], fan0: number, rows: number | undefined, want: number) {
-  let fan = fan0
+// The gap of the fan-out gives way first: it shrinks (3, 2, 1, 0) by the rows that the map is too tall, and the cut drops a unit
+// only when the map is too tall with no gap at all.
+function cutMap(decks: PlanDeck[], gap: number, rows: number | undefined, want: number) {
   const units = unitsOf(decks)
-  const body = decks.length ? fan + units.reduce((sum, u) => sum + u.rows, 0) : 0
-  const dock = dockLayout(rows, want, HEAD_ROWS + body)
-  if (!dock.cut || !units.length) return { decks, more: null, hidden: 0, bare: false, dock: { box: dock.box, blanks: dock.blanks } }
-  const bare = dock.budget < HEAD_ROWS + fan + 1 // no room for the fan-out row of the lanes and the `+N more` line: draw the line alone
-  if (bare) fan = 0
+  const body = units.reduce((sum, u) => sum + u.rows, 0)
+  const dock0 = dockLayout(rows, want, HEAD_ROWS + (decks.length ? gap + body : 0))
+  let fan = decks.length ? Math.max(0, gap - Math.max(0, HEAD_ROWS + gap + body - dock0.budget)) : 0 // the rows that the budget leaves over the units, up to the gap
+  const dock = dockLayout(rows, want, HEAD_ROWS + (decks.length ? fan + body : 0))
+  if (!dock.cut || !units.length) return { decks, more: null, hidden: 0, bare: false, gap: fan, dock: { box: dock.box, blanks: dock.blanks } }
+  const bare = dock.budget < HEAD_ROWS + (gap ? 1 : 0) + 1 // no room for a row of the fan-out and the `+N more` line: draw the line alone
+  fan = 0
   const room = Math.max(0, dock.budget - HEAD_ROWS - fan - 1) // the rows for units: the `+N more` line takes one
   let used = 0
   let kept = 0
@@ -108,5 +112,5 @@ function cutMap(decks: PlanDeck[], fan0: number, rows: number | undefined, want:
     return [{ ...d, lines, workers: d.workers!.slice(0, lines.filter((l) => l.kind === 'worker').length) }]
   })
   const more = { text: `+${count} more` + (waiting ? `, ${waiting} ◆` : ''), waiting: waiting > 0 }
-  return { decks: keptDecks, more, hidden: decks.length - keptDecks.length, bare, dock: { box: dock.box, blanks: Math.max(0, dock.budget - HEAD_ROWS - fan - used - 1) } }
+  return { decks: keptDecks, more, hidden: decks.length - keptDecks.length, bare, gap: fan, dock: { box: dock.box, blanks: Math.max(0, dock.budget - HEAD_ROWS - fan - used - 1) } }
 }

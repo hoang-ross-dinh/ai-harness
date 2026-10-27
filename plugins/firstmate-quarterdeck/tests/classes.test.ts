@@ -58,7 +58,7 @@ test('the lane graph is made of Lane and Junction objects that draw themselves',
   const g = new LaneGraph(plan(crew as never, { mode: 'cap', now: 0 }).decks)
   expect(g.lanes[0]).toBeInstanceOf(Lane)
   expect(g.junctions.every((j: unknown) => j instanceof Junction)).toBe(true)
-  expect(g.rows()).toEqual(['│    ', '╰─┬─ ', '  │  ', '  ├─ ', '  │  ', '  └─ ', '     ']) // the junction goes on through the report row of the mate, and the branch through the report row of w1
+  expect(g.rows()).toEqual(['│    ', '│    ', '│    ', '╰─┬─ ', '  │  ', '  ├─ ', '  │  ', '  └─ ', '     ']) // the junction goes on through the report row of the mate, and the branch through the report row of w1
 })
 
 test('the header legend is drawn in the colours of the flight dots, per preset', () => {

@@ -74,7 +74,7 @@ test('the junction and the branch lines of a deck take its identity colour, the 
     expect(fg(d.mateRow + 3, n + 1)).toBe(ids[i]) // the branch goes on through the report row of the first worker
     for (let c = 0; c <= n; c++) if (c < n - i) expect(fg(d.mateRow, c)).toBe(0x808080) // lanes of the mates below on its left
   })
-  for (let c = 0; c < n; c++) expect(fg(0, c)).toBe(0x808080) // the fan-out
+  for (let r = 0; r < 3; r++) for (let c = 0; c < n; c++) expect(fg(r, c)).toBe(0x808080) // the 3 rows of the fan-out
   expect(fg(p.decks[0]!.mateRow!, 2)).toBe(0x808080) // the corner of the first lane
 })
 
@@ -152,5 +152,5 @@ test('the demo draws the identity colours on its junctions through the mod', asy
   const b = journal.blits.at(-1)!
   const words = cellsOf(b.cells)
   const fg = (r: number, c: number) => words[(r * b.columns! + c) * 3 + 1]
-  expect([fg(1, 4), fg(1, 5)]).toEqual([0xd75fd7, 0xd75fd7]) // alpha-mate, 3 mates: the junction at column 4 and its stub
+  expect([fg(3, 4), fg(3, 5)]).toEqual([0xd75fd7, 0xd75fd7]) // alpha-mate, 3 mates: the junction at column 4 and its stub, under the 3 rows of the fan-out
 })

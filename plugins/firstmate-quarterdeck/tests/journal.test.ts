@@ -70,7 +70,7 @@ test('journal: the live pane, two polls with a new message, frames, Escape and t
   await w.clock.advance(2000)
   await $.command.run(COMMAND)
   await w.clock.advance(10_000)
-  check(t.log, { order: { count: 448, hash: 2637886328 }, full: { count: 448, hash: 603211174 } })
+  check(t.log, { order: { count: 458, hash: 617092868 }, full: { count: 458, hash: 1345179661 } })
 })
 
 test('journal: the settings pane, a choice, the legend, Back, Escape and the toggle', async ($, on) => {
@@ -121,7 +121,7 @@ test('journal: the demo, the mode refused during it, the toggle, Escape and the 
   await w.clock.advance(2000)
   await $.command.run({ ...COMMAND, args: 'cap' }) // refused while a demo runs: the live pane must have cleared the demo flag
   await w.clock.advance(1000)
-  check(t.log, { order: { count: 1261, hash: 4199806211 }, full: { count: 1261, hash: 3251201258 } })
+  check(t.log, { order: { count: 1277, hash: 1916636715 }, full: { count: 1277, hash: 2291298667 } })
 })
 
 test('a hung read, Escape and a reopen: the second pane polls once the busy time has passed', async ($, on) => {
