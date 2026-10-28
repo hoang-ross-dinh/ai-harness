@@ -5,10 +5,12 @@ import { PRESETS } from '../hooks/view/theme.js'
 import { DIR, FIRSTMATE_MARK, logParts, NO_MESSAGES, NO_READ, noHome, READING, STATE, stationParts } from '../hooks/view/text.js'
 import { gutterCols } from '../hooks/view/lanes.js'
 import { timeText } from '../hooks/model/time.js'
+import { buildCrew } from '../hooks/model/crew.js'
 import { fit, width } from '../hooks/view/width.js'
 import { plan } from '../hooks/view/plan.js'
 import { logString, stationString } from './helpers/text.ts'
-import { COMMAND, RENDER, START, world as realWorld } from './helpers/host.ts'
+import { COMMAND, NOW, RENDER, START, world as realWorld } from './helpers/host.ts'
+import { walk } from './helpers/tree.ts'
 import { textOf as text } from './helpers/tree.ts'
 import { drawTable as table } from './helpers/ui.ts'
 
@@ -373,4 +375,26 @@ test('the pane draws to the body width its props report', async ($, on) => {
     const rule = lines(tree).find((l) => l.startsWith('── messages'))!
     expect(rule.length).toBe(bodyColumns) // the body width the host reports: no upper limit
   }
+})
+
+// A worker whose window is gone: the pane draws ✓ in the idle colour after a last line of done, and still ✖ in the stopped colour after working.
+test('a gone worker draws ✓ in the idle colour after done, and ✖ after working', () => {
+  const drawn = (status: string) => {
+    const c = buildCrew(
+      {
+        secondmates: '- alpha-mate - Owns alpha. (home: /homes/alpha; scope: alpha; projects: none; added 2026-01-01)\n',
+        windows: ['sess:fm-alpha-mate'],
+        homes: {
+          firstmate: { meta: { 'alpha-mate': 'window=sess:fm-alpha-mate\nkind=secondmate\n' }, status: {}, busy: {}, inbox: {} },
+          'alpha-mate': { meta: { 'alpha-sample': 'window=sess:fm-alpha-sample\nkind=ship\n' }, status: { 'alpha-sample': status }, busy: {}, inbox: {} },
+        },
+      },
+      NOW,
+    )
+    const tree = quarterdeck(table, { crew: c, log: [], now: NOW, mode: 'cap', cols: 50 })
+    return walk(tree).filter((n) => n.type === 'Text' && ['✓ ', '✖ '].includes(n.children?.[0])).map((n) => [n.children[0], n.props.color])
+  }
+  const t = PRESETS.default!
+  expect(drawn('done [at=1767344400]: ready in branch x\n')).toEqual([['✓ ', t.idle.text]])
+  expect(drawn('working [at=1767344400]: on it\n')).toEqual([['✖ ', t.stopped.text]])
 })

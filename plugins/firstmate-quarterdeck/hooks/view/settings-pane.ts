@@ -61,7 +61,7 @@ export const PRESET_ROW: Record<string, string> = { default: 'default', 'high-co
 export const TIPS: Record<string, string> = {
   [PRESET_KEY]: 'Colours of the marks, flights and lanes. mono uses grays only.',
   [TIME_KEY]: 'Time of a message line: relative (5m), clock (10:42) or dynamic (relative for 3 hours, then clock).',
-  [BOX_KEY]: 'Message rows of the box docked at the bottom of the pane, 3 to 15, default 5. The rule above the rows is extra: 5 is five message rows and the rule.',
+  [BOX_KEY]: 'Message rows of the box at the bottom of the pane: 3 to 15, default 5. The rule is extra.',
   [BLINK_KEY]: 'How long the name of the receiver blinks when a message arrives. off turns the blink off.',
   [SPEED_KEY]: 'Length of one blink step (on, then off) in milliseconds. It does not change the blink time.',
   [STYLE_KEY]: 'How the name looks while the blink is on: reverse, colour pulse, underline or dim.',

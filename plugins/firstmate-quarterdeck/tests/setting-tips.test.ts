@@ -14,20 +14,19 @@ const flat = (card: any) => textOf(card).replace(/\s+/g, ' ').trim()
 test('every row of choices has one short meaning, and the Box one is the captain\'s', () => {
   expect(Object.keys(TIPS).sort()).toEqual([...ROWS].sort())
   for (const text of Object.values(TIPS)) expect(text.length).toBeLessThanOrEqual(160)
-  expect(TIPS[BOX_KEY]).toBe('Message rows of the box docked at the bottom of the pane, 3 to 15, default 5. The rule above the rows is extra: 5 is five message rows and the rule.')
+  expect(TIPS[BOX_KEY]).toBe('Message rows of the box at the bottom of the pane: 3 to 15, default 5. The rule is extra.')
 })
 
 test('the pane has 7 cards, one in the hover group of each row of choices, and none for Legend…', () => {
   const tree = draw()
   const cards = cardsOf(tree)
   expect(cards).toHaveLength(7)
-  for (const [i, prefix] of ROWS.entries()) {
+  for (const prefix of ROWS) {
     const scope = 'tip-' + prefix
     const rows = walk(tree).filter((n) => n.type === 'Box' && n.props.hover?.scope === scope && n.props.position !== 'absolute')
     expect(rows.length).toBeGreaterThan(0) // the row of choices is in the group
     expect(cards.find((c) => c.props.hover.scope === scope)).toBeDefined()
     expect(flat(cards.find((c) => c.props.hover.scope === scope))).toBe(TIPS[prefix])
-    expect(i).toBeLessThan(7)
   }
   const legend = walk(tree).find((n) => n.props?.key === LEGEND_KEY)
   expect(legend.props.hover).toBeUndefined()
@@ -69,4 +68,32 @@ test('a narrow pane wraps a row of choices, and the card stands under the last l
   expect(style.length).toBeGreaterThan(1)
   const before = (n: any) => walk(tree).indexOf(n)
   expect(before(style.at(-1))).toBeGreaterThan(before(style[0]))
+})
+
+test('no card ends in an ellipsis at 24 and 30 columns: the whole meaning shows', () => {
+  for (const cols of [24, 30, 50]) {
+    for (const c of cardsOf(draw(cols))) {
+      expect(flat(c).endsWith('…')).toBe(false)
+      expect(flat(c).replace(/ /g, '')).toBe(TIPS[c.props.hover.scope.slice(4)]!.replace(/ /g, '')) // nothing is lost at a break
+    }
+  }
+})
+
+test('at 30 columns each card top is the number of rows above the next element', () => {
+  const tree = draw(30)
+  const kids = tree.children.filter((n: any) => n.props?.position !== 'absolute')
+  const rowsTo = (stop: (n: any) => boolean) => {
+    let rows = 0
+    for (const k of kids) {
+      if (stop(k)) return rows
+      rows += treeRows(k as Tree)
+    }
+    return rows
+  }
+  const top = (prefix: string) => cardsOf(tree).find((c) => c.props.hover.scope === 'tip-' + prefix).props.top
+  const first = (key: string) => (n: any) => walk(n).some((m) => m.props?.key?.startsWith?.(key))
+  expect(top(PRESET_KEY)).toBe(rowsTo(first(TIME_KEY)))
+  expect(top(TIME_KEY)).toBe(rowsTo(first(BOX_KEY)))
+  expect(top(BOX_KEY)).toBe(rowsTo((n) => textOf(n).startsWith('── Motion')))
+  expect(top(REFRESH_KEY)).toBe(rowsTo((n) => textOf(n).startsWith('── sample')))
 })

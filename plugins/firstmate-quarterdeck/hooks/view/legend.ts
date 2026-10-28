@@ -27,7 +27,7 @@ export class Legend {
     const row = (marks: Seg[], meaning: string): Seg[] => [...marks, { text: '  ' + meaning, dim: true }]
     return [
       row([{ text: FIRSTMATE_MARK, color: t.working.text }], 'firstmate'),
-      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped', finished: 'finished (done, window closed)' }).map(([k, m]) => row([{ text: STATE[k as State].mark, color: stateColour(t, k as State) }], m)),
+      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped', finished: 'finished (done, gone)' }).map(([k, m]) => row([{ text: STATE[k as State].mark, color: stateColour(t, k as State) }], m)),
       row([{ text: DIR.down.mark, color: t.down.text }], 'instruction (messages)'),
       row([{ text: DIR.up.mark, color: t.up.text }], 'report (messages)'),
       row(dots('down'), 'instruction, moving down'),
