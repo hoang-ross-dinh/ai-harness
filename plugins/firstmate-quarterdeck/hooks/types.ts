@@ -1,6 +1,6 @@
 // Shared shapes of the quarterdeck. Types only: every import of this file is `import type`, so nothing here exists at run time.
 
-export type State = 'working' | 'idle' | 'waiting' | 'stopped'
+export type State = 'working' | 'idle' | 'waiting' | 'stopped' | 'finished'
 export type Role = 'fm' | 'sm' | 'w'
 export type Dir = 'down' | 'up'
 export type Mode = 'collapse' | 'cap'

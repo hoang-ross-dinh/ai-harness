@@ -14,38 +14,38 @@ const legendRows = (name: string, cols = 50) => new Legend((PRESETS as any)[name
 const colourOf = (row: any, i: number) => row.children[i].props.color
 
 const MEANINGS = [
-  '⎈  firstmate', '●  working', '○  idle', '◆  waiting for your answer', '✖  stopped', '▼  instruction (messages)', '▲  report (messages)',
+  '⎈  firstmate', '●  working', '○  idle', '◆  waiting for your answer', '✖  stopped', '✓  finished (done, window closed)', '▼  instruction (messages)', '▲  report (messages)',
   '●•∙·  instruction, moving down', '●•∙·  report, moving up', '┬─  second mate junction', '│  lane',
 ]
 
 test('the legend has one row per symbol, mark then meaning', () => {
   const rows = legendRows('default')
-  expect(rows).toHaveLength(12)
-  expect(rows.slice(0, 11).map(textOf)).toEqual(MEANINGS)
-  expect(textOf(rows[11])).toBe('alpha-mate  name colour = its deck')
+  expect(rows).toHaveLength(13)
+  expect(rows.slice(0, 12).map(textOf)).toEqual(MEANINGS)
+  expect(textOf(rows[12])).toBe('alpha-mate  name colour = its deck')
 })
 
 test('every row is drawn in the colours of the preset', () => {
   for (const name of PRESET_NAMES) {
     const t: any = (PRESETS as any)[name]
     const rows = legendRows(name)
-    expect([1, 2, 3, 4].map((i) => colourOf(rows[i], 0))).toEqual([t.working.text, t.idle.text, t.waiting.text, t.stopped.text])
-    expect(colourOf(rows[5], 0)).toBe(t.down.text)
-    expect(colourOf(rows[6], 0)).toBe(t.up.text)
-    for (const [i, dir] of [[7, 'down'], [8, 'up']] as const) {
+    expect([1, 2, 3, 4, 5].map((i) => colourOf(rows[i], 0))).toEqual([t.working.text, t.idle.text, t.waiting.text, t.stopped.text, t.idle.text]) // finished has no colour of its own: the idle one
+    expect(colourOf(rows[6], 0)).toBe(t.down.text)
+    expect(colourOf(rows[7], 0)).toBe(t.up.text)
+    for (const [i, dir] of [[8, 'down'], [9, 'up']] as const) {
       const cs = [0, 1, 2, 3].map((j) => colourOf(rows[i], j))
       expect(cs[0]).toBe(hex(t[dir].rgb)) // the head is the full colour of the dot
       expect(new Set(cs).size).toBe(4) // and the trail fades
     }
-    expect(colourOf(rows[10], 0)).toBe(t.lane.text)
-    const mate = rows[11].children[0].props
+    expect(colourOf(rows[11], 0)).toBe(t.lane.text)
+    const mate = rows[12].children[0].props
     expect(mate.color).toBe(t.identity[0]?.text) // the colour of the first deck, or none
-    expect(colourOf(rows[9], 0)).toBe(t.identity[0]?.text ?? t.lane.text)
+    expect(colourOf(rows[10], 0)).toBe(t.identity[0]?.text ?? t.lane.text)
   }
-  expect(colourOf(legendRows('default')[11], 0)).toBe('#d75fd7')
-  expect(colourOf(legendRows('monochrome')[11], 0)).toBeUndefined()
-  expect(textOf(legendRows('monochrome')[11])).toBe('alpha-mate  no colour of its own here')
-  expect(legendRows('default')[7].children[0].props.color).not.toBe(legendRows('high-contrast')[7].children[0].props.color)
+  expect(colourOf(legendRows('default')[12], 0)).toBe('#d75fd7')
+  expect(colourOf(legendRows('monochrome')[12], 0)).toBeUndefined()
+  expect(textOf(legendRows('monochrome')[12])).toBe('alpha-mate  no colour of its own here')
+  expect(legendRows('default')[8].children[0].props.color).not.toBe(legendRows('high-contrast')[8].children[0].props.color)
 })
 
 test('every legend row fits the pane at 50, 45, 30 and 24 columns', () => {
@@ -85,7 +85,7 @@ test('exactly one element holds the ring at the opening: the saved preset, or Le
   expect(autos('legend')).toEqual(['legend']) // the live run showed the preset winning when both had it
 })
 
-test('the legend pane has a title, a hint, the 12 rows and a Back button, in the colours of the preset, at every width', () => {
+test('the legend pane has a title, a hint, the 13 rows and a Back button, in the colours of the preset, at every width', () => {
   for (const name of PRESET_NAMES) for (const cols of [24, 50, 140]) {
     const tree: any = legendPane(table, { theme: (PRESETS as any)[name], cols })
     const lines = tree.children.map(textOf)
@@ -95,8 +95,8 @@ test('the legend pane has a title, a hint, the 12 rows and a Back button, in the
     expect(tree.children.at(-1).props).toMatchObject({ key: 'back', label: '← Back', autoFocus: true })
     for (const l of lines) expect(width(l)).toBeLessThanOrEqual(cols)
   }
-  const rows = (legendPane(table, { theme: PRESETS.monochrome!, cols: 50 }) as any).children.slice(2, 14).map(textOf)
-  expect(rows[11]).toBe('alpha-mate  no colour of its own here') // monochrome has no identity colour
+  const rows = (legendPane(table, { theme: PRESETS.monochrome!, cols: 50 }) as any).children.slice(2, 15).map(textOf)
+  expect(rows[12]).toBe('alpha-mate  no colour of its own here') // monochrome has no identity colour
   expect(rows[0]).toBe('⎈  firstmate')
 })
 

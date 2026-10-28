@@ -1,7 +1,7 @@
 // quarterdeck legend: the rows that explain every symbol, and the pane of its own that draws them. Pure, takes the element table `ui`.
 import type { Dir, SettingsUi, State, Theme, Ui } from '../types.js'
 import { DOT_MARKS, trailColours } from './anim.js'
-import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, WRAP } from './text.js'
+import { COLUMNS, DIR, FIRSTMATE_MARK, STATE, WRAP, stateColour } from './text.js'
 import { fit, fitSegments } from './width.js'
 import { identityOf } from './theme.js'
 
@@ -27,7 +27,7 @@ export class Legend {
     const row = (marks: Seg[], meaning: string): Seg[] => [...marks, { text: '  ' + meaning, dim: true }]
     return [
       row([{ text: FIRSTMATE_MARK, color: t.working.text }], 'firstmate'),
-      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped' }).map(([k, m]) => row([{ text: STATE[k as State].mark, color: t[k as State].text }], m)),
+      ...Object.entries({ working: 'working', idle: 'idle', waiting: 'waiting for your answer', stopped: 'stopped', finished: 'finished (done, window closed)' }).map(([k, m]) => row([{ text: STATE[k as State].mark, color: stateColour(t, k as State) }], m)),
       row([{ text: DIR.down.mark, color: t.down.text }], 'instruction (messages)'),
       row([{ text: DIR.up.mark, color: t.up.text }], 'report (messages)'),
       row(dots('down'), 'instruction, moving down'),

@@ -83,7 +83,7 @@ test('names resolve with aliases, and an unknown name or a bad stored value give
 })
 
 test('the marks do not change with the preset', () => {
-  expect(Object.values(STATE).map((s: any) => s.mark)).toEqual(['●', '○', '◆', '✖'])
+  expect(Object.values(STATE).map((s: any) => s.mark)).toEqual(['●', '○', '◆', '✖', '✓'])
   expect([DIR.down.mark, DIR.up.mark]).toEqual(['▼', '▲'])
 })
 

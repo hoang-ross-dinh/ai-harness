@@ -66,7 +66,7 @@ export const TOUR: Scenario = {
     // 25-37 s: a worker asks, its second mate asks the captain, the captain answers, and both resume
     report(25, 'alpha-worker-3', 'waiting', 'need a decision'),
     report(26, 'alpha-mate', 'waiting', 'option B or C?'),
-    report(27, 'beta-worker-2', 'idle', 'option A passes'),
+    report(27, 'beta-worker-2', 'working', 'option A passes'), // not done: the window that closes at 37 s is a stop, not a finish
     report(28, 'beta-mate', 'idle', 'option A done'),
     age(30, 'gamma-mate', 12), // gamma-mate has been quiet for 12 minutes from here on
     down(32, 'alpha-mate', 'choose option B'),

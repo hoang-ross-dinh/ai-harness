@@ -26,7 +26,10 @@ export const STATE: Record<State, { mark: string }> = {
   idle: { mark: '○' },
   waiting: { mark: '◆' },
   stopped: { mark: '✖' },
+  finished: { mark: '✓' },
 }
+// The preset has no colour of its own for finished: the mark takes the idle colour, and its shape carries the meaning.
+export const stateColour = (theme: Theme, state: State) => theme[state === 'finished' ? 'idle' : state].text
 export const FIRSTMATE_MARK = '⎈'
 export const DIR: Record<Dir, { mark: string }> = { down: { mark: '▼' }, up: { mark: '▲' } }
 
@@ -38,7 +41,7 @@ export function stationParts(a: Pick<Station, 'name' | 'state' | 'age' | 'last'>
   const tail = [a.age, last].filter(Boolean).join('  ')
   const mark = (isFirstmate ? FIRSTMATE_MARK : s.mark) + ' '
   const [m, name = '', t = ''] = fitSegments([mark, clean(a.name), tail ? '  ' + tail : ''], cols)
-  return { mark: m, color: theme[key].text, name, tail: t }
+  return { mark: m, color: stateColour(theme, key), name, tail: t }
 }
 
 // A worker has a second line when it has a report: the report, indented under the name.

@@ -9,7 +9,7 @@ const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
 const CAP_WORKERS = 2
 const MAX_ACTIVE = 3 // the active workers an open deck keeps while the pane is too short for the map
 export const HEAD_ROWS = 2 // the header and the firstmate line, above the decks
-const URGENCY: Record<string, number> = { waiting: 0, stopped: 1, working: 2, idle: 3 }
+const URGENCY: Record<string, number> = { waiting: 0, stopped: 1, working: 2, idle: 3, finished: 4 }
 
 // The `n` most urgent workers, in feed order.
 function pickByUrgency(workers: Station[], n: number) {

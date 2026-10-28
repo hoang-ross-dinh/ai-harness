@@ -100,7 +100,8 @@ export function buildCrew(files: CrewInput = {}, now = Date.now()): Crew {
     const permission = marker && marker.at >= activeAt && !['done', 'failed', 'cancelled'].includes(st.last?.state ?? '') ? marker : null
     const gone = busy === 'ended' || (windows && meta.window && !windows.has(meta.window))
     const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
-    const state = gone ? 'stopped' : st.open || permission ? 'waiting' : activity
+    // Gone after a last line of done (or ready) is a finished agent, not a crash. Only the last line counts.
+    const state = gone ? (['done', 'ready'].includes(st.last?.state ?? '') ? 'finished' : 'stopped') : st.open || permission ? 'waiting' : activity
     const parent = homeId
     const role = roleOfKind(kind)
     const parentRole = homeId === KEY ? 'fm' : 'sm'

@@ -101,7 +101,7 @@ test('journal: the settings pane, a choice, the legend, Back, Escape and the tog
   await $.command.run(SETTINGS)
   await $.command.run({ ...SETTINGS, args: 'monochrome' })
   await w.clock.advance(1000)
-  check(t.log, { order: { count: 154, hash: 2001377659 }, full: { count: 154, hash: 3711169571 } })
+  check(t.log, { order: { count: 154, hash: 2001377659 }, full: { count: 154, hash: 3743789466 } })
 })
 
 test('journal: the demo, the mode refused during it, the toggle, Escape and the live pane replacing it', async ($, on) => {

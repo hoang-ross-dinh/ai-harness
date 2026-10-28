@@ -28,7 +28,7 @@ const wide = (cp: number) => KNOWN_WIDE.has(String.fromCodePoint(cp))
 
 test('every mark is one code point and one column wide', () => {
   const marks = [FIRSTMATE_MARK, ...Object.values(STATE).map((s: { mark: string }) => s.mark), DIR.down.mark, DIR.up.mark]
-  expect(marks).toEqual(['⎈', '●', '○', '◆', '✖', '▼', '▲'])
+  expect(marks).toEqual(['⎈', '●', '○', '◆', '✖', '✓', '▼', '▲'])
   for (const m of [...marks, ...'│╰─┬├└']) {
     expect([...m]).toHaveLength(1)
     expect(wide(m.codePointAt(0)!)).toBe(false)
@@ -36,7 +36,7 @@ test('every mark is one code point and one column wide', () => {
 })
 
 test('marks and the default colours follow the spec', () => {
-  expect(Object.values(STATE).map((s: { mark: string }) => s.mark)).toEqual(['●', '○', '◆', '✖'])
+  expect(Object.values(STATE).map((s: { mark: string }) => s.mark)).toEqual(['●', '○', '◆', '✖', '✓'])
   const d = PRESETS.default
   expect([d!.working.text, d!.idle.text, d!.waiting.text, d!.stopped.text, d!.down.text, d!.up.text]).toEqual(['green', 'gray', 'yellow', 'red', '#87afff', '#00d75f'])
 })
