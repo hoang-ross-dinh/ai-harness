@@ -4,7 +4,7 @@ Every worker whose window is gone shows the same red `✖`, so a worker that rep
 
 ## What Changes
 
-- **Finished mark.** WHEN an agent is gone and the state of its last status line is `done` or `ready`, the pane draws a dim `✓` in place of `✖`. Gone with any other last line (or none) keeps the red `✖`. The mod reads only the records it already reads: the status log, the busy-state record and the tmux window list.
+- **Finished mark.** WHEN an agent is gone and the state of its last status line is `done` or `ready`, the pane draws a `✓` in the idle colour of the preset in place of `✖`. Gone with any other last line (or none) keeps the red `✖`. The mod reads only the records it already reads: the status log, the busy-state record and the tmux window list.
 - **Setting tooltips.** WHILE the pointer is on a row of the settings pane (Preset, Time, Box, Blink, Speed, Style, Refresh), a card shows one short meaning of that row. The card is the declarative hover card of the live pane, drawn with the same `cardRows`.
 - The legend gains the `✓` row, and the `✖` row reads `stopped` with no change of mark. Bump the plugin to 0.3.3.
 
@@ -22,7 +22,7 @@ Each decision has a requirement and a scenario. The proposal in each line is wha
 - **D2. What "gone" means.** Gone is the existing stopped test: busy-state `event=session-end`, or a tmux window that is no longer listed. Both count for `✓`.
 - **D3. `failed` and `cancelled`.** Gone with a last line of `failed` or `cancelled` keeps the red `✖` (an unexpected stop).
 - **D4. Second mates.** The same rule serves second mates and workers. A mate that reported `done` and has no window shows `✓`.
-- **D5. Colour.** `✓` takes the `idle` colour of the preset and adds no new role to the four presets. The shape carries the meaning, as the other marks do. The alternative is a `finished` role in each preset, with its own contrast test.
+- **D5. Colour. DECIDED by the captain: keep the idle colour.** `✓` takes the `idle` colour of the preset, with no dim attribute and no new role in the four presets. The shape carries the meaning, as the other marks do.
 - **D6. Same glyph, other pane.** The settings pane marks the saved choice with ` ✓`. The two never share a pane, and the legend row names the meaning.
 - **D7. Priority.** A finished agent is not urgent: it does not stop a deck from collapsing, and the cap mode ranks it after idle.
 - **D8. Trigger of the tooltip.** The card shows on hover only. A card that stays open while the ring walks the choices would cover the rows and the sample that the ring is previewing, so keyboard-only use shows no card. The alternative is a card on focus that replaces the hover card.

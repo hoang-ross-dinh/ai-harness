@@ -24,7 +24,7 @@ In any other directory the live `/quarterdeck` stays off. A toast says so once p
 
 ## The pane
 
-- A worker or second mate that is gone (its window is closed or its session ended) shows a red `✖` when it stopped unexpectedly, and a dim `✓` when the last line of its status log says `done` or `ready`.
+- A worker or second mate that is gone (its window is closed or its session ended) shows a red `✖` when it stopped unexpectedly, and a `✓` in the idle colour of the preset when the last line of its status log says `done` or `ready`.
 - The **messages box** (the rule `── messages ──` and the newest messages under it, each with a time, the sender, the receiver and the start of the text) is docked to the bottom edge of the pane at a fixed height. Blank rows sit between the agents map and the box, so the box does not move when agents come and go.
 - The **Box** setting is the number of message rows: 3, 4, 5, 6, 8, 10, 12 or 15 (default 5). The rule is extra, so the default box is 6 rows high.
 - The **Time** setting is the time text of a message: `relative` (`now`, `45s`, `12m`, `2h40m`, `2d`), `clock` (`10:42`, and `17 Oct 10:42` for another day) or `dynamic` (default: relative under 3 hours, then the clock). The text advances at each refresh of the records.
