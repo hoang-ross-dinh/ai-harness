@@ -16,19 +16,20 @@ Every worker whose window is gone shows the same red `✖`, so a worker that rep
 
 ## Open decisions for the captain
 
-Each decision has a requirement and a scenario. The proposal in each line is what the code does now. Say which one to change.
+Each decision has a requirement and a scenario. The captain delegated D1-D4, D6-D8, D10 and D11 to the worker: each took the option that the code already has (the smaller one, none adds scope). D9 is checked live. D12 is new and stays open.
 
-- **D1. `ready`.** The status states firstmate writes are `working`, `needs-decision`, `blocked`, `paused`, `done`, `failed` and `resolved`. `ready` is not one of them (`ready in branch …` is the text of a `done` line). The rule matches both words as the captain asked. Matching `ready` has no effect until a worker writes that state.
-- **D2. What "gone" means.** Gone is the existing stopped test: busy-state `event=session-end`, or a tmux window that is no longer listed. Both count for `✓`.
-- **D3. `failed` and `cancelled`.** Gone with a last line of `failed` or `cancelled` keeps the red `✖` (an unexpected stop).
-- **D4. Second mates.** The same rule serves second mates and workers. A mate that reported `done` and has no window shows `✓`.
+- **D1. ready. DECIDED (worker, delegated): option in the code kept.** The status states firstmate writes are `working`, `needs-decision`, `blocked`, `paused`, `done`, `failed` and `resolved`. `ready` is not one of them (`ready in branch …` is the text of a `done` line). The rule matches both words as the captain asked. Matching `ready` has no effect until a worker writes that state.
+- **D2. What "gone" means. DECIDED (worker, delegated): option in the code kept.** Gone is the existing stopped test: busy-state `event=session-end`, or a tmux window that is no longer listed. Both count for `✓`.
+- **D3. `failed` and `cancelled`. DECIDED (worker, delegated): option in the code kept.** Gone with a last line of `failed` or `cancelled` keeps the red `✖` (an unexpected stop).
+- **D4. Second mates. DECIDED (worker, delegated): option in the code kept.** The same rule serves second mates and workers. A mate that reported `done` and has no window shows `✓`.
 - **D5. Colour. DECIDED by the captain: keep the idle colour.** `✓` takes the `idle` colour of the preset, with no dim attribute and no new role in the four presets. The shape carries the meaning, as the other marks do.
-- **D6. Same glyph, other pane.** The settings pane marks the saved choice with ` ✓`. The two never share a pane, and the legend row names the meaning.
-- **D7. Priority.** A finished agent is not urgent: it does not stop a deck from collapsing, and the cap mode ranks it after idle.
-- **D8. Trigger of the tooltip.** The card shows on hover only. A card that stays open while the ring walks the choices would cover the rows and the sample that the ring is previewing, so keyboard-only use shows no card. The alternative is a card on focus that replaces the hover card.
-- **D9. Not verified live.** The worker had no host session. Not seen in a real pane: the hover on a row that holds `Button`s, and an absolute card inside a pane that scrolls (below 40 columns). The tests draw the real tree through the same `settingsPane()` as the host.
-- **D11. Demo edit.** The demo tour closed the window of `beta-worker-2` after a `done` report, which would now draw `✓`. To keep the demo crash a red `✖`, its report at 27 s changed from `idle` to `working` (`hooks/data/scenario.ts`). The demo therefore does not show `✓`.
-- **D10. Reach of the hover.** The hover group is the whole row of choices, not only its label, because below 40 columns the label has no box of its own.
+- **D6. Same glyph, other pane. DECIDED (worker, delegated): option in the code kept.** The settings pane marks the saved choice with ` ✓`. The two never share a pane, and the legend row names the meaning.
+- **D7. Priority. DECIDED (worker, delegated): option in the code kept.** A finished agent is not urgent: it does not stop a deck from collapsing, and the cap mode ranks it after idle.
+- **D8. Trigger of the tooltip. DECIDED (worker, delegated): option in the code kept.** The card shows on hover only. A card that stays open while the ring walks the choices would cover the rows and the sample that the ring is previewing, so keyboard-only use shows no card. The alternative is a card on focus that replaces the hover card.
+- **D9. Checked live (2026-10-28).** The mod ran in a real Claude Code host (v2.1.312) in a private tmux server, with an SGR mouse motion event sent for the hover. The card shows on hover on a row that holds buttons, at 50 columns and in the scrolled pane at 39 and 30 columns. Evidence is in `tasks.md` (4.3). One limit was found: see D12.
+- **D12. Card clipped at the bottom edge of a narrow pane. OPEN.** Under 40 columns the pane scrolls inside a short window. WHEN the hovered row is at the bottom edge of the visible rows, the card stands below the row and the window clips it (39 columns: one row of two is visible, 30 columns: none). The card shows in full after the captain scrolls the row up. The smaller option, kept: leave as is. The alternative adds scope (a card above the row when the rows below are out of view, which needs the scroll offset).
+- **D11. Demo edit. DECIDED (worker, delegated): option in the code kept.** The demo tour closed the window of `beta-worker-2` after a `done` report, which would now draw `✓`. To keep the demo crash a red `✖`, its report at 27 s changed from `idle` to `working` (`hooks/data/scenario.ts`). The demo therefore does not show `✓`.
+- **D10. Reach of the hover. DECIDED (worker, delegated): option in the code kept.** The hover group is the whole row of choices, not only its label, because below 40 columns the label has no box of its own.
 
 ## Capabilities
 
