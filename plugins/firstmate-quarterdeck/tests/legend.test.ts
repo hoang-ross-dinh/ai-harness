@@ -59,7 +59,7 @@ test('every legend row fits the pane at 50, 45, 30 and 24 columns', () => {
 
 test('the settings pane ends with a Legend… button after the sample, and its rows are PICKER_ROWS', () => {
   const tree: any = settingsPane(table, { saved: 'default', picked: 'default', cols: 50, press: () => {} })
-  const kids = tree.children
+  const kids = tree.children.filter((n: any) => n.props?.position !== 'absolute') // the cards of the rows come after the button
   const last = kids.at(-1)
   expect(last.type).toBe('Button')
   expect(last.props).toMatchObject({ key: 'legend', label: 'Legend…', plain: true })

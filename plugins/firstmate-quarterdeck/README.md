@@ -20,10 +20,11 @@ In any other directory the live `/quarterdeck` stays off. A toast says so once p
 
 - `/quarterdeck` opens or closes the live pane. `/quarterdeck cap` and `/quarterdeck collapse` set the layout mode. In collapse mode, when the pane is too short for the map, an open deck shows at most 3 active workers and the idle ones behind one `+N idle` line.
 - `/quarterdeck-demo` runs an invented crew. It reads no record and works in any directory.
-- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, a Time row and a Box row, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
+- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, a Time row and a Box row, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. While the pointer is on a row of choices, a card shows a short meaning of the row (a terminal that does not report mouse motion shows no card). It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
 
 ## The pane
 
+- A worker or second mate that is gone (its window is closed or its session ended) shows a red `✖` when it stopped unexpectedly, and a dim `✓` when the last line of its status log says `done` or `ready`.
 - The **messages box** (the rule `── messages ──` and the newest messages under it, each with a time, the sender, the receiver and the start of the text) is docked to the bottom edge of the pane at a fixed height. Blank rows sit between the agents map and the box, so the box does not move when agents come and go.
 - The **Box** setting is the number of message rows: 3, 4, 5, 6, 8, 10, 12 or 15 (default 5). The rule is extra, so the default box is 6 rows high.
 - The **Time** setting is the time text of a message: `relative` (`now`, `45s`, `12m`, `2h40m`, `2d`), `clock` (`10:42`, and `17 Oct 10:42` for another day) or `dynamic` (default: relative under 3 hours, then the clock). The text advances at each refresh of the records.
