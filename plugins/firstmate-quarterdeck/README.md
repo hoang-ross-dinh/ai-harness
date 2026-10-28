@@ -20,7 +20,7 @@ In any other directory the live `/quarterdeck` stays off. A toast says so once p
 
 - `/quarterdeck` opens or closes the live pane. `/quarterdeck cap` and `/quarterdeck collapse` set the layout mode. In collapse mode, when the pane is too short for the map, an open deck shows at most 3 active workers and the idle ones behind one `+N idle` line.
 - `/quarterdeck-demo` runs an invented crew. It reads no record and works in any directory.
-- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, a Time row and a Box row, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. While the pointer is on a row of choices, a card shows a short meaning of the row (a terminal that does not report mouse motion shows no card). It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
+- `/quarterdeck-settings` opens the settings pane (a Preset row for the colours, a Time row and a Box row, then the blink time, speed and style, and the refresh interval, with a short sample). The saved choice of a row is marked `✓`. The `Legend…` button opens the legend of every symbol in a pane of its own, and Esc or `← Back` returns to the settings. While the pointer is on a row of choices, a card shows a short meaning of the row (a terminal that does not report mouse motion shows no card; hover on a row of buttons and the card in a pane that scrolls, below 40 columns, are not verified in a live pane yet). It works in any directory. `/quarterdeck-settings <preset>` sets a colour preset at once.
 
 ## The pane
 

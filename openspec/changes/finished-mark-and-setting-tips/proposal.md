@@ -27,6 +27,7 @@ Each decision has a requirement and a scenario. The proposal in each line is wha
 - **D7. Priority.** A finished agent is not urgent: it does not stop a deck from collapsing, and the cap mode ranks it after idle.
 - **D8. Trigger of the tooltip.** The card shows on hover only. A card that stays open while the ring walks the choices would cover the rows and the sample that the ring is previewing, so keyboard-only use shows no card. The alternative is a card on focus that replaces the hover card.
 - **D9. Not verified live.** The worker had no host session. Not seen in a real pane: the hover on a row that holds `Button`s, and an absolute card inside a pane that scrolls (below 40 columns). The tests draw the real tree through the same `settingsPane()` as the host.
+- **D11. Demo edit.** The demo tour closed the window of `beta-worker-2` after a `done` report, which would now draw `✓`. To keep the demo crash a red `✖`, its report at 27 s changed from `idle` to `working` (`hooks/data/scenario.ts`). The demo therefore does not show `✓`.
 - **D10. Reach of the hover.** The hover group is the whole row of choices, not only its label, because below 40 columns the label has no box of its own.
 
 ## Capabilities
