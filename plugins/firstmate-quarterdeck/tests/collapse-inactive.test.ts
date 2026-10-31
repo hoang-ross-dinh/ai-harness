@@ -100,3 +100,16 @@ test('D4: no hidden worker, no line; a quiet deck stays one line', () => {
   expect(names(p, 0)).toEqual(['mate-0', 'w0-0', 'w0-1', 'w0-2'])
   expect(p.decks[1]!.collapsed).toBe(true)
 })
+
+test('F2: hidden workers that wait add `, W ◆` to the deck line, and the cut counts them', () => {
+  const crew = crewOf([['waiting', 'waiting', 'waiting', 'waiting', 'waiting']])
+  const p = plan(crew, { now: NOW, rows: 13, box: 5 })
+  expect(names(p, 0)).toEqual(['mate-0', 'w0-0', 'w0-1', 'w0-2', '+2 more, 2 ◆'])
+  expect(p.decks[0]!.lines.at(-1)).toMatchObject({ kind: 'more', waiting: true })
+  // a pane that cuts the deck drops the line and counts the hidden workers that wait: 2 hidden + the units dropped with it
+  const cut = plan(crew, { now: NOW, rows: 12, box: 5 })
+  expect(cut.more!.text).toBe('+3 more, 3 ◆') // w0-2 and the line with its 2 hidden workers
+  // no waiting worker among the hidden ones: no marker
+  const none = plan(crewOf([['working', 'working', 'working', 'working', 'waiting']]), { now: NOW, rows: 13, box: 5 })
+  expect(names(none, 0).at(-1)).toBe('+2 more')
+})

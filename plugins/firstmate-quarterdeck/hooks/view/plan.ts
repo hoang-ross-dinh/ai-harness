@@ -55,6 +55,7 @@ export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, r
     if (mode === 'collapse' && isQuiet(deck, now)) return { deck, collapsed: true, lines: [], text: collapsedString(deck, now, cols - gutter) }
     let workers = deck.workers
     let more = ''
+    let waiting = 0
     if (mode === 'cap' && workers.length > CAP_WORKERS) {
       // The urgency picks WHICH workers are drawn (waiting, stopped and working first); they are drawn in feed order, so a
       // change of state never moves a worker.
@@ -65,10 +66,14 @@ export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, r
       const active = deck.workers.filter((w) => w.state !== 'idle')
       workers = pickByUrgency(active, MAX_ACTIVE)
       const hidden = deck.workers.length - workers.length
-      if (hidden) more = active.length > MAX_ACTIVE ? `+${hidden} more` : `+${hidden} idle`
+      if (hidden) {
+        waiting = waits(...deck.workers.filter((w) => !workers.includes(w)))
+        more = active.length > MAX_ACTIVE ? `+${hidden} more` : `+${hidden} idle`
+        if (waiting) more += `, ${waiting} ◆`
+      }
     }
     const lines: Line[] = [{ kind: 'mate', a: deck.mate }, ...workers.map((a): Line => ({ kind: 'worker', a }))]
-    if (more) lines.push({ kind: 'more', text: more })
+    if (more) lines.push({ kind: 'more', text: more, ...(waiting && { waiting: true }) })
     return { deck, collapsed: false, lines, workers }
   })
   const fit = gutter ? gap : 0

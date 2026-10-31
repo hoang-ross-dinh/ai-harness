@@ -38,7 +38,7 @@ export interface Rgb { text: string; rgb: number }
 export interface Theme { label: string; working: Rgb; idle: Rgb; waiting: Rgb; stopped: Rgb; down: Rgb; up: Rgb; lane: Rgb; identity: Rgb[]; noPulse?: true }
 export type Cell = readonly [row: number, col: number]
 export interface FlightPath { key: 'lanes'; id: string; rows: number; cells: Cell[] }
-export type Line = { kind: 'mate'; a: Station } | { kind: 'worker'; a: Station } | { kind: 'more'; text: string }
+export type Line = { kind: 'mate'; a: Station } | { kind: 'worker'; a: Station } | { kind: 'more'; text: string; waiting?: boolean }
 // The `+N more` line of the map cut by the dock: its text, and whether it ends in `◆` (a hidden agent waits for the captain).
 export interface MoreLine { text: string; waiting: boolean }
 // How the rows of the pane are shared: the box height (its message rows and the rule) and the blank rows between the map and the box.

@@ -92,7 +92,7 @@ export class Deck {
       const key = stKey(i, j)
       if (l.kind === 'mate') return this.mate(ui, key, l.a, cols - gutter)
       if (l.kind === 'worker') return this.worker(ui, key, l.a, cols - gutter)
-      return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + fit(l.text, cols - gutter - 1)] })
+      return moreText(ui, key, l.text, l.waiting === true, cols - gutter, theme)
     }).flat()
   }
 
