@@ -48,6 +48,18 @@ export class Station {
   }
 }
 
+// A `+N more` line: dim, one column in like the cap line, and its `◆` in the waiting colour when a hidden agent waits.
+export function moreText(ui: Ui, key: string, line: string, waiting: boolean, cols: number, theme: Theme = DEFAULT_THEME) {
+  const { Text } = ui
+  cols -= 1 // the indent
+  // A line too wide for the column loses its count first and its words next, never its `◆`.
+  const bare = line.replace(/, \d+ ◆$/, '')
+  const text = !waiting || width(line) <= cols ? fit(line, cols) : width(bare + ' ◆') <= cols ? bare + ' ◆' : fit(bare, cols - 2) + ' ◆'
+  const at = waiting ? text.lastIndexOf('◆') : -1
+  if (at < 0) return Text({ key, wrap: WRAP, dimColor: true, children: [' ' + text] })
+  return Text({ key, wrap: WRAP, children: [Text({ dimColor: true, children: [' ' + text.slice(0, at)] }), Text({ color: theme.waiting.text, children: [STATE.waiting.mark] })] })
+}
+
 // The text lines of one deck, one per lane row: the mate line, its workers, an optional `+N more`.
 export class Deck {
   d: PlanDeck
@@ -164,18 +176,10 @@ export class Pane {
     return Raster({ key: 'lanes', columns: gutter, rows: lanes.length, cells })
   }
 
-  // The `+N more` line of the cut map: dim, one column in like the cap line, and its `◆` in the waiting colour when a hidden agent waits.
+  // The `+N more` line of the cut map.
   moreLine(ui: Ui, cols: number) {
-    const { Text } = ui
     const { more } = this.plan
-    if (!more) return []
-    cols -= 1 // the indent
-    // A line too wide for the column loses its count first and its words next, never its `◆`.
-    const bare = more.text.replace(/, \d+ ◆$/, '')
-    const text = !more.waiting || width(more.text) <= cols ? fit(more.text, cols) : width(bare + ' ◆') <= cols ? bare + ' ◆' : fit(bare, cols - 2) + ' ◆'
-    const at = more.waiting ? text.lastIndexOf('◆') : -1
-    if (at < 0) return [Text({ key: 'more', wrap: WRAP, dimColor: true, children: [' ' + text] })]
-    return [Text({ key: 'more', wrap: WRAP, children: [Text({ dimColor: true, children: [' ' + text.slice(0, at)] }), Text({ color: (this.view.theme ?? DEFAULT_THEME).waiting.text, children: [STATE.waiting.mark] })] })]
+    return more ? [moreText(ui, 'more', more.text, more.waiting, cols, this.view.theme)] : []
   }
 
   // The cards of the cut lines: a worker report line and a log line whose text the line cuts. A card shows the whole text in a box
