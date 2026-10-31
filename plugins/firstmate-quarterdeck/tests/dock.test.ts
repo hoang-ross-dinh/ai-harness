@@ -457,3 +457,19 @@ test('IF the stored height is no whole number from 3 to 15, THEN the live pane u
   expect(undocked.box).toBe(6)
   expect(undocked.rows).toBe(15) // the map and the box, with no blank row
 })
+
+test('the collapse rule at render level: a short pane draws `+N idle` for the idle workers, fills its rows, and a tall or inline pane draws them', () => {
+  const crew = crewOf([5])
+  crew.decks[0]!.workers.forEach((w) => (w.state = 'idle'))
+  const idleRows = (s: string[]) => s.filter((l) => /^ ○ w-0-/.test(l))
+  // 5 idle workers with a report line each: 11 rows of map. A pane of 12 rows has 6 rows for the map, so the rule applies.
+  const short = screen(draw(crew, 12))
+  expect(short).toHaveLength(12)
+  expect(short.some((l) => /^ \+5 idle/.test(l))).toBe(true)
+  expect(idleRows(short)).toEqual([]) // no idle worker row of the trimmed deck
+  expect(short.some((l) => /^● mate-0/.test(l))).toBe(true)
+  const lanes = walk(draw(crew, 12)).find((n) => n.type === 'Raster')!
+  expect(lanes.props.rows).toBe(plan(crew, { now: NOW, rows: 12, box: 5 }).lanes.length) // the lanes have one row for each drawn row
+  expect(idleRows(screen(draw(crew, 40)))).toHaveLength(5) // the map fits: every worker
+  expect(idleRows(screen(draw(crew, undefined)))).toHaveLength(5) // no pane height: no rule
+})

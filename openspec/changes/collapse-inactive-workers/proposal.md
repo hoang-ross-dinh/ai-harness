@@ -27,3 +27,4 @@ No record is read or written differently. The mod stays a view: it writes no fir
 
 - `plugins/firstmate-quarterdeck/hooks/view/plan.ts` (the open-deck step of the plan), `tests/`, the README line on collapse mode, and `plugin.json` (version 0.3.3).
 - A docked pane that is too short shows fewer worker lines and more second mates than before.
+- Existing test fixtures changed. The worker fixtures of `dock.test.ts`, `mate-gap.test.ts` and `mate-report.test.ts` moved from idle to working (and `○` to `●` in their literals), so those tests still reach the map cut instead of the new rule. The demo blink test draws a 60-row pane, so the whole map shows.

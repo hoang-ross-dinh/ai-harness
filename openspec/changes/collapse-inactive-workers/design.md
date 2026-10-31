@@ -20,6 +20,10 @@ The defaults below are taken so the work can go on. Each one is a one-line chang
 - **O4.** A fourth active worker is hidden behind `+N more`. A waiting worker can hide only WHEN more than 3 workers wait in one deck.
 - **O5.** An inline pane has no height, so the rule does not apply there. Only a docked pane is height-limited.
 
+## Optional item for the captain
+
+- **F2.** WHEN more than 3 workers wait in one open deck, the surplus hides behind `+N more` with no `◆`. The map cut line adds `, W ◆` for this case. Adding it to the deck line is a new behaviour and is not in this change.
+
 ## Risks
 
 - A deck with one idle worker draws `+1 idle` in place of the worker. The line costs the same row, and the worker report line goes. The rule hides it by design (D4).

@@ -47,10 +47,42 @@ test('D2: all second mates stay in view where the rule saves the rows', () => {
   expect(p.more).toBeNull()
 })
 
-test('D3: cap mode keeps its own rule', () => {
-  const p = plan(crewOf([['idle', 'idle', 'idle', 'idle']]), { now: NOW, rows: 11, box: 5, mode: 'cap' })
-  expect(names(p, 0).filter((n) => /idle/.test(n))).toEqual([])
-  expect(names(plan(crewOf([['idle', 'idle', 'idle', 'idle']]), { now: NOW, mode: 'cap' }), 0)).toEqual(['mate-0', 'w0-0', 'w0-1', '+2 more'])
+test('D3: cap mode keeps its own rule, at a height where the deck fits and at one where it does not', () => {
+  const crew = crewOf([['idle', 'idle', 'idle', 'idle']])
+  expect(names(plan(crew, { now: NOW, rows: 20, box: 5, mode: 'cap' }), 0)).toEqual(['mate-0', 'w0-0', 'w0-1', '+2 more'])
+  expect(names(plan(crew, { now: NOW, mode: 'cap' }), 0)).toEqual(['mate-0', 'w0-0', 'w0-1', '+2 more'])
+  const short = plan(crew, { now: NOW, rows: 11, box: 5, mode: 'cap' })
+  expect(short.decks.flatMap((d) => d.lines.map((l) => (l.kind === 'more' ? l.text : '')))).not.toContain('+4 idle') // the cut is the map cut, never the rule
+})
+
+test('O1, O2: the rule hits every open deck at once, and the line is the last of its deck', () => {
+  // 6 + 2 idle workers. Trimming the first deck alone would fit (7 rows), yet the second deck is trimmed too.
+  const p = plan(crewOf([Array(6).fill('idle'), Array(2).fill('idle')] as State[][]), { now: NOW, rows: 13, box: 5 })
+  expect(names(p, 0)).toEqual(['mate-0', '+6 idle'])
+  expect(names(p, 1)).toEqual(['mate-1', '+2 idle'])
+  expect(p.more).toBeNull()
+})
+
+test('O5: no pane height, no rule, whatever the crew', () => {
+  const p = plan(crewOf([Array(6).fill('idle'), Array(6).fill('idle')] as State[][]), { now: NOW })
+  expect(names(p, 0)).toHaveLength(7)
+  expect(names(p, 1)).toHaveLength(7)
+})
+
+test('a remote deck stays open and follows the rule', () => {
+  const crew = crewOf([['idle', 'idle', 'idle', 'idle']])
+  crew.decks[0]!.remote = true
+  crew.decks[0]!.lastAt = null // a remote deck is never quiet
+  const p = plan(crew, { now: NOW, rows: 11, box: 5 })
+  expect(p.decks[0]!.collapsed).toBe(false)
+  expect(names(p, 0)).toEqual(['mate-0', '+4 idle'])
+})
+
+test('the cut through a trimmed deck counts the hidden workers and the dropped units', () => {
+  // One deck of 3 working and 4 idle workers: trimmed to the mate, 3 workers and `+4 idle` (5 units), 3 rows of room for units.
+  const p = plan(crewOf([['working', 'working', 'working', 'idle', 'idle', 'idle', 'idle']]), { now: NOW, rows: 12, box: 5 })
+  expect(names(p, 0)).toEqual(['mate-0', 'w0-0', 'w0-1'])
+  expect(p.more!.text).toBe('+5 more') // the third working worker and the 4 idle workers
 })
 
 test('D4: at most 3 active workers, most urgent chosen, drawn in feed order', () => {
