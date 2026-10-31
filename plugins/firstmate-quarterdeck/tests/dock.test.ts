@@ -23,7 +23,7 @@ const crewOf = (counts: number[], waiting: string[] = [], mateReport = ''): Crew
   decks: counts.map((n, i) => ({
     lastAt: NOW,
     mate: { ...station(`mate-${i}`, 'working', mateReport), kind: 'secondmate' },
-    workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, waiting.includes(`w-${i}-${j}`) ? 'waiting' : 'idle')),
+    workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, waiting.includes(`w-${i}-${j}`) ? 'waiting' : 'working')),
   })),
   messages: [],
 })
@@ -267,10 +267,10 @@ test('a worker has its report on a second line, indented under the name and cut 
   crew.decks[0]!.workers[0]!.last = 'draft is up'
   crew.decks[0]!.workers[1]!.last = ''
   const s = screen(draw(crew, undefined, { cols: 24 }))
-  const i = s.findIndex((l) => l.startsWith(' ○ w-0-0'))
-  expect(s[i]).toBe(' ○ w-0-0  1m')
+  const i = s.findIndex((l) => l.startsWith(' ● w-0-0'))
+  expect(s[i]).toBe(' ● w-0-0  1m')
   expect(s[i + 1]).toBe('   draft is up')
-  expect(s[i + 2]).toMatch(/^ ○ w-0-1/) // no report: no second line
+  expect(s[i + 2]).toMatch(/^ ● w-0-1/) // no report: no second line
   const long = crewOf([1])
   long.decks[0]!.workers[0]!.last = 'x'.repeat(80)
   const l = screen(draw(long, undefined, { cols: 24 }))

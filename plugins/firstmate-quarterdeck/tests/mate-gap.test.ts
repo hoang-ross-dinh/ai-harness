@@ -18,7 +18,7 @@ const crewOf = (counts: number[]): Crew => ({
   decks: counts.map((n, i) => ({
     lastAt: NOW,
     mate: { ...station(`mate-${i}`, 'working', 'mate report'), kind: 'secondmate' },
-    workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, 'idle', 'worker report')),
+    workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, 'working', 'worker report')),
   })),
   messages: [],
 })
@@ -60,7 +60,7 @@ test('the pane that is too short for 3 rows reduces the gap before it cuts a mat
     expect(blanksAfterFirstmate(s)).toBe(gap)
     expect(plan(crew, { now: NOW, rows, box: 5 }).gap).toBe(gap)
     expect(s.some((l) => /more/.test(l))).toBe(false) // nothing is cut
-    expect(s.some((l) => /^ ○ w-0-0/.test(l))).toBe(true) // the worker is drawn
+    expect(s.some((l) => /^ ● w-0-0/.test(l))).toBe(true) // the worker is drawn
     expect(s).toHaveLength(rows)
   }
   const cut = plan(crewOf([1]), { now: NOW, rows: 11, box: 5 }) // no room for the whole map even with no gap: now a unit is dropped

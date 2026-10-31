@@ -7,8 +7,15 @@ import { COLUMNS, collapsedString, hasReport } from './text.js'
 
 const QUIET_MS = 10 * 60 * 1000 // a deck with no message for this long is quiet
 const CAP_WORKERS = 2
+const MAX_ACTIVE = 3 // the active workers an open deck keeps while the pane is too short for the map
 export const HEAD_ROWS = 2 // the header and the firstmate line, above the decks
 const URGENCY: Record<string, number> = { waiting: 0, stopped: 1, working: 2, idle: 3 }
+
+// The `n` most urgent workers, in feed order.
+function pickByUrgency(workers: Station[], n: number) {
+  const keep = new Set([...workers].sort((a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3)).slice(0, n))
+  return workers.filter((w) => keep.has(w))
+}
 
 // A quiet deck draws as one line: no message in the last 10 minutes and nobody waiting or stopped.
 // A remote deck always draws open, because its line is the only place that says it is not shown.
@@ -37,28 +44,38 @@ export const MIN_TEXT = 12
 
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
-// 2 workers (waiting, stopped and working first) and a `+N more` line. `mateRow` is the lane row of a deck's mate line.
+// 2 workers (waiting, stopped and working first) and a `+N more` line. In mode `collapse`, when the map does not fit `rows`, an
+// open deck keeps at most 3 active workers (waiting, stopped or working) and draws the idle ones behind one `+N idle` line. `mateRow` is the lane row of a deck's mate line.
 // `gap` is the blank rows of the fan-out (the sample of the settings pane draws 1). `rows` is the rows the host gives the pane and `box` the message rows of the messages box (the rule is on top of them): the box is docked to the bottom edge,
 // and when the map does not fit above it the plan cuts the map (see cut below). Without `rows` nothing is cut.
 export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, rows, box = boxRows(DEFAULT_BOX), gap = MATE_GAP }: { mode?: Mode; now?: number; cols?: number; rows?: number; box?: number; gap?: number } = {}): Plan {
   const n = crew.decks.length
   const gutter = gutterCols(n) <= cols - MIN_TEXT ? gutterCols(n) : 0
-  const decks = crew.decks.map((deck): PlanDeck => {
+  const build = (trim: boolean) => crew.decks.map((deck): PlanDeck => {
     if (mode === 'collapse' && isQuiet(deck, now)) return { deck, collapsed: true, lines: [], text: collapsedString(deck, now, cols - gutter) }
     let workers = deck.workers
-    let more = 0
+    let more = ''
     if (mode === 'cap' && workers.length > CAP_WORKERS) {
       // The urgency picks WHICH workers are drawn (waiting, stopped and working first); they are drawn in feed order, so a
       // change of state never moves a worker.
-      const keep = new Set([...workers].sort((a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3)).slice(0, CAP_WORKERS))
-      workers = workers.filter((w) => keep.has(w))
-      more = deck.workers.length - CAP_WORKERS
+      workers = pickByUrgency(workers, CAP_WORKERS)
+      more = `+${deck.workers.length - CAP_WORKERS} more`
+    } else if (mode === 'collapse' && trim) {
+      // The collapse rule of a pane that is too short: the idle workers go behind one line and at most MAX_ACTIVE active ones stay.
+      const active = deck.workers.filter((w) => w.state !== 'idle')
+      workers = pickByUrgency(active, MAX_ACTIVE)
+      const hidden = deck.workers.length - workers.length
+      if (hidden) more = active.length > MAX_ACTIVE ? `+${hidden} more` : `+${hidden} idle`
     }
     const lines: Line[] = [{ kind: 'mate', a: deck.mate }, ...workers.map((a): Line => ({ kind: 'worker', a }))]
-    if (more) lines.push({ kind: 'more', text: `+${more} more` })
+    if (more) lines.push({ kind: 'more', text: more })
     return { deck, collapsed: false, lines, workers }
   })
-  const cut = cutMap(decks, gutter ? gap : 0, rows, box)
+  const fit = gutter ? gap : 0
+  let decks = build(false)
+  // The rule starts when the map does not fit with no gap: the gap has given way first, and the cut is the last step.
+  if (rows !== undefined && mode === 'collapse' && cutMap(decks, fit, rows, box).more) decks = build(true)
+  const cut = cutMap(decks, fit, rows, box)
   const drawn = cut.bare ? 0 : gutter // a map of the header, the firstmate line and the `+N more` line has no lanes
   const fan = drawn ? cut.gap : 0
   const graph = drawn ? new LaneGraph(cut.decks, n, cut.more !== null, fan) : null

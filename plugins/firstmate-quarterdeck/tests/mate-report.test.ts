@@ -20,7 +20,7 @@ const crewOf = (counts: number[], { mate = 'mate report', worker = 'worker repor
   decks: counts.map((n, i) => ({
     lastAt: quiet ? NOW - 99 * 60000 : NOW,
     mate: { ...station(`mate-${i}`, 'working', mate), kind: 'secondmate' },
-    workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, waiting.includes(`w-${i}-${j}`) ? 'waiting' : 'idle', worker)),
+    workers: Array.from({ length: n }, (_, j) => station(`w-${i}-${j}`, waiting.includes(`w-${i}-${j}`) ? 'waiting' : 'working', worker)),
   })),
   messages: [],
 })
@@ -43,7 +43,7 @@ test('a second mate with a report has its name line with the mark, the name and 
   const i = s.findIndex((l) => l.startsWith('● mate-0'))
   expect(s[i]).toBe('● mate-0  1m') // no report on the first line
   expect(s[i + 1]).toBe('  mate report') // two columns: the name starts at column 2
-  expect(s[i + 2]).toBe(' ○ w-0-0  1m') // the worker line follows, one column in
+  expect(s[i + 2]).toBe(' ● w-0-0  1m') // the worker line follows, one column in
   expect(s[i + 3]).toBe('   worker report') // a worker report is indented one column more
   expect(MATE_REPORT_INDENT).toBe('  ')
 })
@@ -53,7 +53,7 @@ test('a mate with no report, or a blank one, has one line and takes one row', ()
     const s = screen(draw(crewOf([1], { mate }), undefined))
     const i = s.findIndex((l) => l.startsWith('● mate-0'))
     expect(s[i]).toBe('● mate-0  1m')
-    expect(s[i + 1]).toBe(' ○ w-0-0  1m')
+    expect(s[i + 1]).toBe(' ● w-0-0  1m')
     expect(cards(draw(crewOf([1], { mate }), undefined))).toEqual([])
   }
 })
@@ -99,7 +99,7 @@ test('a collapsed deck shows its summary line only, with no report line, and ope
 test('cap mode draws the mate report line, then 2 workers with their report lines and `+2 more`', () => {
   const s = screen(draw(crewOf([4], { quiet: true }), undefined, { mode: 'cap' }))
   const i = s.findIndex((l) => l.startsWith('● mate-0'))
-  expect(s.slice(i, i + 7)).toEqual(['● mate-0  1m', '  mate report', ' ○ w-0-0  1m', '   worker report', ' ○ w-0-1  1m', '   worker report', ' +2 more'])
+  expect(s.slice(i, i + 7)).toEqual(['● mate-0  1m', '  mate report', ' ● w-0-0  1m', '   worker report', ' ● w-0-1  1m', '   worker report', ' +2 more'])
 })
 
 test('a remote deck shows its text as the report line under the mark and the name', () => {
