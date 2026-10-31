@@ -38,7 +38,7 @@ The collapse rule SHALL apply WHERE the captain selects the collapse mode. WHERE
 - **THEN** each deck draws at most 2 workers and a `+N more` line, as before, and no `+N idle` line
 
 ### Requirement: Open deck form under the height limit
-WHILE the collapse rule applies, the mod SHALL keep a quiet second mate in its one-line form. For each open deck, the mod SHALL draw the second mate line, then at most 3 active workers, and then one line for the hidden workers. The mod SHALL choose the 3 active workers by urgency (waiting, stopped, working) and SHALL draw them in the stable feed order, so a change of state SHALL NOT move a worker. WHEN only idle workers are hidden, the line SHALL read `+N idle` with N the hidden workers. WHEN an active worker is hidden too, the line SHALL read `+N more` with N all hidden workers. WHEN a deck has no hidden worker, the mod SHALL draw no such line. A remote deck SHALL stay open and SHALL follow this requirement.
+WHILE the collapse rule applies, the mod SHALL keep a quiet second mate in its one-line form. For each open deck, the mod SHALL draw the second mate line, then at most 3 active workers, and then one line for the hidden workers. The mod SHALL choose the 3 active workers by urgency (waiting, stopped, working) and SHALL draw them in the stable feed order, so a change of state SHALL NOT move a worker. WHEN only idle workers are hidden, the line SHALL read `+N idle` with N the hidden workers. WHEN an active worker is hidden too, the line SHALL read `+N more` with N all hidden workers. WHEN the hidden workers include waiting workers, the line SHALL read `+N more, W ◆` with W the count of waiting workers among them and the `◆` in the waiting colour, as the line of the map cut does. WHEN a deck has no hidden worker, the mod SHALL draw no such line. A remote deck SHALL stay open and SHALL follow this requirement.
 
 #### Scenario: Open deck with 2 active and 4 idle workers
 - **WHEN** an open deck has 2 working workers and 4 idle workers and the collapse rule applies
@@ -47,6 +47,10 @@ WHILE the collapse rule applies, the mod SHALL keep a quiet second mate in its o
 #### Scenario: At most 3 active workers
 - **WHEN** an open deck has 1 waiting worker, 1 stopped worker and 3 working workers and the collapse rule applies
 - **THEN** the deck draws the waiting worker, the stopped worker and 1 working worker, in feed order, and the line `+2 more`
+
+#### Scenario: Hidden workers wait
+- **WHEN** an open deck has 5 waiting workers and the collapse rule applies
+- **THEN** the deck draws 3 waiting workers and the line `+2 more, 2 ◆`, with the `◆` in the waiting colour, and a map cut that drops the line counts the 2 workers
 
 #### Scenario: Quiet deck stays one line
 - **WHEN** a deck is quiet and the collapse rule applies

@@ -10,6 +10,8 @@
 4. **One line for the hidden workers.** The line reads `+N idle` WHEN only idle workers are hidden. WHEN an active worker is hidden too (a fourth active worker), the line reads `+N more` with N all hidden workers. It stands as the last line of the deck, in the form of the cap-mode line, and counts as one unit of the cut (`unitsOf` already counts the hidden workers of a `more` line).
 5. **No new type.** A line of kind `more` with the new text. The lanes, the flights and the drawing treat it as the cap-mode line.
 
+6. **A waiting count on the deck line.** The `more` line of a trimmed deck carries `waiting`, the count of waiting workers among the hidden ones (`waits()`, as the map cut line). The drawing shares one function with the map cut line for the dim text and the `◆` in the waiting colour. `unitsOf` is unchanged: it counts the hidden workers from the deck, and its `waiting` already counts them.
+
 ## Open decisions for the captain
 
 The defaults below are taken so the work can go on. Each one is a one-line change.
@@ -17,12 +19,8 @@ The defaults below are taken so the work can go on. Each one is a one-line chang
 - **O1.** The rule applies to all open decks at once, not to one deck after another until the map fits.
 - **O2.** The hidden-workers line stands under the active workers, not above them.
 - **O3.** The 3 active workers draw in feed order, not in urgency order. This keeps the existing rule that a state change never moves a worker.
-- **O4.** A fourth active worker is hidden behind `+N more`. A waiting worker can hide only WHEN more than 3 workers wait in one deck.
+- **O4.** A fourth active worker is hidden behind `+N more`. A waiting worker can hide only WHEN more than 3 workers wait in one deck. The captain asked for a marker (F2): the line then reads `+N more, W ◆`, as the map cut line does (decision 6).
 - **O5.** An inline pane has no height, so the rule does not apply there. Only a docked pane is height-limited.
-
-## Optional item for the captain
-
-- **F2.** WHEN more than 3 workers wait in one open deck, the surplus hides behind `+N more` with no `◆`. The map cut line adds `, W ◆` for this case. Adding it to the deck line is a new behaviour and is not in this change.
 
 ## Risks
 
