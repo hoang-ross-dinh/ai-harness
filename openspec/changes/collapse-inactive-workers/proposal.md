@@ -9,7 +9,9 @@ The captain made 4 decisions in the clarify round.
 1. **D1, active means waiting, stopped or working.** An idle worker is inactive and collapses first. A stopped worker stays in, because a dead worker with an open task needs attention.
 2. **D2, the pane height drives the rule.** The rule applies only while the map does not fit the rows of the pane. The pane height is the host `scroll.bodyRows` of a docked pane, which the mod already reads as `View.rows`. IF the host gives no height, THEN the rule does not apply and the pane keeps its current form. A fallback height is not built.
 3. **D3, collapse mode only.** Cap mode does not change.
-4. **D4, quiet second mates keep their one-line form.** The new rule applies to open decks: the idle workers go behind one `+N idle` line, and at most 3 active workers stay, most urgent first (waiting, stopped, working).
+4. **D4, quiet second mates keep their one-line form.** The new rule applies to open decks: the idle workers go behind one `+N idle/done` line, and at most 3 active workers stay, most urgent first (waiting, stopped, working).
+
+5. **D5, a finished worker is inactive. DECIDED by the captain ("fix finished rank").** WHEN the collapse rule applies, a finished worker (`✓`) collapses with the idle workers and never holds an active slot, so the rank matches D7 of `finished-mark-and-setting-tips` (finished after idle). The line reads `+N idle/done` so it stays true when it counts finished workers.
 
 The `+N more` cut of the map stays as the last step, for a map that still does not fit.
 
