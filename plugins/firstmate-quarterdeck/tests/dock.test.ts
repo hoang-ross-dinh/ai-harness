@@ -458,7 +458,7 @@ test('IF the stored height is no whole number from 3 to 15, THEN the live pane u
   expect(undocked.rows).toBe(15) // the map and the box, with no blank row
 })
 
-test('the collapse rule at render level: a short pane draws `+N idle` for the idle workers, fills its rows, and a tall or inline pane draws them', () => {
+test('the collapse rule at render level: a short pane draws `+N idle/done` for the idle workers, fills its rows, and a tall or inline pane draws them', () => {
   const crew = crewOf([5])
   crew.decks[0]!.workers.forEach((w) => (w.state = 'idle'))
   const idleRows = (s: string[]) => s.filter((l) => /^ ○ w-0-/.test(l))

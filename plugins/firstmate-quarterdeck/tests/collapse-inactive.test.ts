@@ -1,4 +1,4 @@
-// The collapse rule of a pane that is too short: idle workers behind one `+N idle` line, at most 3 active workers for each open deck,
+// The collapse rule of a pane that is too short: idle and finished workers behind one `+N idle/done` line, at most 3 active workers for each open deck,
 // quiet decks unchanged, cap mode unchanged, and no rule while the map fits or while the host gives no height.
 import { expect, test } from 'claude-code/testing'
 import type { Crew, State, Station } from '../hooks/types.js'
@@ -21,7 +21,7 @@ const TIGHT = 17 // the box of 5 takes 6 rows: 3 decks of 6 lines do not fit, an
 
 test('D1: stopped stays and idle goes first', () => {
   const p = plan(crewOf([['idle', 'stopped', 'idle', 'idle', 'idle', 'idle']]), { now: NOW, rows: 11, box: 5 })
-  expect(names(p, 0)).toEqual(['mate-0', 'w0-1', '+5 idle'])
+  expect(names(p, 0)).toEqual(['mate-0', 'w0-1', '+5 idle/done'])
 })
 
 test('D2: the rule starts only when the map does not fit', () => {
@@ -31,12 +31,12 @@ test('D2: the rule starts only when the map does not fit', () => {
   const none = plan(crew, { now: NOW, rows: undefined, box: 5 })
   expect(names(none, 0)).toEqual(['mate-0', 'w0-0', 'w0-1', 'w0-2'])
   const tight = plan(crew, { now: NOW, rows: 12, box: 5 })
-  expect(names(tight, 0)).toEqual(['mate-0', '+3 idle'])
+  expect(names(tight, 0)).toEqual(['mate-0', '+3 idle/done'])
   expect(names(tight, 1)).toEqual(['mate-1', 'w1-0']) // the rule did not touch the deck with no idle worker
 })
 
 test('D2: the cut still ends a map that does not fit after the rule', () => {
-  const p = plan(crewOf([['working', 'working', 'working'], ['working', 'working', 'working']]), { now: NOW, rows: 10, box: 5 })
+  const p = plan(crewOf([['working', 'working', 'working'], ['working', 'working', 'working']]), { now: NOW, rows: 11, box: 5 })
   expect(p.more).not.toBeNull()
 })
 
@@ -52,14 +52,14 @@ test('D3: cap mode keeps its own rule, at a height where the deck fits and at on
   expect(names(plan(crew, { now: NOW, rows: 20, box: 5, mode: 'cap' }), 0)).toEqual(['mate-0', 'w0-0', 'w0-1', '+2 more'])
   expect(names(plan(crew, { now: NOW, mode: 'cap' }), 0)).toEqual(['mate-0', 'w0-0', 'w0-1', '+2 more'])
   const short = plan(crew, { now: NOW, rows: 11, box: 5, mode: 'cap' })
-  expect(short.decks.flatMap((d) => d.lines.map((l) => (l.kind === 'more' ? l.text : '')))).not.toContain('+4 idle') // the cut is the map cut, never the rule
+  expect(short.decks.flatMap((d) => d.lines.map((l) => (l.kind === 'more' ? l.text : '')))).not.toContain('+4 idle/done') // the cut is the map cut, never the rule
 })
 
 test('O1, O2: the rule hits every open deck at once, and the line is the last of its deck', () => {
   // 6 + 2 idle workers. Trimming the first deck alone would fit (7 rows), yet the second deck is trimmed too.
   const p = plan(crewOf([Array(6).fill('idle'), Array(2).fill('idle')] as State[][]), { now: NOW, rows: 13, box: 5 })
-  expect(names(p, 0)).toEqual(['mate-0', '+6 idle'])
-  expect(names(p, 1)).toEqual(['mate-1', '+2 idle'])
+  expect(names(p, 0)).toEqual(['mate-0', '+6 idle/done'])
+  expect(names(p, 1)).toEqual(['mate-1', '+2 idle/done'])
   expect(p.more).toBeNull()
 })
 
@@ -75,11 +75,11 @@ test('a remote deck stays open and follows the rule', () => {
   crew.decks[0]!.lastAt = null // a remote deck is never quiet
   const p = plan(crew, { now: NOW, rows: 11, box: 5 })
   expect(p.decks[0]!.collapsed).toBe(false)
-  expect(names(p, 0)).toEqual(['mate-0', '+4 idle'])
+  expect(names(p, 0)).toEqual(['mate-0', '+4 idle/done'])
 })
 
 test('the cut through a trimmed deck counts the hidden workers and the dropped units', () => {
-  // One deck of 3 working and 4 idle workers: trimmed to the mate, 3 workers and `+4 idle` (5 units), 3 rows of room for units.
+  // One deck of 3 working and 4 idle workers: trimmed to the mate, 3 workers and `+4 idle/done` (5 units), 3 rows of room for units.
   const p = plan(crewOf([['working', 'working', 'working', 'idle', 'idle', 'idle', 'idle']]), { now: NOW, rows: 12, box: 5 })
   expect(names(p, 0)).toEqual(['mate-0', 'w0-0', 'w0-1'])
   expect(p.more!.text).toBe('+5 more') // the third working worker and the 4 idle workers
@@ -90,9 +90,9 @@ test('D4: at most 3 active workers, most urgent chosen, drawn in feed order', ()
   expect(names(p, 0)).toEqual(['mate-0', 'w0-0', 'w0-3', 'w0-4', '+2 more']) // the waiting and the stopped worker kept, one working worker
 })
 
-test('D4: 2 active and 4 idle workers draw `+4 idle`', () => {
+test('D4: 2 active and 4 idle workers draw `+4 idle/done`', () => {
   const p = plan(crewOf([['idle', 'working', 'idle', 'working', 'idle', 'idle']]), { now: NOW, rows: 12, box: 5 })
-  expect(names(p, 0)).toEqual(['mate-0', 'w0-1', 'w0-3', '+4 idle'])
+  expect(names(p, 0)).toEqual(['mate-0', 'w0-1', 'w0-3', '+4 idle/done'])
 })
 
 test('D4: no hidden worker, no line; a quiet deck stays one line', () => {
@@ -112,4 +112,17 @@ test('F2: hidden workers that wait add `, W ◆` to the deck line, and the cut c
   // no waiting worker among the hidden ones: no marker
   const none = plan(crewOf([['working', 'working', 'working', 'working', 'waiting']]), { now: NOW, rows: 13, box: 5 })
   expect(names(none, 0).at(-1)).toBe('+2 more')
+})
+
+test('D5: a finished worker takes no active slot and counts in the `+N idle/done` line', () => {
+  // 3 working and 2 finished workers: the 3 working ones keep the 3 slots, the 2 finished ones collapse.
+  const p = plan(crewOf([['finished', 'working', 'working', 'finished', 'working']]), { now: NOW, rows: 13, box: 5 })
+  expect(names(p, 0)).toEqual(['mate-0', 'w0-1', 'w0-2', 'w0-4', '+2 idle/done'])
+})
+
+test('D5: idle and finished workers share one count, and a finished worker ranks after an active one', () => {
+  const a = plan(crewOf([['finished', 'idle', 'working']]), { now: NOW, rows: 11, box: 5 })
+  expect(names(a, 0)).toEqual(['mate-0', 'w0-2', '+2 idle/done'])
+  const b = plan(crewOf([['finished', 'finished']]), { now: NOW, rows: 10, box: 5 })
+  expect(names(b, 0)).toEqual(['mate-0', '+2 idle/done'])
 })

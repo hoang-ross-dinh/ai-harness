@@ -45,7 +45,7 @@ export const MIN_TEXT = 12
 // The plan: the lane rows and, per deck, its lines.
 // mode `collapse` (default) draws quiet decks as one line; mode `cap` draws every deck open with at most
 // 2 workers (waiting, stopped and working first) and a `+N more` line. In mode `collapse`, when the map does not fit `rows`, an
-// open deck keeps at most 3 active workers (waiting, stopped or working) and draws the idle ones behind one `+N idle` line. `mateRow` is the lane row of a deck's mate line.
+// open deck keeps at most 3 active workers (waiting, stopped or working) and draws the idle and finished ones behind one `+N idle/done` line. `mateRow` is the lane row of a deck's mate line.
 // `gap` is the blank rows of the fan-out (the sample of the settings pane draws 1). `rows` is the rows the host gives the pane and `box` the message rows of the messages box (the rule is on top of them): the box is docked to the bottom edge,
 // and when the map does not fit above it the plan cuts the map (see cut below). Without `rows` nothing is cut.
 export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, rows, box = boxRows(DEFAULT_BOX), gap = MATE_GAP }: { mode?: Mode; now?: number; cols?: number; rows?: number; box?: number; gap?: number } = {}): Plan {
@@ -62,13 +62,13 @@ export function plan(crew: Crew, { mode = 'collapse', now = 0, cols = COLUMNS, r
       workers = pickByUrgency(workers, CAP_WORKERS)
       more = `+${deck.workers.length - CAP_WORKERS} more`
     } else if (mode === 'collapse' && trim) {
-      // The collapse rule of a pane that is too short: the idle workers go behind one line and at most MAX_ACTIVE active ones stay.
-      const active = deck.workers.filter((w) => w.state !== 'idle')
+      // The collapse rule of a pane that is too short: the idle and finished workers go behind one line and at most MAX_ACTIVE active ones stay.
+      const active = deck.workers.filter((w) => w.state !== 'idle' && w.state !== 'finished')
       workers = pickByUrgency(active, MAX_ACTIVE)
       const hidden = deck.workers.length - workers.length
       if (hidden) {
         waiting = waits(...deck.workers.filter((w) => !workers.includes(w)))
-        more = active.length > MAX_ACTIVE ? `+${hidden} more` : `+${hidden} idle`
+        more = active.length > MAX_ACTIVE ? `+${hidden} more` : `+${hidden} idle/done`
         if (waiting) more += `, ${waiting} ◆`
       }
     }
