@@ -25,3 +25,4 @@ The defaults below are taken so the work can go on. Each one is a one-line chang
 ## Risks
 
 - A deck with one idle worker draws `+1 idle/done` in place of the worker. The line costs the same row, and the worker report line goes. The rule hides it by design (D4).
+- A finished worker (`✓`) under the rule loses its report line, because D5 puts it behind `+N idle/done` with the idle workers.

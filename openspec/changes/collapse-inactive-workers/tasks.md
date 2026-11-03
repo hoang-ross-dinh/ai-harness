@@ -11,3 +11,4 @@
 - [x] 3.1 README line on collapse mode, `plugin.json` to 0.3.3.
 - [x] 3.2 The plugin gate: `npm test`.
 - [ ] 3.3 Rebase onto the default branch, then archive the change as its own docs commit.
+- [x] 3.4 D5 (a finished worker collapses with the idle workers, label `+N idle/done`) and `plugin.json` to 0.3.4.

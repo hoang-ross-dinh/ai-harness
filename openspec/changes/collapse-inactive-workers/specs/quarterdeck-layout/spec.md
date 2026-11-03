@@ -46,7 +46,7 @@ WHILE the collapse rule applies, the mod SHALL keep a quiet second mate in its o
 
 #### Scenario: Open deck with 2 active and 4 idle workers
 - **WHEN** an open deck has 2 working workers and 4 idle workers and the collapse rule applies
-- **THEN** the deck draws its mate line, the 2 working workers and the line `+4 idle`
+- **THEN** the deck draws its mate line, the 2 working workers and the line `+4 idle/done`
 
 #### Scenario: At most 3 active workers
 - **WHEN** an open deck has 1 waiting worker, 1 stopped worker and 3 working workers and the collapse rule applies
