@@ -36,7 +36,7 @@ test('D2: the rule starts only when the map does not fit', () => {
 })
 
 test('D2: the cut still ends a map that does not fit after the rule', () => {
-  const p = plan(crewOf([['working', 'working', 'working'], ['working', 'working', 'working']]), { now: NOW, rows: 11, box: 5 })
+  const p = plan(crewOf([['working', 'working', 'working'], ['working', 'working', 'working']]), { now: NOW, rows: 10, box: 5 })
   expect(p.more).not.toBeNull()
 })
 
@@ -125,4 +125,10 @@ test('D5: idle and finished workers share one count, and a finished worker ranks
   expect(names(a, 0)).toEqual(['mate-0', 'w0-2', '+2 idle/done'])
   const b = plan(crewOf([['finished', 'finished']]), { now: NOW, rows: 10, box: 5 })
   expect(names(b, 0)).toEqual(['mate-0', '+2 idle/done'])
+})
+
+test('D5: with more than 3 active workers, `+N more` counts the finished worker and the hidden waiting workers keep the marker', () => {
+  // 5 waiting workers keep 3 slots (w0-0 to w0-2). The 2 hidden waiting workers and the finished one are behind one line.
+  const p = plan(crewOf([['waiting', 'waiting', 'waiting', 'waiting', 'waiting', 'finished']]), { now: NOW, rows: 14, box: 5 })
+  expect(names(p, 0)).toEqual(['mate-0', 'w0-0', 'w0-1', 'w0-2', '+3 more, 2 ◆'])
 })

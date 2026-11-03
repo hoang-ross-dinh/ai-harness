@@ -465,7 +465,7 @@ test('the collapse rule at render level: a short pane draws `+N idle/done` for t
   // 5 idle workers with a report line each: 11 rows of map. A pane of 12 rows has 6 rows for the map, so the rule applies.
   const short = screen(draw(crew, 12))
   expect(short).toHaveLength(12)
-  expect(short.some((l) => /^ \+5 idle/.test(l))).toBe(true)
+  expect(short.some((l) => /^ \+5 idle\/done/.test(l))).toBe(true)
   expect(idleRows(short)).toEqual([]) // no idle worker row of the trimmed deck
   expect(short.some((l) => /^● mate-0/.test(l))).toBe(true)
   const lanes = walk(draw(crew, 12)).find((n) => n.type === 'Raster')!
