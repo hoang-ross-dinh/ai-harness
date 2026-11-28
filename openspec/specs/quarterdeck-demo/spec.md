@@ -2,9 +2,7 @@
 
 ## Purpose
 Play a synthetic, read-only demo scenario by command.
-
 ## Requirements
-
 ### Requirement: Demo command
 WHILE `FM_QUARTERDECK` equals `1`, the mod SHALL register the command `/quarterdeck-demo` next to `/quarterdeck`. WHEN the captain runs `/quarterdeck-demo` and no demo runs, the mod SHALL open the quarterdeck pane on a mock data source that plays an invented scenario as raw records, at a refresh of 0.1 second. The Refresh setting SHALL NOT change the demo refresh. WHEN `FM_QUARTERDECK` is absent or has another value, the mod SHALL NOT register `/quarterdeck-demo`.
 
@@ -79,9 +77,10 @@ The demo SHALL play a scenario of 64 seconds once, as data (a roster and events 
 ### Requirement: Demo start and stop
 The demo SHALL share the pane `quarterdeck` with the live view, so only one of them is open at a time.
 - WHEN the captain runs `/quarterdeck-demo` while the demo runs, the mod SHALL close the pane and stop the demo.
-- WHEN the pane closes in any way (Escape or a second command), the mod SHALL stop the demo timer and cancel every flight.
+- WHEN the pane closes in any way (a second command, or a pane the host dropped), the mod SHALL stop the demo timer and cancel every flight.
 - WHEN the captain runs `/quarterdeck-demo` while the live pane is open, the mod SHALL close the live pane and start the demo.
 - WHEN the captain runs `/quarterdeck` while the demo runs, the mod SHALL close the demo first and then open the live pane.
+- WHILE the demo pane is open, WHEN the captain presses Esc, the mod SHALL keep the pane open and the demo SHALL go on. The commands are the way to close it.
 - WHILE the demo runs, `/quarterdeck cap` and `/quarterdeck collapse` SHALL answer that the demo is running and SHALL change nothing, because the script sets the mode.
 
 #### Scenario: Demo repeat command
@@ -103,3 +102,8 @@ The demo SHALL share the pane `quarterdeck` with the live view, so only one of t
 #### Scenario: Live pane after the demo
 - **WHEN** the demo stops and the captain runs `/quarterdeck`
 - **THEN** the live pane draws the stored mode, not the last mode of the script
+
+#### Scenario: Esc during the demo
+- **WHEN** the demo runs and the captain presses Esc
+- **THEN** Claude Code takes the Esc, and the demo pane stays open and keeps playing
+

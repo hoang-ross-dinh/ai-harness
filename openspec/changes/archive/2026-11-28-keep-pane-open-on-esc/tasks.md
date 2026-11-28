@@ -12,4 +12,4 @@
 ## 3. Delivery
 
 - [x] 3.1 README sentence on Esc and `/quarterdeck`.
-- [ ] 3.2 Archive the change as its own docs commit.
+- [x] 3.2 Archive the change as its own docs commit.

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Open and close the pane
-WHEN the captain runs `/quarterdeck`, the mod SHALL open the live quarterdeck pane if it is closed or if the demo runs (after the demo closes), and close it if the live pane is open. The command SHALL run while Claude is working. WHILE the live pane is open, WHEN the captain presses Esc, the mod SHALL keep the pane open, because the pane takes no focus and that Esc is meant for Claude Code. The command is the one way to close the live pane.
+WHEN the captain runs `/quarterdeck`, the mod SHALL open the live quarterdeck pane if it is closed or if the demo runs (after the demo closes), and close it if the live pane is open. The command SHALL run while Claude is working. WHILE the live pane is open, WHEN the captain presses Esc, the mod SHALL keep the pane open, because the pane takes no focus and that Esc is meant for Claude Code. The captain closes the live pane with `/quarterdeck`.
 
 #### Scenario: Toggle
 - **WHEN** the captain runs `/quarterdeck` twice
