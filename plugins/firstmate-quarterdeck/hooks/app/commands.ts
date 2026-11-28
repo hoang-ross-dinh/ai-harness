@@ -10,6 +10,9 @@ import { applyColours, applyMode, openSettings, restartSample } from './settings
 import { session } from './session.js'
 import { pickedOf, SETTINGS } from './settings-table.js'
 
+// The live and the demo pane leave closeOnEscape out: they take no focus, so the Esc the captain presses to stop Claude Code
+// would close the pane too. The host accepts only `true` or no key (it refuses `false`). The slash command is the one way to close
+// them. The settings and legend panes take focus, so Esc closes them.
 // /quarterdeck: toggle the live pane, or set the layout mode.
 export async function runQuarterdeck($: Host, e: CommandRunInput) {
   const arg = e.args.trim()
@@ -25,9 +28,9 @@ export async function runQuarterdeck($: Host, e: CommandRunInput) {
     await $.ui.close({ id: PANE })
     if (!wasDemo) return {}
   }
-  stopPolling() // a demo left by an Escape close must not draw into the live pane
+  stopPolling() // a demo left by a pane the host dropped must not draw into the live pane
   session.root = await findHome($)
-  await $.ui.open({ id: PANE, title: 'Quarterdeck', closeOnEscape: true, rows: INLINE_ROWS, columns: COLUMNS })
+  await $.ui.open({ id: PANE, title: 'Quarterdeck', rows: INLINE_ROWS, columns: COLUMNS })
   await startPolling($)
   return {}
 }
@@ -40,7 +43,7 @@ export async function runDemo($: Host, e: CommandRunInput) {
     if (wasDemo) return {}
   }
   stopPolling()
-  await $.ui.open({ id: PANE, title: 'Quarterdeck demo', closeOnEscape: true, rows: INLINE_ROWS, columns: COLUMNS })
+  await $.ui.open({ id: PANE, title: 'Quarterdeck demo', rows: INLINE_ROWS, columns: COLUMNS })
   await playDemo($)
   return {}
 }

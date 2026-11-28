@@ -150,7 +150,7 @@ export function world(
     }
   })
   on('process.run', async (_$, e) => ({ value: { ...(await fake$.process.run([...e.argv], { timeoutMs: TMUX_TIMEOUT_MS })), stderr: '' } as never }))
-  // The person closes the pane with Escape: the engine drops it and the mod's ui.close hook does not run.
+  // The host drops a pane (Escape on a focused pane, an unload) and the mod's ui.close hook does not run.
   const escape = (id = 'quarterdeck') => {
     pane.ups.delete(id)
   }
