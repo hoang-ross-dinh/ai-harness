@@ -1,0 +1,7 @@
+{
+  "name": "fm-agents",
+  "private": true,
+  "scripts": {
+    "test": "sh tests/agents.test.sh; a=$?; sh tests/setup.test.sh; b=$?; claude plugin validate .; v=$?; [ $a -eq 0 ] && [ $b -eq 0 ] && [ $v -eq 0 ]"
+  }
+}

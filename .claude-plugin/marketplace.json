@@ -19,6 +19,12 @@
       "source": "./plugins/firstmate-quarterdeck",
       "description": "Live read-only quarterdeck view of firstmate, second mates and workers",
       "category": "productivity"
+    },
+    {
+      "name": "fm-agents",
+      "source": "./plugins/fm-agents",
+      "description": "General coder and reviewer agents for crew workers, extended by local convention files, with a scaffold script for those files",
+      "category": "workflows"
     }
   ]
 }

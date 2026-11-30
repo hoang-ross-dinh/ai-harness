@@ -1,0 +1,6 @@
+{
+  "name": "fm-agents",
+  "version": "0.1.0",
+  "description": "General coder and reviewer agents for crew workers, extended by local convention files, with a scaffold script for those files",
+  "author": { "name": "Hoang (Ross) Dinh" }
+}

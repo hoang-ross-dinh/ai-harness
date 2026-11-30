@@ -27,3 +27,11 @@ Agent orchestration system combining a configurable ticket tracking system with 
 - **Full pipeline**: Orchestrator → Tech Lead → Coder + QA → Reviewer → QC → Shipper
 
 See [plugins/teams/README.md](plugins/teams/README.md) for details.
+
+### fm-agents
+
+General `fm-coder` and `fm-reviewer` agents for crew workers. Each agent holds only its role, principles and a default loop. It reads convention files from `~/.config/harness/agents/` (`_common/`, then its own directory) before other work, and those files extend or replace the loop.
+
+Run `plugins/fm-agents/scripts/setup-agents.sh` once to create the directories with template files. The script never overwrites an existing file. Fill the `TODO` placeholders by hand.
+
+Run the tests with `npm test` in `plugins/fm-agents`.
