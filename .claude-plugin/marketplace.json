@@ -21,8 +21,8 @@
       "category": "productivity"
     },
     {
-      "name": "fm-agents",
-      "source": "./plugins/fm-agents",
+      "name": "firstmate-extensions",
+      "source": "./plugins/firstmate-extensions",
       "description": "General coder and reviewer agents for crew workers, extended by local convention files, with a scaffold script for those files",
       "category": "workflows"
     }
