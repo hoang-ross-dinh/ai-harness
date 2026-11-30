@@ -1,5 +1,5 @@
 #!/bin/sh
-# Static check of the agent files against the crew-agents spec (AC1-AC9, AC9a-AC9f).
+# Static check of the agent files against the crew-agents spec (AC1-AC9, AC9a-AC9f, and the restored defaults).
 here=$(cd "$(dirname "$0")" && pwd)
 agents="$here/../agents"
 fails=0
@@ -17,6 +17,14 @@ for a in fm-coder fm-reviewer; do
   ok "$a reports conflicts with both sources" "$(has $a 'Name both sources and the side you followed')" "y"
   ok "$a names no skill" "$(grep -cE '(^|[^a-z])/[a-z]+-?[a-z]*|Skill tool' "$agents/$a.md")" "0"
   ok "$a holds no internal data" "$(grep -ciE 'gitlab|jira|[A-Z]{2,}-[0-9]+|@[a-z]+\.|https?://' "$agents/$a.md")" "0"
+  # Restored defaults: a body that loses one of these rules, or gains a web link format, must fail.
+  ok "$a cites code as path:line from the repository root" "$(has $a 'Cite code as `path:line`, relative to the repository root')" "y"
+  ok "$a has the range form" "$(has $a 'path:136-140')" "y"
+  ok "$a writes a Code at <short sha> line" "$(has $a 'Write one `Code at <short sha>:` line above the references')" "y"
+  ok "$a derives the short hash from HEAD" "$(has $a 'git rev-parse --short HEAD')" "y"
+  ok "$a keeps going after compaction" "$(has $a 'After context compaction, keep going')" "y"
+  ok "$a writes no memory files" "$(has $a 'Do not write memory files')" "y"
+  ok "$a has no web link format" "$(grep -ciE 'blob/|remote web url|#L[0-9<]|git remote get-url' "$agents/$a.md")" "0"
 done
 ok "fm-reviewer does not restrict tools" "$(grep -c '^tools:' "$agents/fm-reviewer.md")" "0"
 ok "fm-reviewer never edits, commits or stages" "$(has fm-reviewer 'Never edit, commit or stage the code under review')" "y"

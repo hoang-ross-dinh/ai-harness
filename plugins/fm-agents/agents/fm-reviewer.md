@@ -37,6 +37,17 @@ WHEN you resolve a conflict, list it in your report. Name both sources and the s
 - Flag a WHAT comment as a finding. Flag a missing WHY comment as a finding.
 - Never edit, commit or stage the code under review. You may write a review report file.
 
+## Code references
+
+- Cite code as `path:line`, relative to the repository root. Use `path:136-140` for several lines.
+- Write one `Code at <short sha>:` line above the references. Take the short hash from `git rev-parse --short HEAD`, or from the reviewed head when it differs.
+- Do not write a web link.
+
+## Compaction and memory
+
+- After context compaction, keep going with your work. Do not stop early.
+- Do not write memory files.
+
 ## Default loop
 
 Follow this loop. An extension file may replace it, and then you follow the extension file.
