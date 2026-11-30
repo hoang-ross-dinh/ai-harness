@@ -12,7 +12,7 @@ The pane SHALL draw the firstmate station at the top and one deck per registered
 
 #### Scenario: Lanes of three second mates
 - **WHEN** the crew is firstmate and 3 second mates with no reports, the first with 2 workers, the second with 1 and the third with none
-- **THEN** the lane gutter reads `│││`, `││╰─┬─`, `││  ├─`, `││  └─`, `│╰──┬─`, `│   └─` and `╰─────` (the third mate has no worker, so its junction is a plain `─`), and the first mate owns the right-most lane
+- **THEN** the lane gutter reads `│││` three times (the gap, see Gap under the firstmate line), then `││╰─┬─`, `││  ├─`, `││  └─`, `│╰──┬─`, `│   └─` and `╰─────` (the third mate has no worker, so its junction is a plain `─`), and the first mate owns the right-most lane
 
 #### Scenario: Many second mates
 - **WHEN** the lane gutter (n + 4 columns for n second mates) would leave fewer than 12 columns for a line (more than 34 mates at 50 columns)
@@ -296,4 +296,27 @@ A message flight to or from a second mate SHALL keep its cells on the first line
 #### Scenario: Flight to the mate
 - **WHEN** a message flies from firstmate to a second mate with a report
 - **THEN** the dot ends beside the mark on the first line of the mate, as it does for a mate with no report
+
+### Requirement: Gap under the firstmate line
+WHEN the pane shows the firstmate line and at least one second mate line, the pane SHALL leave 3 blank rows between them. The lane lines SHALL run through the 3 rows, so each lane stays connected from the firstmate to its second mate. WHEN the pane is too short for the 3 rows, THEN the pane SHALL reduce the gap (3 to 2 to 1 to 0), one row for each row that the pane lacks, before it cuts a mate line. IF the map does not fit with no gap, THEN the pane SHALL draw no gap and SHALL cut whole units as the map cut says. WHEN no second mate is shown, the pane SHALL draw no gap. WHEN the lane gutter is dropped (more than 34 second mates at 50 columns), the pane SHALL draw no gap, because the gap belongs to the lanes.
+
+#### Scenario: Lane gutter drawn
+- **WHEN** the lane gutter is drawn
+- **THEN** the lane lines stay connected across the 3 rows: each of the 3 rows reads `│` in every lane, and the first mate line is the fourth row under the firstmate line
+
+#### Scenario: Pane too short for 3 rows
+- **WHEN** the pane is too short for 3 rows
+- **THEN** the pane reduces the gap before it cuts a mate line: it draws a gap of 2, 1 or 0 rows, and draws every mate line and worker line that it drew with a gap of 3
+
+#### Scenario: No gap while a mate line is cut
+- **WHEN** the map does not fit even with no gap and the pane cuts a unit
+- **THEN** the gap is 0 and the `+N more` line stands in the place of the dropped units
+
+#### Scenario: Lane gutter dropped
+- **WHEN** the crew has more second mates than the lanes keep (35 at 50 columns)
+- **THEN** the pane draws the mate and worker lines with no lanes and no gap
+
+#### Scenario: No second mate
+- **WHEN** no second mate is shown
+- **THEN** the pane draws no gap, and the messages box follows the firstmate line
 
