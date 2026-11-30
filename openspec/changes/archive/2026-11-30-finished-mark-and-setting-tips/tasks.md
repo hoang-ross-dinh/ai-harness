@@ -15,7 +15,7 @@
 ## 4. Delivery
 
 - [x] 4.1 `plugin.json` to 0.3.3.
-- [ ] 4.2 The plugin gate: `claude plugin test .`, `attention.test.sh`, `layers.test.sh`, `claude plugin validate .` and the type check.
+- [x] 4.2 The plugin gate: `claude plugin test .`, `attention.test.sh`, `layers.test.sh`, `claude plugin validate .` and the type check. Run 2026-11-30 on master with Claude Code 2.1.332: `claude plugin test .` 497 pass and 0 fail across 31 files, `attention.test.sh` 47 checks and 0 failed, `layers.test.sh` 149 imports and 0 failed, `claude plugin validate .` passes with warnings (no LICENSE file and no icon, both directory-profile only), `tsc -p tsconfig.check.json --noEmit` (typescript 7.0.2) exit 0. PASS.
 - [x] 4.3 One live run in a tmux server (D9). Host: Claude Code 2.1.312, `FM_QUARTERDECK=1 claude --plugin-dir plugins/firstmate-quarterdeck`, a private tmux server (`-L`), `/quarterdeck-settings`, hover sent as the SGR mouse motion `ESC[<35;col;rowM`. Result: PASS at 50 columns and in the scrolled pane at 39 and 30 columns, with the clip of D12.
   - 50 columns, pointer on the Box row: the card replaces the rows under it.
     ```
@@ -41,4 +41,4 @@
     ```
   - 39 columns, not scrolled, pointer on the Box choices (the row is at the bottom edge): only the first card row is visible, `│  Message rows of the box at the     │`. At 30 columns none is visible (D12).
   - Captures per width: `data/quarterdeck-finished-tooltips/live/w{100,50,39,30}-*.txt` in the firstmate home of the worker (outside the repo).
-- [ ] 4.4 Rebase onto the default branch, then archive the change as its own docs commit.
+- [x] 4.4 Rebase onto the default branch, then archive the change as its own docs commit. The branch starts at origin/master, so no rebase was needed.
