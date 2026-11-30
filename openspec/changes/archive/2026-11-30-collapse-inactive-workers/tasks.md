@@ -10,5 +10,5 @@
 
 - [x] 3.1 README line on collapse mode, `plugin.json` to 0.3.3.
 - [x] 3.2 The plugin gate: `npm test`.
-- [ ] 3.3 Rebase onto the default branch, then archive the change as its own docs commit.
+- [x] 3.3 Rebase onto the default branch, then archive the change as its own docs commit. The branch starts at origin/master, so no rebase was needed. The plugin gate ran again on 2026-11-30 with Claude Code 2.1.332: `claude plugin test .` 497 pass, `attention.test.sh`, `layers.test.sh`, `claude plugin validate .` and the type check all pass.
 - [x] 3.4 D5 (a finished worker collapses with the idle workers, label `+N idle/done`) and `plugin.json` to 0.3.4.
