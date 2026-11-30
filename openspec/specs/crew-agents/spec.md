@@ -4,7 +4,7 @@
 TBD - created by archiving change add-fm-agents-plugin. Update Purpose after archive.
 ## Requirements
 ### Requirement: Agents and model
-The plugin `fm-agents` SHALL contain the agent files `fm-coder.md` and `fm-reviewer.md`. Both files SHALL set `model: inherit`. `fm-reviewer.md` SHALL NOT restrict its tool list.
+The plugin `firstmate-extensions` SHALL contain the agent files `fm-coder.md` and `fm-reviewer.md`. Both files SHALL set `model: inherit`. `fm-reviewer.md` SHALL NOT restrict its tool list.
 
 #### Scenario: Rule model wins
 - **WHEN** a worker runs `fm-coder` under a rule that sets `"model": "sonnet"`
