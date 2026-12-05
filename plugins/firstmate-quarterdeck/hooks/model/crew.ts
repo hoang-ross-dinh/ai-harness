@@ -22,19 +22,32 @@ export function ageText(ageMs: number) {
   return Math.floor(min / 1440) + 'd'
 }
 
+// Lines that the MAIN firstmate writes into a mate's status log (its own bookkeeping, not the mate speaking). The log has no
+// author field, so firstmate's own vocabulary tells them apart (writers: bin/fm-captain-hold.sh, bin/fm-send.sh,
+// bin/fm-pending-reply-lib.sh, bin/fm-watch.sh and bin/fm-supervise-daemon.sh). A rename there brings the bug back for that
+// phrase, which is why tests/main-lines.test.ts pins each one.
+const MAIN_KEY = /^(pending-reply-|paused-overdue-)/
+export const isMainLine = (l: StatusLine) =>
+  l.state === 'captain-held' ||
+  (l.state === 'resolved' && /^(answered|pending-reply-resolved):/.test(l.text)) ||
+  (['blocked', 'resolved'].includes(l.state) && MAIN_KEY.test(l.key ?? ''))
+
 // The status log of one agent, oldest first. It is a sparse event log, not the current state, so it gives only what
 // the log itself can say: the open decisions (a question for the captain), and the activity as a fallback when the agent
 // has no busy-state record. `blocked` is work for the firstmate, not a question for the captain, and opens nothing.
 // A `done`, `failed` or `cancelled` line closes every open key of the agent.
+// A main-written line (isMainLine) still counts for the open decisions, so a `resolved ... answered:` close keeps closing its
+// key. It is then dropped: it is no message from the agent, and it is not the agent's last text or activity.
 function readStatus(text: unknown) {
-  const lines = String(text ?? '').split('\n').map(parseStatusLine).filter((l): l is StatusLine => l !== null)
+  const all = String(text ?? '').split('\n').map(parseStatusLine).filter((l): l is StatusLine => l !== null)
   const open = new Set<string>()
-  for (const l of lines) {
+  for (const l of all) {
     // firstmate gives a keyless decision the key `default`, and a keyless `resolved` closes only that key
     if (l.state === 'needs-decision') open.add(l.key ?? 'default')
     else if (l.state === 'resolved') open.delete(l.key ?? 'default')
     else if (['done', 'failed', 'cancelled'].includes(l.state)) open.clear()
   }
+  const lines = all.filter((l) => !isMainLine(l))
   const last = lines[lines.length - 1]
   const activity: 'working' | 'idle' = last && ['working', 'paused', 'resolved'].includes(last.state) ? 'working' : 'idle'
   return { lines, open: open.size > 0, activity, last }
