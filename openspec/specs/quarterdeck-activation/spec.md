@@ -15,7 +15,7 @@ The mod SHALL be active only while the environment variable `FM_QUARTERDECK` equ
 - **THEN** the `/quarterdeck` command is not registered and no pane opens
 
 ### Requirement: Repository setting turns the mod on
-The captain's Claude Code settings SHALL set `FM_QUARTERDECK` to `1` in `env`, and SHALL enable the plugin `firstmate-quarterdeck` from the marketplace `hoang-ai-skills`.
+The captain's Claude Code settings SHALL set `FM_QUARTERDECK` to `1` in `env`, and SHALL enable the plugin `firstmate-quarterdeck` from the marketplace `ai-harness`.
 
 #### Scenario: Session started in this repository
 - **WHEN** the captain starts Claude Code in a trusted folder that holds the settings (pending task 1.3)

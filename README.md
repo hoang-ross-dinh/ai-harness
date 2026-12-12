@@ -11,7 +11,7 @@ Personal Claude Code plugin marketplace for agent orchestration and productivity
 Then install individual plugins:
 
 ```bash
-/plugin install teams@hoang-ai-skills
+/plugin install teams@ai-harness
 ```
 
 ## Plugins

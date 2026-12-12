@@ -4,13 +4,13 @@ A live, read-only view of the firstmate, its second mates and their workers, as 
 
 ## Setup
 
-Install the plugin from the marketplace `hoang-ai-skills`:
+Install the plugin from the marketplace `ai-harness`:
 
 ```
-/plugin install firstmate-quarterdeck --marketplace ross-dinh/ai-skills
+/plugin install firstmate-quarterdeck --marketplace hoang-ross-dinh/ai-harness
 ```
 
-1. Enable the plugin `firstmate-quarterdeck` from the marketplace `hoang-ai-skills` in the settings of the firstmate home.
+1. Enable the plugin `firstmate-quarterdeck` from the marketplace `ai-harness` in the settings of the firstmate home.
 2. Set `FM_QUARTERDECK=1` in the `env` block of the local settings file (`.claude/settings.local.json`). Without it the mod does nothing.
 3. Start Claude Code in the firstmate home (or a second mate home). The mod takes the session working directory as the home when `bin/fm-session-start.sh` and `AGENTS.md` exist in it. No other variable is needed.
 
@@ -41,7 +41,7 @@ A Claude Code permission prompt leaves no firstmate record, so the pane could no
 - The pane shows the yellow `◆` for that agent with the row text `permission` (`permission: <tool>` when the message names one). A marker older than the last activity of the agent is ignored.
 - Without `FM_TASK_INBOX` (every firstmate launch exports it, second mates too) the script does nothing and exits 0. It writes only the marker file.
 
-The hook runs in the sessions of the workers, not only in the firstmate home, so enable the plugin at user level: add `"firstmate-quarterdeck@hoang-ai-skills": true` to the `enabledPlugins` block of `~/.claude/settings.json`. This is safe: the pane stays off without `FM_QUARTERDECK=1` and outside a firstmate home, and the hook does nothing without `FM_TASK_INBOX`.
+The hook runs in the sessions of the workers, not only in the firstmate home, so enable the plugin at user level: add `"firstmate-quarterdeck@ai-harness": true` to the `enabledPlugins` block of `~/.claude/settings.json`. This is safe: the pane stays off without `FM_QUARTERDECK=1` and outside a firstmate home, and the hook does nothing without `FM_TASK_INBOX`.
 
 ## Structure
 

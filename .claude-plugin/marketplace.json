@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "hoang-ai-skills",
+  "name": "ai-harness",
   "version": "1.0.0",
   "description": "Personal Claude Code skill plugins for agent orchestration and productivity workflows",
   "owner": {
