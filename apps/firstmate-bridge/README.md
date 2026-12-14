@@ -7,7 +7,7 @@ This directory holds the foundation: the server and web skeletons, the access ga
 
 - `server/`: Hono server (Node, TypeScript). It serves the built web part and the API.
 - `web/`: React, Ant Design and TanStack Query. Vite builds it into `dist/web/`.
-- `fixtures/`: invented firstmate records. They are synthetic only.
+- `fixtures/`: invented firstmate records, synthetic only. See `fixtures/README.md`.
 - `tests/`: Vitest tests.
 
 ## Commands

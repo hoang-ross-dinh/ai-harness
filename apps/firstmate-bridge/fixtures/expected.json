@@ -1,0 +1,68 @@
+{
+  "now": 1790000000000,
+  "rootToken": "/fixture-root",
+  "marks": {
+    "alpha-mate": {
+      "home": "main",
+      "role": "secondmate",
+      "mark": "working"
+    },
+    "alpha-worker-1": {
+      "home": "alpha",
+      "role": "worker",
+      "mark": "working"
+    },
+    "alpha-worker-2": {
+      "home": "alpha",
+      "role": "worker",
+      "mark": "done"
+    },
+    "alpha-worker-3": {
+      "home": "alpha",
+      "role": "worker",
+      "mark": "waiting"
+    },
+    "alpha-worker-4": {
+      "home": "alpha",
+      "role": "worker",
+      "mark": "stopped"
+    },
+    "beta-mate": {
+      "home": "main",
+      "role": "secondmate",
+      "mark": "idle"
+    },
+    "beta-worker-1": {
+      "home": "beta",
+      "role": "worker",
+      "mark": "waiting"
+    },
+    "beta-worker-2": {
+      "home": "beta",
+      "role": "worker",
+      "mark": "working"
+    },
+    "gamma-mate": {
+      "home": "main",
+      "role": "secondmate",
+      "mark": "idle"
+    },
+    "gamma-worker-1": {
+      "home": "gamma",
+      "role": "worker",
+      "mark": "idle"
+    },
+    "gamma-worker-2": {
+      "home": "gamma",
+      "role": "worker",
+      "mark": "done"
+    }
+  },
+  "ignoredPermissionMarker": [
+    "beta-worker-2"
+  ],
+  "cutReport": "alpha-worker-1",
+  "cutMessage": "alpha-worker-3",
+  "quietDeck": "gamma-mate",
+  "oldestMessageDaysAgo": 2
+}
