@@ -2,6 +2,7 @@ import { Alert, Layout, Space, Spin, Switch, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 import { CrewMap } from './CrewMap'
 import { useCrew } from './live'
+import { MessageBox } from './MessageBox'
 
 // The age text advances on this tick, like the Quarterdeck pane does at each refresh.
 const TICK_MS = 2000
@@ -31,6 +32,7 @@ export function App() {
       {error && !payload && <Alert type="error" message="The crew could not be loaded." />}
       {!payload && !error && <Spin />}
       {payload?.crew && <CrewMap crew={payload.crew} now={now} collapse={collapse} />}
+      {payload?.crew && <MessageBox messages={payload.crew.messages} now={now} />}
       {payload && !payload.crew && <Typography.Text type="secondary">No record has been read yet.</Typography.Text>}
     </Layout>
   )
