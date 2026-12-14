@@ -1,0 +1,18 @@
+// One schema for Bridge's own settings. The provider can change later (for example to Postgres) with one edit here
+// and a new migration, because the server reaches the database only through this client.
+generator client {
+  provider     = "prisma-client"
+  output       = "../server/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// One row per setting. A missing row means "use the default", so a new setting needs no migration.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
