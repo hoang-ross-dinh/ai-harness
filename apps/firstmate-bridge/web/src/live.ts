@@ -1,5 +1,6 @@
 // The live data layer: one load of the crew, then the stream writes every event into the TanStack Query cache.
-import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import type { CrewPayload } from '../../server/feed'
 
 export const crewKey = ['crew'] as const
@@ -67,4 +68,10 @@ export function useCrew() {
   const crew = useQuery({ queryKey: crewKey, queryFn: () => fetchCrew(), staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false })
   const status = useQuery<StreamStatus>({ queryKey: statusKey, queryFn: () => 'connecting', staleTime: Infinity, enabled: false, initialData: 'connecting' })
   return { payload: crew.data, error: crew.error, status: status.data }
+}
+
+// The stream runs only while the live crew page is open, so the demo page makes no stream request for crew data.
+export function useCrewStream() {
+  const qc = useQueryClient()
+  useEffect(() => startCrewStream(qc), [qc])
 }
