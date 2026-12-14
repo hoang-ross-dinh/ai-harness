@@ -11,7 +11,8 @@ import { memoryHub, type SettingsHub } from './settings/hub.js'
 // The gate is registered first on `*`, so every route, static file and 404 sits behind it.
 export function createApp(config: BridgeConfig, feed?: Feed, hub: SettingsHub = memoryHub()) {
   const env = envInfo(config)
-  const crewFeed = feed ?? liveFeed(config)
+  // The feed asks the hub before each poll, so a refresh change applies from the next one.
+  const crewFeed = feed ?? liveFeed(config, hub.refreshMs)
   return new Hono()
     .use('*', gate(config.allowlist))
     .get('/api/ping', (c) => c.json({ ok: true }))
