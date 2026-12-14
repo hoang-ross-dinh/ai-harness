@@ -69,7 +69,12 @@ describe('read-only boundary', () => {
 
   it('refuses a home that is not an absolute path without `..`', async () => {
     const read = createReader(fixtureFs(), async () => null)
-    for (const bad of ['relative/home', '/a/../b', '']) expect((await read(bad)).files).toBeNull()
+    for (const bad of ['relative/home', '/a/../b', '']) expect(await read(bad)).toEqual({ files: null, errors: ['home'] })
+  })
+
+  it('reports a home with no second-mate list', async () => {
+    const read = createReader(fixtureFs(), async () => null)
+    expect(await read(FIXTURES + '/homes/alpha')).toEqual({ files: null, errors: ['secondmates.md'] })
   })
 })
 

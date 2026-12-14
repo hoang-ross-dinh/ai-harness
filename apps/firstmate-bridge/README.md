@@ -29,9 +29,27 @@ Set `BRIDGE_CONFIG` to read another path.
 | `hostLabel` | Name shown for this machine |
 | `port` | TCP port on `127.0.0.1` |
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
-| `homes` | Absolute paths of the firstmate homes to read |
+| `homes` | Absolute paths of the firstmate homes. The first is the main home: its `data/secondmates.md` names the deck homes |
 
 The server refuses to start when the allowlist is empty or missing, or when a value is still a `<placeholder>`.
+
+## API
+
+Every payload carries `envId`, the id of this environment.
+
+| Route | Answer |
+|---|---|
+| `GET /api/env` | `{ envId, hostLabel, homes }` |
+| `GET /api/crew` | `{ envId, crew, errors }`, one snapshot |
+| `GET /api/crew/stream` | Server-sent events. The first `crew` event is the current state. Another follows only when a read changes it. An idle fleet sends nothing |
+
+`errors` lists the records that could not be read, as `<id>.<kind>`. Their agents keep the last known state.
+While a client is connected the server reads the records every 2 seconds.
+
+## Read-only boundary
+
+The reader takes a file system with `read` and `list` only, so it cannot write. It reads `data/secondmates.md`, and in `state/` the `.meta`, `.status`, `.busy-state` and `.inbox.attention` records and the `*.msg` files of each inbox and its `handled/` folder.
+To tell a gone agent from a live one it runs `tmux list-windows` with a fixed argument list and no shell. When that fails, no agent counts as gone.
 
 ## Access
 

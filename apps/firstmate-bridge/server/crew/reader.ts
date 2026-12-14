@@ -49,7 +49,7 @@ export function createReader(fs: Fs, windows: Windows) {
   const once = new Map<string, string>() // inbox messages never change, so one read each
   let routes: Route[] | null = null
   let errors = new Set<string>()
-  const fail = (path: string) => errors.add(path.split('/').pop()!)
+  const fail = (path: string) => void errors.add(path.split('/').pop()!)
 
   // `fresh`: the record is deleted on purpose (a retired agent's busy-state, a permission marker), so a missing file clears the
   // last text. `dropOnFail`: a failed read clears it too, because a stale permission marker misleads more than a missed one.
@@ -117,10 +117,11 @@ export function createReader(fs: Fs, windows: Windows) {
   // `root` is the main firstmate home. Its `data/secondmates.md` names the deck homes.
   return async function read(root: string): Promise<ReadResult> {
     errors = new Set()
-    const done = (files: CrewInput | null): ReadResult => ({ files, errors: [...errors].sort() })
-    if (!safeHome(root)) return done(null)
+    const done = (files: CrewInput | null | void): ReadResult => ({ files: files ?? null, errors: [...errors].sort() })
+    if (!safeHome(root)) return done(fail('home'))
     const secondmates = await text(root + '/data/secondmates.md')
-    if (secondmates === undefined) return done(null)
+    // The list is required: without it there is no crew to show, so a missing file is reported like a failed one.
+    if (secondmates === undefined) return done(fail('secondmates.md'))
     // A list whose `- ` lines all fail to parse keeps the last good list.
     const parsed = parseSecondmates(secondmates)
     routes = parsed.length === 0 && /^- /m.test(secondmates) && routes ? routes : parsed
