@@ -44,7 +44,8 @@ export const presetOf = (name: unknown): Preset => PRESETS[(CHOICES.preset as re
 
 export const identityOf = (p: Preset, i: number): string | undefined => (p.identity.length ? p.identity[i % p.identity.length] : undefined)
 
-export const SURFACE: CSSProperties = { background: '#1c1c1c', color: '#d4d4d4', padding: 16, borderRadius: 6, marginTop: 8 }
+export const SURFACE_COLOURS = { background: '#1c1c1c', color: '#d4d4d4' }
+export const SURFACE: CSSProperties = { ...SURFACE_COLOURS, padding: 16, borderRadius: 6, marginTop: 8 }
 
 // The message rows of the Box setting.
 export const boxRows = (box: Settings['box']): number => Number(box)
