@@ -10,6 +10,11 @@ export const expected = JSON.parse(readFileSync(resolve(FIXTURES, 'expected.json
   now: number
   rootToken: string
   marks: Record<string, { home: string; role: string; mark: string }>
+  ignoredPermissionMarker: string[]
+  cutReport: string
+  cutMessage: string
+  quietDeck: string
+  oldestMessageDaysAgo: number
 }
 export const windowList = () => readFileSync(resolve(FIXTURES, 'windows.txt'), 'utf8').split('\n').filter(Boolean)
 
