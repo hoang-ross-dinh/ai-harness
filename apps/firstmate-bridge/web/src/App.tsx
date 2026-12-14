@@ -6,6 +6,7 @@ import { Legend } from './Legend'
 import { MessageBox } from './MessageBox'
 import { SettingsPage } from './SettingsPage'
 import { useSettings } from './settings'
+import { SURFACE, boxRows, presetOf } from './theme'
 
 // The age text advances on this tick, like the Quarterdeck pane does at each refresh.
 const TICK_MS = 2000
@@ -46,16 +47,19 @@ export function App() {
 function CrewPage() {
   const { payload, error, status } = useCrew()
   const now = useNow()
-  const { time: format, mode } = useSettings()
+  const { time: format, mode, preset: presetName, box } = useSettings()
+  const preset = presetOf(presetName)
   const collapse = mode === 'collapse'
   return (
     <>
       <Typography.Text type="secondary">{status === 'live' ? 'live' : status}</Typography.Text>
       {error && !payload && <Alert type="error" message="The crew could not be loaded." />}
       {!payload && !error && <Spin />}
-      {payload?.crew && <CrewMap crew={payload.crew} now={now} collapse={collapse} />}
-      {payload?.crew && <MessageBox messages={payload.crew.messages} now={now} format={format} />}
-      <Legend />
+      <div data-preset={presetName} style={SURFACE}>
+        {payload?.crew && <CrewMap crew={payload.crew} now={now} collapse={collapse} preset={preset} />}
+        {payload?.crew && <MessageBox messages={payload.crew.messages} now={now} format={format} rows={boxRows(box)} preset={preset} />}
+        <Legend preset={preset} />
+      </div>
       {payload && !payload.crew && <Typography.Text type="secondary">No record has been read yet.</Typography.Text>}
     </>
   )
