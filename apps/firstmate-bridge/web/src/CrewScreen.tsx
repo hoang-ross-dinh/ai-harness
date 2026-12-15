@@ -12,6 +12,7 @@ import { PageBody } from './Shell'
 import { CREW_HASH, DEMO_HASH } from './routes'
 import { saveSettings, useSettings } from './settings'
 import { MONO, boxRows, presetFor, presetOf, type Mode } from './theme'
+import { Flights } from './Flights'
 import { viewOf } from './motion'
 import { useFold } from './useFold'
 import { useMotion } from './useMotion'
@@ -90,7 +91,11 @@ export function CrewScreen({ crew, demo, connection, seedFold, empty, mode }: Cr
           </Flex>
           <Divider style={{ margin: 0 }} />
           <div style={{ padding: '8px 16px 12px', color: token.colorText }}>
-            {shown.crew ? <CrewTree crew={shown.crew} now={shown.now} collapse={collapse} preset={preset} motion={viewOf(animator, preset, settings.style)} closed={fold.closed} onToggle={fold.flip} /> : (empty ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No crew yet" />)}
+            {shown.crew ? (
+              <Flights animator={animator} preset={preset}>
+                <CrewTree crew={shown.crew} now={shown.now} collapse={collapse} preset={preset} motion={viewOf(animator, settings.style)} closed={fold.closed} onToggle={fold.flip} />
+              </Flights>
+            ) : (empty ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No crew yet" />)}
           </div>
         </Card>
       </div>

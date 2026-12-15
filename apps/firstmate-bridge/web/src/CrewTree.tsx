@@ -4,7 +4,7 @@ import { theme, Tooltip, Typography } from 'antd'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Crew, Station } from '../../server/crew/types'
 import { ChevronIcon } from './icons'
-import { LANE_GLYPH, blinkStyle, rowIds, staticView, type MotionView } from './motion'
+import { blinkStyle, staticView, type MotionView } from './motion'
 import { MONO, identityOf, type Preset } from './theme'
 import { relativeText } from './time'
 import { FIRSTMATE_MARK, STATE_MARKS, STATE_WORDS, groupWorkers, markOf, statsText, workerStats, workersWord, type Mark } from './view'
@@ -21,10 +21,8 @@ interface RowProps {
   now: number
   preset: Preset
   motion: MotionView
-  lane: number
   nameColour?: string
   connector?: string // the colour of the tick that joins the row to its connector line
-  laneX: number // where the flight glyph sits: on the connector line of the row, or in the gutter of the firstmate
   toggle?: { open: boolean; onToggle: () => void }
   // Replaces the activity line, so a collapsed second mate keeps the height of its row.
   summary?: ReactNode
@@ -34,18 +32,12 @@ interface RowProps {
 // How far a deck's worker list sits right of its mate row, so the lane and the worker names read clearly deeper than the mate.
 export const WORKER_INDENT = 28
 
-function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, connector, toggle, summary, bold }: RowProps) {
+function StationRow({ s, mark, now, preset, motion, nameColour, connector, toggle, summary, bold }: RowProps) {
   const { token } = theme.useToken()
-  const cell = motion.lane(lane)
   const look = motion.look(s.id)
   const loud = s.state === 'waiting' || s.state === 'stopped' // the captain must see these two
   return (
     <div data-station={s.id} data-state={s.state} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 8, padding: '4px 0' }}>
-      {/* The lane shows a message in flight and is blank at rest, so the demo page keeps the flights of the pane.
-          It is out of the flow, so a flight never moves the text of a row. */}
-      <span data-lane={lane} aria-hidden style={{ position: 'absolute', left: laneX, top: 4, width: '1.2em', marginLeft: '-0.6em', textAlign: 'center', fontFamily: MONO, lineHeight: `${LINE}px`, color: cell.colour }}>
-        {cell.glyph === LANE_GLYPH ? '' : cell.glyph}
-      </span>
       {connector && <span aria-hidden style={{ width: 14, height: 1, background: connector, marginTop: LINE / 2 + 4, marginInlineEnd: -2, flex: 'none' }} />}
       {toggle ? (
         <button type="button" aria-expanded={toggle.open} aria-label={`${toggle.open ? 'Hide' : 'Show'} the workers of ${s.name}`} onClick={toggle.onToggle} style={{ all: 'unset', cursor: 'pointer', height: LINE, display: 'flex', alignItems: 'center', color: token.colorTextSecondary, borderRadius: 4 }}>
@@ -53,7 +45,7 @@ function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, con
         </button>
       ) : null}
       <Tooltip title={mark.tip}>
-        <span style={{ color: toneColour(preset, mark), fontFamily: MONO, lineHeight: `${LINE}px`, width: '1.2em', textAlign: 'center', flex: 'none', cursor: 'default' }} role="img" aria-label={mark.label}>
+        <span data-mark={s.id} style={{ color: toneColour(preset, mark), fontFamily: MONO, lineHeight: `${LINE}px`, width: '1.2em', textAlign: 'center', flex: 'none', cursor: 'default' }} role="img" aria-label={mark.label}>
           {mark.glyph}
         </span>
       </Tooltip>
@@ -96,26 +88,25 @@ export function WorkerStatsLine({ workers, preset }: { workers: Station[]; prese
 // fold survives a refresh of the crew and a change of the Collapse idle/done switch. It is local to the tab and is not a setting.
 export function CrewTree({ crew, now, collapse, preset, motion, closed, onToggle }: { crew: Crew; now: number; collapse: boolean; preset: Preset; motion?: MotionView; closed: ReadonlySet<string>; onToggle: (id: string) => void }) {
   const { token } = theme.useToken()
-  const view = motion ?? staticView(preset)
-  const rows = rowIds(crew, collapse, closed)
+  const view = motion ?? staticView()
   return (
     <ul aria-label="crew" style={{ ...list, paddingLeft: 14 }}>
       <li>
-        <StationRow s={crew.firstmate} mark={{ ...FIRSTMATE_MARK, tone: crew.firstmate.state === 'working' ? 'working' : 'idle' }} now={now} preset={preset} motion={view} lane={0} laneX={-12} bold />
+        <StationRow s={crew.firstmate} mark={{ ...FIRSTMATE_MARK, tone: crew.firstmate.state === 'working' ? 'working' : 'idle' }} now={now} preset={preset} motion={view} bold />
         {/* The decks hang off one line under the firstmate, and each worker off the line of its deck. */}
-        <ul style={{ ...list, marginLeft: 9, borderLeft: `1px solid ${preset.hues.lane}` }}>
+        <ul data-trunk style={{ ...list, marginLeft: 9, borderLeft: `1px solid ${preset.hues.lane}` }}>
           {crew.decks.map((d, i) => {
             const identity = identityOf(preset, i) ?? preset.hues.lane
             const { shown, hidden } = groupWorkers(d.workers, collapse)
             const open = !closed.has(d.mate.id)
             return (
               <li key={d.mate.id} data-deck={d.mate.id}>
-                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} lane={rows.indexOf(d.mate.id)} laneX={-1} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
+                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
                 {open && (
                   <ul data-branch={d.mate.id} style={{ ...list, marginLeft: WORKER_INDENT, borderLeft: `1px solid ${identity}` }}>
                     {shown.map((w) => (
                       <li key={w.id}>
-                        <StationRow s={w} mark={markOf(w)} now={now} preset={preset} motion={view} lane={rows.indexOf(w.id)} laneX={-1} connector={identity} />
+                        <StationRow s={w} mark={markOf(w)} now={now} preset={preset} motion={view} connector={identity} />
                       </li>
                     ))}
                     {hidden > 0 && (
