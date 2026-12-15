@@ -1,13 +1,13 @@
 // The crew tree of the demo page: each agent is two lines (name and state, then what it is doing) with its age on the right.
 // A worker hangs off the connector line of its second mate, in the identity colour of that mate.
 import { theme, Typography } from 'antd'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Crew, Station } from '../../server/crew/types'
 import { ChevronIcon } from './icons'
 import { LANE_GLYPH, blinkStyle, rowIds, staticView, type MotionView } from './motion'
 import { MONO, identityOf, type Preset } from './theme'
 import { relativeText } from './time'
-import { FIRSTMATE_MARK, STATE_MARKS, STATE_WORDS, flipId, groupWorkers, markOf, statsText, workerStats, workersWord, type Mark } from './view'
+import { FIRSTMATE_MARK, STATE_MARKS, STATE_WORDS, groupWorkers, markOf, statsText, workerStats, workersWord, type Mark } from './view'
 
 // Fixed line heights, so a changed report never changes the height of a row and the page does not jump.
 const LINE = 22
@@ -87,15 +87,12 @@ export function WorkerStatsLine({ workers, preset }: { workers: Station[]; prese
   )
 }
 
-// `initialClosed` names the second mates that start collapsed. The state is local to the tab, and it survives a refresh of the crew
-// and a change of the Collapse idle/done switch, because both re-render this component and neither remounts it.
-export function CrewTree({ crew, now, collapse, preset, motion, initialClosed = [] }: { crew: Crew; now: number; collapse: boolean; preset: Preset; motion?: MotionView; initialClosed?: readonly string[] }) {
+// `closed` holds the second mates that are collapsed. The page owns it, so the motion sees the same rows as the map, and it survives
+// a refresh of the crew and a change of the Collapse idle/done switch. It is local to the tab and is not a setting.
+export function CrewTree({ crew, now, collapse, preset, motion, closed, onToggle }: { crew: Crew; now: number; collapse: boolean; preset: Preset; motion?: MotionView; closed: ReadonlySet<string>; onToggle: (id: string) => void }) {
   const { token } = theme.useToken()
   const view = motion ?? staticView(preset)
-  const rows = rowIds(crew, collapse)
-  // A deck the person closed with its chevron. It is local to the tab and is not a setting.
-  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(initialClosed))
-  const flip = (id: string) => setClosed((prev) => flipId(prev, id))
+  const rows = rowIds(crew, collapse, closed)
   return (
     <ul aria-label="crew" style={{ ...list, paddingLeft: 14 }}>
       <li>
@@ -108,7 +105,7 @@ export function CrewTree({ crew, now, collapse, preset, motion, initialClosed = 
             const open = !closed.has(d.mate.id)
             return (
               <li key={d.mate.id} data-deck={d.mate.id}>
-                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} lane={rows.indexOf(d.mate.id)} laneX={-1} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => flip(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
+                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} lane={rows.indexOf(d.mate.id)} laneX={-1} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
                 {open && (
                   <ul data-branch={d.mate.id} style={{ ...list, marginLeft: 26, borderLeft: `1px solid ${identity}` }}>
                     {shown.map((w) => (

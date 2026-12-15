@@ -12,7 +12,7 @@ import { clockSeconds } from '../web/src/time'
 const BASE = Date.UTC(2026, 0, 1, 12, 0, 0)
 const crew = demoCrew(BASE, BASE + 64_000)
 const NOW = BASE + 64_000
-const tree = (collapse: boolean, preset = PRESETS.default) => renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={collapse} preset={preset} />)
+const tree = (collapse: boolean, preset = PRESETS.default) => renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={collapse} preset={preset} closed={new Set()} onToggle={() => undefined} />)
 
 describe('crew tree', () => {
   it('draws the activity line under the name, with the state word and the age', () => {
@@ -44,7 +44,7 @@ describe('crew tree', () => {
 
   it('keeps the height of a row when the activity line is empty', () => {
     const quiet = { ...crew, firstmate: { ...crew.firstmate, last: '' } }
-    const h = renderToStaticMarkup(<CrewTree crew={quiet} now={NOW} collapse={false} preset={PRESETS.default} />)
+    const h = renderToStaticMarkup(<CrewTree crew={quiet} now={NOW} collapse={false} preset={PRESETS.default} closed={new Set()} onToggle={() => undefined} />)
     expect(h).toContain('white-space:nowrap')
     expect(h.match(/line-height:22px/g)!.length).toBeGreaterThanOrEqual(quiet.decks.length)
   })

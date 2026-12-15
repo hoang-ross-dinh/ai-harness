@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CrewTree, WorkerStatsLine } from '../web/src/CrewTree'
 import { COLLAPSED_BY_DEFAULT, demoCrew } from '../web/src/demo'
 import { PRESETS } from '../web/src/theme'
+import { rowIds } from '../web/src/motion'
 import { flipId, statsText, workerStats } from '../web/src/view'
 
 const w = (...states: string[]) => states.map((state) => ({ state })) as { state: 'working' }[]
@@ -33,7 +34,7 @@ describe('stats line', () => {
 describe('collapse of a second mate', () => {
   const now = Date.UTC(2026, 0, 1, 12, 1, 4)
   const crew = demoCrew(Date.UTC(2026, 0, 1, 12, 0, 0), now)
-  const tree = (collapse: boolean, initialClosed: readonly string[] = COLLAPSED_BY_DEFAULT) => renderToStaticMarkup(<CrewTree crew={crew} now={now} collapse={collapse} preset={PRESETS.default} initialClosed={initialClosed} />)
+  const tree = (collapse: boolean, closed: readonly string[] = COLLAPSED_BY_DEFAULT) => renderToStaticMarkup(<CrewTree crew={crew} now={now} collapse={collapse} preset={PRESETS.default} closed={new Set(closed)} onToggle={() => undefined} />)
   const deck = (h: string, id: string) => h.split(`data-deck="${id}"`)[1]!.split('data-deck=')[0]!
 
   it('opens with one demo mate collapsed and the others expanded', () => {
@@ -84,5 +85,15 @@ describe('collapse of a second mate', () => {
     expect([...flipId(ids, 'b')].sort()).toEqual(['a', 'b'])
     expect([...flipId(ids, 'a')]).toEqual([])
     expect([...ids]).toEqual(['a'])
+  })
+
+  it('gives the workers of a collapsed mate no row, so a flight walks only the rows that are drawn', () => {
+    const open = rowIds(crew, true)
+    const shut = rowIds(crew, true, new Set(COLLAPSED_BY_DEFAULT))
+    expect(open).toContain('worker-1')
+    expect(shut).not.toContain('worker-1')
+    expect(shut).toContain('mate-data')
+    expect(shut.length).toBeLessThan(open.length)
+    for (const id of shut) expect(tree(true)).toContain(`data-station="${id}"`) // the rows of the motion are the rows of the map
   })
 })

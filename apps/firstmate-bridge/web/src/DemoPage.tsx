@@ -14,7 +14,7 @@ import { viewOf } from './motion'
 import { COLLAPSED_BY_DEFAULT } from './demo'
 import { useDemoCrew } from './useDemo'
 import { useMotion } from './useMotion'
-import { COUNTER_STATES, STATE_WORDS, countByState } from './view'
+import { COUNTER_STATES, STATE_WORDS, countByState, flipId } from './view'
 import { useNow } from './useNow'
 import type { Crew } from '../../server/crew/types'
 
@@ -115,7 +115,8 @@ function DemoContent({ mode, onMode }: { mode: Mode; onMode: () => void }) {
   const live = useDemoCrew()
   const ticking = useNow()
   const { paused, toggle, shown } = usePause(live, ticking)
-  const animator = useMotion(shown.crew, collapse, { blink: settings.blink, speed: settings.speed })
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(COLLAPSED_BY_DEFAULT))
+  const animator = useMotion(shown.crew, collapse, { blink: settings.blink, speed: settings.speed }, closed)
   const counts = countByState(shown.crew)
   return (
     <Page>
@@ -143,7 +144,7 @@ function DemoContent({ mode, onMode }: { mode: Mode; onMode: () => void }) {
           </Flex>
           <Divider style={{ margin: 0 }} />
           <div style={{ padding: '8px 16px 12px', color: token.colorText }}>
-            <CrewTree crew={shown.crew} now={shown.now} collapse={collapse} preset={preset} motion={viewOf(animator, preset, settings.style)} initialClosed={COLLAPSED_BY_DEFAULT} />
+            <CrewTree crew={shown.crew} now={shown.now} collapse={collapse} preset={preset} motion={viewOf(animator, preset, settings.style)} closed={closed} onToggle={(id) => setClosed((prev) => flipId(prev, id))} />
           </div>
         </Card>
       </main>
