@@ -4,9 +4,8 @@ import { startServer } from './server.js'
 import { createSettingsHub } from './settings/hub.js'
 import { openStore } from './settings/store.js'
 
-const path = resolve(process.env.BRIDGE_CONFIG ?? 'bridge.config.json')
 try {
-  const config = loadConfig(path)
+  const config = loadConfig(process.argv.slice(2))
   // The data folder is Bridge's own. The store refuses a folder inside a firstmate home.
   const store = openStore(resolve(process.env.BRIDGE_DATA_DIR ?? 'data'), config.homes)
   const server = await startServer(config, undefined, createSettingsHub(store, await store.get()))

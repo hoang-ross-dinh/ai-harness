@@ -4,7 +4,7 @@ The Quarterdeck pane shows the crew of one firstmate environment, but only insid
 
 ## What Changes
 
-- Add a web app, `firstmate-bridge`, in `apps/firstmate-bridge` of this repository. This change holds only the foundation: the server and web skeletons, the identity gate, the config check and synthetic fixtures.
+- Add a web app, `firstmate-bridge`, in `apps/firstmate-bridge` of this repository. This change holds only the foundation: the server and web skeletons, the identity gate, the config check (a YAML file with `--config`, `--port` and `--host-label` flags) and synthetic fixtures.
 - Add the capability `bridge-identity-gate`: every route answers 403 unless the request carries an allowlisted login. The server refuses to start with an empty allowlist or a placeholder value. The server makes no outbound request.
 - Later changes add the read path, the crew view, the settings and the runbook. This change reads no firstmate record.
 

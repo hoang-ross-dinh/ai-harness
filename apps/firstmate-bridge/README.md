@@ -22,8 +22,15 @@ npm start       # apply the migrations, then run the compiled server
 
 ## Local config
 
-Copy `bridge.config.example.json` to `bridge.config.json` and fill in the values. The real file is gitignored.
-Set `BRIDGE_CONFIG` to read another path.
+Copy `bridge.config.example.yaml` to `bridge.config.yaml` and fill in the values. The real file is gitignored.
+
+| Flag | Meaning |
+|---|---|
+| `--config <path>` | Read this YAML file instead of `bridge.config.yaml` in the working directory |
+| `--port <n>` | Override `port` from the file |
+| `--host-label <text>` | Override `hostLabel` from the file |
+
+Flags replace single values and are checked like file values. Example: `npm start -- --config ./other.yaml --port 4100`.
 
 | Key | Meaning |
 |---|---|
@@ -32,7 +39,7 @@ Set `BRIDGE_CONFIG` to read another path.
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
 | `homes` | Absolute paths of the firstmate homes. The first is the main home: its `data/secondmates.md` names the deck homes |
 
-The server refuses to start when the allowlist is empty or missing, or when a value is still a `<placeholder>`.
+The server refuses to start when the file cannot be read or is not valid YAML, when the allowlist is empty or missing, or when a value is empty, has the wrong type or is still a `<placeholder>`. The error names the key and says whether the value came from the file or from a flag.
 
 ## API
 
@@ -86,7 +93,7 @@ This runbook uses these placeholders. Replace each one with your own value.
 | Placeholder | Meaning |
 |---|---|
 | `<box>` | The machine that runs Bridge |
-| `<port>` | The TCP port from `port` in `bridge.config.json` |
+| `<port>` | The TCP port from `port` in `bridge.config.yaml` |
 | `<login>` | A Tailscale login that may open Bridge |
 | `<home-path>` | The home folder of the service user |
 | `<app-dir>` | This app's directory, with `dist/` already built |
@@ -94,7 +101,7 @@ This runbook uses these placeholders. Replace each one with your own value.
 
 ### Local config
 
-The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.json`. That file is gitignored. Create it from `bridge.config.example.json` on `<box>`. The unit below starts the server in `<app-dir>`, so the server finds the file there.
+The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.yaml`. That file is gitignored. Create it from `bridge.config.example.yaml` on `<box>`. The unit below starts the server in `<app-dir>` and passes no flag, so the server finds the file there. To read another path, add `-- --config <path>` to the `ExecStart` line.
 
 ### Service
 

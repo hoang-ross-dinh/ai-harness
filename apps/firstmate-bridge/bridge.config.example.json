@@ -1,6 +1,0 @@
-{
-  "hostLabel": "<box>",
-  "port": "<port>",
-  "allowlist": ["<login>"],
-  "homes": ["<home-path>"]
-}

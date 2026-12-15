@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Loopback bind
-The runbook SHALL state that the server listens on `127.0.0.1` only, and the server SHALL do so. The address SHALL be fixed in code and SHALL NOT come from the config or from an environment variable. The server SHALL NOT bind `0.0.0.0` or `::`. The port SHALL come from the `port` of the config. The server SHALL write one line at start with the address and port it listens on.
+The runbook SHALL state that the server listens on `127.0.0.1` only, and the server SHALL do so. The address SHALL be fixed in code and SHALL NOT come from the config or from an environment variable. The server SHALL NOT bind `0.0.0.0` or `::`. The port SHALL come from the `port` of the config file, or from the `--port` flag when the operator passes it. The server SHALL write one line at start with the address and port it listens on.
 
 #### Scenario: Bound address
 - **WHEN** the server starts with any valid config
@@ -16,7 +16,7 @@ The runbook SHALL state that the server listens on `127.0.0.1` only, and the ser
 - **THEN** it gets 403, and with an allowlisted login it gets 200
 
 ### Requirement: User service with restart
-The runbook SHALL describe a systemd user service `firstmate-bridge.service` that starts the server from the app directory with `npm start`, with `Restart=always` and `RestartSec=5`, installed in `<home-path>/.config/systemd/user/`, and enabled with `systemctl --user enable --now`. The runbook SHALL tell the operator to enable linger for the service user, and SHALL say that without linger the service stops when the last login session ends and does not start after a restart of the machine until someone logs in. The service SHALL read `bridge.config.json` from its working directory.
+The runbook SHALL describe a systemd user service `firstmate-bridge.service` that starts the server from the app directory with `npm start`, with `Restart=always` and `RestartSec=5`, installed in `<home-path>/.config/systemd/user/`, and enabled with `systemctl --user enable --now`. The runbook SHALL tell the operator to enable linger for the service user, and SHALL say that without linger the service stops when the last login session ends and does not start after a restart of the machine until someone logs in. The service SHALL read `bridge.config.yaml` from its working directory, and the runbook SHALL say that `--config` selects another file.
 
 #### Scenario: Crash
 - **WHEN** the server process exits with an error
