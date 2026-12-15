@@ -24,7 +24,7 @@ const store = reducedMotionStore(typeof window !== 'undefined' ? window.matchMed
 // The reduced-motion preference of the person. It follows a change while the page is open.
 export const useReducedMotion = (): boolean => useSyncExternalStore(store.subscribe, store.get, () => false)
 
-export function useMotion(crew: Crew | undefined, collapse: boolean, { blink, speed }: Pick<Settings, 'blink' | 'speed'>): Animator {
+export function useMotion(crew: Crew | undefined, collapse: boolean, { blink, speed }: Pick<Settings, 'blink' | 'speed'>, closed?: ReadonlySet<string>): Animator {
   const reduced = useReducedMotion()
   const [animator] = useState(() => new Animator({ blink, speed, reduced }))
   const [, redraw] = useReducer((n: number) => n + 1, 0)
@@ -36,9 +36,9 @@ export function useMotion(crew: Crew | undefined, collapse: boolean, { blink, sp
 
   useEffect(() => {
     if (!crew) return
-    animator.ingest(crew, rowIds(crew, collapse), Date.now())
+    animator.ingest(crew, rowIds(crew, collapse, closed), Date.now())
     redraw()
-  }, [animator, crew, collapse])
+  }, [animator, crew, collapse, closed])
 
   // The timer exists while a flight or a blink is left. The last frame clears them, the redraw sees `active` is false and ends the timer.
   const active = animator.active

@@ -1,4 +1,4 @@
-// The few icons of the demo page, as inline SVG. A package for six paths would add a dependency, and the page loads nothing from another host.
+// The few icons of the app, as inline SVG. A package for six paths would add a dependency, and the page loads nothing from another host.
 import type { ReactNode } from 'react'
 
 const Svg = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
@@ -42,4 +42,23 @@ export const ChevronIcon = ({ open }: { open: boolean }) => (
   <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false" style={{ transform: open ? undefined : 'rotate(-90deg)' }}>
     <path d="M6 9l6 6 6-6" />
   </svg>
+)
+export const HelpIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" />
+  </Svg>
+)
+export const CloseIcon = () => (
+  <Svg>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Svg>
+)
+export const CrewIcon = () => (
+  <Svg size={18}>
+    <circle cx="12" cy="5" r="2.5" />
+    <circle cx="5" cy="19" r="2.5" />
+    <circle cx="19" cy="19" r="2.5" />
+    <path d="M12 7.5v4M12 11.5H5v5M12 11.5h7v5" />
+  </Svg>
 )

@@ -111,8 +111,8 @@ describe('the demo page', () => {
     return { qc, html }
   }
 
-  it('is chosen by its hash, next to the live page and the Settings page', () => {
-    expect([pageOf(DEMO_HASH), pageOf('#demo'), pageOf(SETTINGS_HASH), pageOf('#/'), pageOf('')]).toEqual(['demo', 'demo', 'settings', 'live', 'live'])
+  it('is chosen by its hash, next to the live page, and `#/settings` opens the panel over the live page', () => {
+    expect([pageOf(DEMO_HASH), pageOf('#demo'), pageOf(SETTINGS_HASH), pageOf('#/'), pageOf('')]).toEqual(['demo', 'demo', 'live', 'live', 'live'])
   })
 
   it('shows the invented crew and says it is a demo', () => {
@@ -145,7 +145,7 @@ describe('the demo page', () => {
 
 describe('third-party loads', () => {
   it('the page loads no script, font or style from another host', () => {
-    const files = ['web/index.html', 'web/src/App.tsx', 'web/src/theme.ts', 'web/src/motion.ts', 'web/src/demo.ts', 'web/src/CrewMap.tsx', 'web/src/DemoPage.tsx', 'web/src/CrewTree.tsx', 'web/src/MessagePanel.tsx', 'web/src/SettingsDrawer.tsx', 'web/src/icons.tsx']
+    const files = ['web/index.html', 'web/src/App.tsx', 'web/src/theme.ts', 'web/src/motion.ts', 'web/src/demo.ts', 'web/src/DemoPage.tsx', 'web/src/CrewScreen.tsx', 'web/src/Shell.tsx', 'web/src/CrewTree.tsx', 'web/src/MessagePanel.tsx', 'web/src/SettingsPanel.tsx', 'web/src/Legend.tsx', 'web/src/icons.tsx']
     for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(src|href)=["']https?:\/\/|@import|url\(\s*["']?https?:|fonts\.googleapis/)
   })
 })

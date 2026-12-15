@@ -12,12 +12,13 @@ export const FRAME_MS = 83 // about 12 frames per second
 export const TRAIL = 3
 export const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const FLY_WITHIN_MS = 30_000 // only a message under 30 s old flies, so a new agent's old history never bursts
-const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
+export const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
 export const LANE_GLYPH = '│'
 
-// The rows of the crew map in display order. A flight walks these rows, so the order must match what the map draws.
-export function rowIds(crew: Crew, collapse: boolean): string[] {
-  return ['firstmate', ...crew.decks.flatMap((d) => [d.mate.id, ...groupWorkers(d.workers, collapse).shown.map((w) => w.id)])]
+// The rows of the crew map in display order. A flight walks these rows, so the order must match what the map draws:
+// the workers of a folded second mate (`closed`) have no row, and a hop to one of them draws no flight.
+export function rowIds(crew: Crew, collapse: boolean, closed: ReadonlySet<string> = new Set()): string[] {
+  return ['firstmate', ...crew.decks.flatMap((d) => [d.mate.id, ...(closed.has(d.mate.id) ? [] : groupWorkers(d.workers, collapse).shown.map((w) => w.id))])]
 }
 
 type Msg = Pick<Message, 'id' | 'from' | 'to' | 'dir' | 'at'>

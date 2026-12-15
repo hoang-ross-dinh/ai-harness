@@ -1,18 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { CHOICES, DEFAULTS } from '../server/settings/choices'
+import { CHOICES, DEFAULTS, KEYS } from '../server/settings/choices'
 import { CrewTree } from '../web/src/CrewTree'
 import { demoCrew } from '../web/src/demo'
-import { initialMode } from '../web/src/DemoPage'
+import { initialMode } from '../web/src/useMode'
 import { MessagePanel, ROW_PX } from '../web/src/MessagePanel'
-import { DRAWER_KEYS, DRAWER_ROWS, DrawerForm } from '../web/src/SettingsDrawer'
+import { CREW_GROUPS, CrewMapTab, GeneralTab, SETTING_KEYS, SETTING_ROWS } from '../web/src/SettingsPanel'
 import { HUES, MIN_CONTRAST, PRESETS, contrastRatio, presetFor, readableOn, themeFor } from '../web/src/theme'
 import { clockSeconds } from '../web/src/time'
 
 const BASE = Date.UTC(2026, 0, 1, 12, 0, 0)
 const crew = demoCrew(BASE, BASE + 64_000)
 const NOW = BASE + 64_000
-const tree = (collapse: boolean, preset = PRESETS.default) => renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={collapse} preset={preset} />)
+const tree = (collapse: boolean, preset = PRESETS.default) => renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={collapse} preset={preset} closed={new Set()} onToggle={() => undefined} />)
 
 describe('crew tree', () => {
   it('draws the activity line under the name, with the state word and the age', () => {
@@ -44,7 +44,7 @@ describe('crew tree', () => {
 
   it('keeps the height of a row when the activity line is empty', () => {
     const quiet = { ...crew, firstmate: { ...crew.firstmate, last: '' } }
-    const h = renderToStaticMarkup(<CrewTree crew={quiet} now={NOW} collapse={false} preset={PRESETS.default} />)
+    const h = renderToStaticMarkup(<CrewTree crew={quiet} now={NOW} collapse={false} preset={PRESETS.default} closed={new Set()} onToggle={() => undefined} />)
     expect(h).toContain('white-space:nowrap')
     expect(h.match(/line-height:22px/g)!.length).toBeGreaterThanOrEqual(quiet.decks.length)
   })
@@ -67,32 +67,63 @@ describe('messages panel', () => {
   it('says so when there is no message', () => expect(html(5, [])).toContain('no messages'))
 })
 
-describe('settings drawer', () => {
-  const html = renderToStaticMarkup(<DrawerForm settings={{ ...DEFAULTS, box: '12', style: 'bold' }} mode="light" onChange={() => undefined} />)
+describe('settings panel: Crew Map tab', () => {
+  const html = renderToStaticMarkup(<CrewMapTab settings={{ ...DEFAULTS, box: '12', style: 'bold' }} mode="light" onChange={() => undefined} />)
 
-  it('has the seven controls of the target, and leaves `mode` to the switch on the crew card', () => {
-    expect(DRAWER_KEYS).toEqual(['preset', 'time', 'box', 'blink', 'speed', 'style', 'refresh'])
-    for (const k of DRAWER_KEYS) expect(html).toContain(`data-setting="${k}"`)
-    expect(html).not.toContain('data-setting="mode"')
+  it('has a control for every setting the server stores, each in one group', () => {
+    expect([...SETTING_KEYS].sort()).toEqual([...KEYS].sort())
+    expect(SETTING_KEYS).toHaveLength(new Set(SETTING_KEYS).size)
+    for (const k of SETTING_KEYS) expect(html).toContain(`data-setting="${k}"`)
+  })
+
+  it('draws the groups in order, each under a header of its own, with its controls inside', () => {
+    expect(CREW_GROUPS.map((g) => g.title)).toEqual(['Appearance', 'Messages', 'Motion', 'Refresh', 'Layout'])
+    const at = CREW_GROUPS.map((g) => html.indexOf(`data-group="${g.id}"`))
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+    for (const g of CREW_GROUPS) {
+      expect(html).toMatch(new RegExp(`id="group-${g.id}"[^>]*>${g.title}<`))
+      const part = html.split(`data-group="${g.id}"`)[1]!.split('data-group=')[0]!
+      for (const k of g.keys) expect(part).toContain(`data-setting="${k}"`)
+    }
+  })
+
+  it('has no preview and no sample section', () => {
+    expect(html).not.toMatch(/data-sample|Preview|Replay blink/i)
+    expect(html).not.toContain('data-legend')
   })
 
   it('puts a line of help under every control', () => {
-    for (const k of DRAWER_KEYS) expect(html).toContain(DRAWER_ROWS[k].hint.replace("'", '&#x27;'))
+    for (const k of SETTING_KEYS) expect(html).toContain(SETTING_ROWS[k].hint.replace("'", '&#x27;'))
   })
 
   it('offers every choice, with the words of the target, and stores the plain value', () => {
-    for (const k of DRAWER_KEYS) for (const v of CHOICES[k]) expect(html).toContain(DRAWER_ROWS[k].show?.(v) ?? v)
-    expect(DRAWER_ROWS.style.show!('bold')).toBe('underline')
-    expect(DRAWER_ROWS.speed.show!('500')).toBe('500 ms')
-    expect(DRAWER_ROWS.preset.show!('colour-blind')).toBe('colour-blind safe')
+    for (const k of SETTING_KEYS.filter((k) => k !== 'mode')) for (const v of CHOICES[k]) expect(html).toContain(SETTING_ROWS[k].show?.(v) ?? v)
+    expect(SETTING_ROWS.style.show!('bold')).toBe('underline')
+    expect(SETTING_ROWS.speed.show!('500')).toBe('500 ms')
+    expect(SETTING_ROWS.preset.show!('colour-blind')).toBe('colour-blind safe')
+  })
+
+  it('shows Collapse idle/done as a switch that is on for `collapse` and off for `cap`', () => {
+    const sw = (mode: 'collapse' | 'cap') => renderToStaticMarkup(<CrewMapTab settings={{ ...DEFAULTS, mode }} mode="light" onChange={() => undefined} />).split('data-setting="mode"')[1]!
+    expect(sw('collapse')).toMatch(/role="switch"[^>]*aria-checked="true"/)
+    expect(sw('cap')).toMatch(/role="switch"[^>]*aria-checked="false"/)
   })
 
   it('marks the stored preset', () => expect(html).toMatch(/radio-button-wrapper-checked[^>]*>(?:(?!<\/label>).)*default/s))
 
   it('shows the colour samples of the chosen theme', () => {
-    const dark = renderToStaticMarkup(<DrawerForm settings={DEFAULTS} mode="dark" onChange={() => undefined} />)
+    const dark = renderToStaticMarkup(<CrewMapTab settings={DEFAULTS} mode="dark" onChange={() => undefined} />)
     expect(dark).toContain(PRESETS.default.hues.working)
     expect(html).toContain(presetFor(PRESETS.default, 'light').hues.working)
+  })
+})
+
+describe('settings panel: General tab', () => {
+  it('holds the page theme and marks the current one', () => {
+    const html = renderToStaticMarkup(<GeneralTab mode="dark" onMode={() => undefined} />)
+    expect(html).toContain('data-setting="theme"')
+    expect(html).toContain('Page theme')
+    expect(html).toMatch(/segmented-item-selected[^>]*>(?:(?!<\/label>).)*Dark/s)
   })
 })
 
