@@ -1,0 +1,20 @@
+## Decisions
+
+### One page list
+A single typed list is the only place that names pages. The shell reads it for the menu, the route lookup and the tabs of the Settings panel. The list lives outside the shell module, and the shell takes it as a prop. A page entry therefore needs no change to the shell. A test adds a second page to the list and checks that the menu entry and the tab appear.
+
+### Demo is a mode of a page
+An entry may name a second route that draws the same page in demo mode. The page component receives a flag for it. The demo route is not a second entry, so the menu keeps one entry for the page. The Live/Demo control moves between the two routes and does nothing else.
+
+### Page items live in the page
+The toolbar sits in the card header of the page, because the connection, the update time and the pause state belong to the data source of that page. The header stays global. The shell lays out the scrolling page and the fixed dock, and the page fills both.
+
+### Settings tabs come from the list
+The panel gets the tab of the open page and appends General. The panel remounts its tabs when the open page changes, so the page tab is the open one. The shell stays mounted across routes, so a later `#/settings` must open the panel again.
+
+### Host badge
+The badge shows the label from the local config on the live route and a fixed demo label on the demo route, as before.
+
+## Risks
+
+- The click and keyboard paths of the segmented control are checked in a browser by hand. The unit tests check the markup and the handler.
