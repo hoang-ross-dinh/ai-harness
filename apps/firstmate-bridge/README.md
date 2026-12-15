@@ -29,6 +29,7 @@ Copy `bridge.config.example.yaml` to `bridge.config.yaml` and fill in the values
 | `--config <path>` | Read this YAML file instead of `bridge.config.yaml` in the working directory |
 | `--port <n>` | Override `port` from the file |
 | `--host-label <text>` | Override `hostLabel` from the file |
+| `--dev-login <login>` | Override `devLogin` from the file. For local viewing only |
 
 Flags replace single values and are checked like file values. Example: `npm start -- --config ./other.yaml --port 4100`.
 
@@ -38,6 +39,7 @@ Flags replace single values and are checked like file values. Example: `npm star
 | `port` | TCP port on `127.0.0.1` |
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
 | `homes` | Absolute paths of the firstmate homes. The first is the main home: its `data/secondmates.md` names the deck homes |
+| `devLogin` | Optional. For local viewing only. A request without `Tailscale-User-Login` is treated as this login. It must match an allowlist entry. Never set it on a shared box |
 
 The server refuses to start when the file cannot be read or is not valid YAML, when the allowlist is empty or missing, or when a value is empty, has the wrong type or is still a `<placeholder>`. The error names the key and says whether the value came from the file or from a flag.
 
@@ -84,6 +86,7 @@ To tell a gone agent from a live one it runs `tmux list-windows` with a fixed ar
 
 - The server binds `127.0.0.1` only. The address is fixed in code.
 - Every route returns 403 unless `Tailscale-User-Login` exactly matches an allowlist entry.
+- `devLogin` (or `--dev-login`) is for local viewing in a plain browser only. A request without the header is then treated as that login, and the server prints a warning at start. A request with the header still uses the header value. Do not set it on a shared box.
 - The server makes no outbound request, and the web part loads nothing from a third-party host.
 
 ## Run on the box

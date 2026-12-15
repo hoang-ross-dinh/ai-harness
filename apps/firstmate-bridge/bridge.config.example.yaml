@@ -5,3 +5,6 @@ allowlist:
   - <login>
 homes:
   - <home-path>
+# Optional, for local viewing in a plain browser only. A request without Tailscale-User-Login is treated as this login.
+# It must match an allowlist entry. Never set it on a shared machine.
+# devLogin: <login>

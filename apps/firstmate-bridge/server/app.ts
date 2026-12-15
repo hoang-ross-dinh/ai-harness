@@ -15,7 +15,7 @@ export function createApp(config: BridgeConfig, feed?: Feed, hub: SettingsHub = 
   // The feed asks the hub before each poll, so a refresh change applies from the next one.
   const crewFeed = feed ?? liveFeed(config, hub.refreshMs)
   return new Hono()
-    .use('*', gate(config.allowlist))
+    .use('*', gate(config.allowlist, config.devLogin))
     .route('/api', envRoutes(env))
     .route('/api/crew', crewRoutes(crewFeed))
     .route('/api/settings', settingsRoutes(hub, env))

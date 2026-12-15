@@ -8,6 +8,8 @@ export interface BridgeConfig {
   port: number
   allowlist: string[]
   homes: string[]
+  // Set only for local viewing in a plain browser. Absent in a normal deployment.
+  devLogin?: string
 }
 
 // `<box>`-style text is what the committed example holds. Refusing it makes a copied-but-unedited example fail loudly.
@@ -33,7 +35,13 @@ export function parseConfig(raw: unknown, from: Sources = {}): BridgeConfig {
   }
   // Port 0 means "any free port". Tests use it. A real deployment sets a fixed port.
   if (typeof r.port !== 'number' || !Number.isInteger(r.port) || r.port < 0 || r.port > 65535) throw new Error(`config: ${where('port', from)} must be an integer from 0 to 65535`)
-  return { hostLabel: str(r.hostLabel, 'hostLabel', from), port: r.port, allowlist: list('allowlist'), homes: list('homes') }
+  const config: BridgeConfig = { hostLabel: str(r.hostLabel, 'hostLabel', from), port: r.port, allowlist: list('allowlist'), homes: list('homes') }
+  if (r.devLogin !== undefined) {
+    config.devLogin = str(r.devLogin, 'devLogin', from)
+    // A login outside the allowlist would open the gate to someone the operator never named.
+    if (!config.allowlist.includes(config.devLogin)) throw new Error(`config: ${where('devLogin', from)} must match an allowlist entry`)
+  }
+  return config
 }
 
 const DEFAULT_PATH = 'bridge.config.yaml'
@@ -42,7 +50,7 @@ const DEFAULT_PATH = 'bridge.config.yaml'
 export function loadConfig(argv: string[]): BridgeConfig {
   let flags
   try {
-    flags = parseArgs({ args: argv, options: { config: { type: 'string' }, port: { type: 'string' }, 'host-label': { type: 'string' } }, strict: true }).values
+    flags = parseArgs({ args: argv, options: { config: { type: 'string' }, port: { type: 'string' }, 'host-label': { type: 'string' }, 'dev-login': { type: 'string' } }, strict: true }).values
   } catch (e) {
     throw new Error(`config: ${e instanceof Error ? e.message : e}`)
   }
@@ -70,6 +78,10 @@ export function loadConfig(argv: string[]): BridgeConfig {
   if (flags['host-label'] !== undefined) {
     merged.hostLabel = flags['host-label']
     from.hostLabel = 'flag --host-label'
+  }
+  if (flags['dev-login'] !== undefined) {
+    merged.devLogin = flags['dev-login']
+    from.devLogin = 'flag --dev-login'
   }
   return parseConfig(merged, from)
 }
