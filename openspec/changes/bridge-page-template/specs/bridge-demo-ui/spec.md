@@ -16,7 +16,7 @@ The web part SHALL hold one list of pages. Each entry SHALL have a key, a label,
 - **THEN** the shell draws that page in demo mode and marks the same menu entry as selected
 
 ### Requirement: Page toolbar
-The card header of a page SHALL hold the toolbar of that page. The Crew Map toolbar SHALL hold a Live/Demo segmented control, the connection state, the time of the last update and a pause button. Each control SHALL have an accessible name and SHALL work from the keyboard. The segmented control SHALL move with the arrow keys. On a narrow window the toolbar items SHALL wrap inside the card header.
+The card header of the Crew Map page SHALL have two rows. Row 1 SHALL show the title and one action group with a Live/Demo segmented control, a pause button and the legend button, all of the same height. Row 2 SHALL show the status group (connection state and time of the last update), the state counters as one group and the Collapse idle/done switch aligned to the right. Each control SHALL have an accessible name and SHALL work from the keyboard. The segmented control SHALL move with the arrow keys. On a narrow window whole groups SHALL wrap to the next line and no item SHALL stand alone.
 
 #### Scenario: Switch to demo
 - **WHEN** the person selects Demo
@@ -29,6 +29,10 @@ The card header of a page SHALL hold the toolbar of that page. The Crew Map tool
 #### Scenario: Pause freezes the view
 - **WHEN** the person presses the pause button
 - **THEN** the crew, the ages and the update time stop changing until the person resumes, and the connection state reads Paused
+
+#### Scenario: Narrow window
+- **WHEN** the card is too narrow for row 2 on one line
+- **THEN** the status group, the counters and the switch wrap as whole groups
 
 #### Scenario: Demo state
 - **WHEN** the demo route is open

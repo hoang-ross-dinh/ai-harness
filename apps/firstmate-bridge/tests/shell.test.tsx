@@ -6,7 +6,7 @@ import { AppPage, routeOf } from '../web/src/App'
 import { CrewTree } from '../web/src/CrewTree'
 import { demoCrew } from '../web/src/demo'
 import { LEGEND_LABEL, Legend, LegendToggle } from '../web/src/Legend'
-import { PageToolbar, type PageToolbarProps } from '../web/src/PageToolbar'
+import { PageActions, PageStatus, type PageActionsProps } from '../web/src/PageToolbar'
 import { PAGES } from '../web/src/pages'
 import { CREW_HASH, DEMO_HASH, SETTINGS_HASH } from '../web/src/routes'
 import { OVERLAY_BELOW_PX, PageBody, Shell, type PageDef } from '../web/src/Shell'
@@ -97,25 +97,28 @@ describe('page list', () => {
 })
 
 describe('page toolbar', () => {
-  const props: PageToolbarProps = { demo: false, routes: { live: CREW_HASH, demo: DEMO_HASH }, onRoute: () => undefined, connection: { status: 'success', text: 'Connected' }, updated: 0, paused: false, onPause: () => undefined }
-  const html = (extra: Partial<PageToolbarProps> = {}) => renderToStaticMarkup(<PageToolbar {...props} {...extra} />)
-  // The elements the toolbar returns, so a test can call a handler without a browser.
-  const children = (extra: Partial<PageToolbarProps> = {}) => Children.toArray((PageToolbar({ ...props, ...extra }) as ReactElement<{ children: React.ReactNode }>).props.children) as ReactElement<Record<string, (...a: unknown[]) => void>>[]
+  const props: PageActionsProps = { demo: false, routes: { live: CREW_HASH, demo: DEMO_HASH }, onRoute: () => undefined, paused: false, onPause: () => undefined }
+  const status = { connection: { status: 'success' as const, text: 'Connected' }, updated: 0, paused: false }
+  const actions = (extra: Partial<PageActionsProps> = {}) => renderToStaticMarkup(<PageActions {...props} {...extra} />)
+  // The elements the actions return, so a test can call a handler without a browser.
+  const children = (extra: Partial<PageActionsProps> = {}) => Children.toArray((PageActions({ ...props, ...extra }) as ReactElement<{ children: React.ReactNode }>).props.children) as ReactElement<Record<string, (...a: unknown[]) => void>>[]
 
-  it('holds the Live/Demo switch, the connection state, the update time and the pause button', () => {
-    const h = html()
+  it('holds the Live/Demo switch and the pause button as one group of actions, and the status apart', () => {
+    const h = actions()
     expect(h).toContain('role="toolbar"')
     expect(h).toContain('aria-label="Data source"')
-    expect(h).toContain('Connected')
-    expect(h).toContain('Updated')
     expect(h).toContain('aria-label="Pause updates"')
+    expect(h).not.toMatch(/Connected|Updated/)
+    const s = renderToStaticMarkup(<PageStatus {...status} />)
+    expect(s).toContain('Connected')
+    expect(s).toContain('Updated')
   })
 
   it('draws Live and Demo as a segmented control with arrow keys, and marks the open one', () => {
-    const live = html()
+    const live = actions()
     expect(live.match(/type="radio"/g)).toHaveLength(2) // radios move with the arrow keys
     expect(live).toMatch(/segmented-item-selected[^>]*>(?:(?!<\/label>).)*Live/s)
-    expect(html({ demo: true })).toMatch(/segmented-item-selected[^>]*>(?:(?!<\/label>).)*Demo/s)
+    expect(actions({ demo: true })).toMatch(/segmented-item-selected[^>]*>(?:(?!<\/label>).)*Demo/s)
   })
 
   it('changes only the route: Demo goes to the demo route and Live back to the live route', () => {
@@ -127,26 +130,27 @@ describe('page toolbar', () => {
 
   it('pauses with the button, names it for what it does next and shows Paused in place of the connection', () => {
     const onPause = vi.fn()
-    children({ onPause })[3]!.props.onClick!()
+    children({ onPause })[1]!.props.onClick!()
     expect(onPause).toHaveBeenCalledOnce()
-    const h = html({ paused: true })
-    expect(h).toContain('aria-label="Resume updates"')
-    expect(h).toContain('aria-pressed="true"')
-    expect(h).toContain('Paused')
-    expect(h).not.toContain('Connected')
+    expect(actions({ paused: true })).toContain('aria-label="Resume updates"')
+    expect(actions({ paused: true })).toContain('aria-pressed="true"')
+    const s = renderToStaticMarkup(<PageStatus {...status} paused />)
+    expect(s).toContain('Paused')
+    expect(s).not.toContain('Connected')
   })
 
-  it('sits in the Crew map card header on both routes, before the switch and the legend button, and not in the page header', () => {
+  it('lays the card header out in two rows: title and actions with the legend button, then status, counters and the collapse switch', () => {
     for (const hash of [CREW_HASH, DEMO_HASH]) {
       const h = page(hash)
-      const at = ['Crew map', 'role="toolbar"', 'Collapse idle/done', LEGEND_LABEL].map((t) => h.indexOf(t))
+      const at = ['Crew map', 'role="toolbar"', LEGEND_LABEL, 'data-status', 'Updated', 'Collapse idle/done'].map((t) => h.indexOf(t))
       expect(at, hash).toEqual([...at].sort((a, b) => a - b))
       expect(at.every((n) => n >= 0)).toBe(true)
+      expect(h.slice(h.indexOf('role="toolbar"')).split('data-status')[0], hash).toContain(LEGEND_LABEL) // the legend button is an action of row 1
       expect(headerOf(h), hash).not.toContain('role="toolbar"')
     }
   })
 
-  it('says Connecting on the live page and Demo crew on the demo page, in the toolbar', () => {
+  it('says Connecting on the live page and Demo crew on the demo page, in the status', () => {
     expect(page(CREW_HASH)).toContain('Connecting')
     expect(page(CREW_HASH)).not.toContain('Demo crew')
     expect(page(DEMO_HASH)).toContain('Demo crew')

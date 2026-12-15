@@ -7,7 +7,7 @@ import type { Crew } from '../../server/crew/types'
 import { CrewTree } from './CrewTree'
 import { LegendButton } from './Legend'
 import { MessagePanel } from './MessagePanel'
-import { PageToolbar, type Connection } from './PageToolbar'
+import { PageActions, PageStatus, type Connection } from './PageToolbar'
 import { PageBody } from './Shell'
 import { CREW_HASH, DEMO_HASH } from './routes'
 import { saveSettings, useSettings } from './settings'
@@ -58,26 +58,34 @@ export function CrewScreen({ crew, demo, connection, seedFold, empty, mode }: Cr
     <PageBody dock={shown.crew && <MessagePanel messages={shown.crew.messages} now={shown.now} format={settings.time} rows={boxRows(settings.box)} preset={preset} />}>
       <div data-preset={settings.preset}>
         <Card style={{ maxWidth: 960, margin: '0 auto' }} styles={{ body: { padding: 0 } }}>
-          <Flex align="center" justify="space-between" wrap gap={12} style={{ padding: '12px 16px' }}>
-            <Typography.Title level={5} style={{ margin: 0 }}>
-              Crew map
-            </Typography.Title>
-            <Flex align="center" justify="flex-end" gap={12} wrap>
-              <PageToolbar demo={demo} routes={{ live: CREW_HASH, demo: DEMO_HASH }} onRoute={goTo} connection={connection} updated={shown.updated} paused={paused} onPause={toggle} />
-              {counts &&
-                COUNTER_STATES.map((s) => (
-                  <Tag key={s} data-count={s} style={{ fontFamily: MONO, margin: 0, fontVariantNumeric: 'tabular-nums' }}>
-                    <span aria-hidden style={{ color: preset.hues[STATE_MARKS[s].tone === 'text' ? 'idle' : STATE_MARKS[s].tone] }}>
-                      {STATE_MARKS[s].glyph}
-                    </span>{' '}
-                    {counts[s]} {STATE_WORDS[s]}
-                  </Tag>
-                ))}
-              <Flex align="center" gap={8}>
+          {/* Two rows. Row 1: the title and the actions. Row 2: the status, the counters and the collapse switch. A group wraps whole. */}
+          <Flex vertical gap={12} style={{ padding: '12px 16px' }}>
+            <Flex align="center" justify="space-between" wrap gap={8}>
+              <Typography.Title level={5} style={{ margin: 0 }}>
+                Crew map
+              </Typography.Title>
+              <PageActions demo={demo} routes={{ live: CREW_HASH, demo: DEMO_HASH }} onRoute={goTo} paused={paused} onPause={toggle}>
+                <LegendButton preset={preset} />
+              </PageActions>
+            </Flex>
+            <Flex align="center" wrap style={{ rowGap: 8, columnGap: 12 }}>
+              <PageStatus connection={connection} updated={shown.updated} paused={paused} />
+              {counts && (
+                <Flex align="center" wrap gap={4} data-counters>
+                  {COUNTER_STATES.map((s) => (
+                    <Tag key={s} data-count={s} style={{ fontFamily: MONO, margin: 0, paddingInline: 6, fontVariantNumeric: 'tabular-nums' }}>
+                      <span aria-hidden style={{ color: preset.hues[STATE_MARKS[s].tone === 'text' ? 'idle' : STATE_MARKS[s].tone] }}>
+                        {STATE_MARKS[s].glyph}
+                      </span>{' '}
+                      {counts[s]} {STATE_WORDS[s]}
+                    </Tag>
+                  ))}
+                </Flex>
+              )}
+              <Flex align="center" gap={8} style={{ marginInlineStart: 'auto' }}>
                 <Typography.Text id="collapse-label">Collapse idle/done</Typography.Text>
                 <Switch aria-labelledby="collapse-label" checked={collapse} onChange={(on) => void saveSettings(qc, { mode: on ? 'collapse' : 'cap' }).catch(() => undefined)} />
               </Flex>
-              <LegendButton preset={preset} />
             </Flex>
           </Flex>
           <Divider style={{ margin: 0 }} />
