@@ -17,5 +17,5 @@
 
 ## 4. Delivery
 
-- [ ] 4.1 `openspec validate extend-bridge-demo-settings` passes.
+- [x] 4.1 `openspec validate extend-bridge-demo-settings` passes.
 - [ ] 4.2 Archive `add-bridge-demo-ui` first, because this change modifies its Settings drawer requirement, then archive this change as its own docs commit when it lands.
