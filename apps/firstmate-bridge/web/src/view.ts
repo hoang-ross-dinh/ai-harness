@@ -1,19 +1,20 @@
 // What the crew map shows for a station. Pure: the same marks and groups as the Quarterdeck pane.
 import type { Station, State } from '../../server/crew/types'
+import type { Hue } from './theme'
 
 export interface Mark {
   glyph: string
   label: string
-  // A name from Ant Design's colour tokens, so the page follows the theme.
-  tone: 'success' | 'warning' | 'error' | 'muted' | 'text'
+  // The hue of the colour preset that colours the mark. `text` keeps the plain text colour.
+  tone: Hue | 'text'
 }
 export const FIRSTMATE_MARK: Mark = { glyph: '⎈', label: 'firstmate', tone: 'text' }
 export const STATE_MARKS: Record<State, Mark> = {
-  working: { glyph: '●', label: 'working', tone: 'success' },
-  idle: { glyph: '○', label: 'idle', tone: 'muted' },
-  waiting: { glyph: '◆', label: 'waiting for your answer', tone: 'warning' },
-  stopped: { glyph: '✖', label: 'stopped', tone: 'error' },
-  finished: { glyph: '✓', label: 'finished (done, gone)', tone: 'muted' },
+  working: { glyph: '●', label: 'working', tone: 'working' },
+  idle: { glyph: '○', label: 'idle', tone: 'idle' },
+  waiting: { glyph: '◆', label: 'waiting for your answer', tone: 'waiting' },
+  stopped: { glyph: '✖', label: 'stopped', tone: 'stopped' },
+  finished: { glyph: '✓', label: 'finished (done, gone)', tone: 'idle' },
 }
 export const markOf = (s: Pick<Station, 'state'>): Mark => STATE_MARKS[s.state] ?? STATE_MARKS.idle
 

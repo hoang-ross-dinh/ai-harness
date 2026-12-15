@@ -40,8 +40,8 @@ describe('crew map', () => {
       expect(markOf(all[id]!).glyph).toBe(glyph[want])
       expect(rowOf(h, id), id).toContain(glyph[want])
     }
-    expect(markOf({ state: 'stopped' }).tone).toBe('error')
-    expect(markOf({ state: 'waiting' }).tone).toBe('warning')
+    expect(markOf({ state: 'stopped' }).tone).toBe('stopped')
+    expect(markOf({ state: 'waiting' }).tone).toBe('waiting')
   })
 
   it('ignores a stale permission marker', async () => {
