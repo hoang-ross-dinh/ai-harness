@@ -1,6 +1,6 @@
 node_modules/
 dist/
 # Local config holds the login, port and home paths. Only the example is committed.
-bridge.config.json
+bridge.config.yaml
 # Bridge's own data folder (the settings database arrives in a later phase).
 data/

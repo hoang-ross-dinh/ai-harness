@@ -21,8 +21,15 @@ npm start       # run the compiled server
 
 ## Local config
 
-Copy `bridge.config.example.json` to `bridge.config.json` and fill in the values. The real file is gitignored.
-Set `BRIDGE_CONFIG` to read another path.
+Copy `bridge.config.example.yaml` to `bridge.config.yaml` and fill in the values. The real file is gitignored.
+
+| Flag | Meaning |
+|---|---|
+| `--config <path>` | Read this YAML file instead of `bridge.config.yaml` in the working directory |
+| `--port <n>` | Override `port` from the file |
+| `--host-label <text>` | Override `hostLabel` from the file |
+
+Flags replace single values and are checked like file values. Example: `npm start -- --config ./other.yaml --port 4100`.
 
 | Key | Meaning |
 |---|---|
@@ -31,7 +38,7 @@ Set `BRIDGE_CONFIG` to read another path.
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
 | `homes` | Absolute paths of the firstmate homes to read |
 
-The server refuses to start when the allowlist is empty or missing, or when a value is still a `<placeholder>`.
+The server refuses to start when the file cannot be read or is not valid YAML, when the allowlist is empty or missing, or when a value is empty, has the wrong type or is still a `<placeholder>`. The error names the key and says whether the value came from the file or from a flag.
 
 ## Access
 
