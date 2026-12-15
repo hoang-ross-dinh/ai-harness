@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppPage, DEMO_HASH, SETTINGS_HASH, pageOf } from '../web/src/App'
+import { HOST_LABEL } from '../web/src/DemoPage'
 import { DECKS, DEMO_SECONDS, demoCrew } from '../web/src/demo'
 import { crewKey } from '../web/src/live'
 import { Animator, rowIds } from '../web/src/motion'
+import { COUNTER_STATES, countByState } from '../web/src/view'
 
 const BASE = Date.UTC(2026, 0, 1, 12, 0, 0)
 const at = (s: number) => demoCrew(BASE, BASE + s * 1000)
@@ -21,19 +23,39 @@ describe('demo crew', () => {
     expect(c.decks.flatMap((d) => [d.mate, ...d.workers]).every((s) => s.state === 'idle')).toBe(true)
   })
 
-  it('plays the scenario: asks, answers, stops and finishes, over time', () => {
-    expect(state(at(26), 'alpha-worker-3')).toBe('waiting')
-    expect(state(at(26), 'alpha-mate')).toBe('waiting')
-    expect(state(at(36), 'alpha-worker-3')).toBe('working')
-    expect(state(at(38), 'beta-worker-2')).toBe('stopped')
-    expect(state(at(44), 'beta-worker-2')).toBe('working')
-    expect(state(at(DEMO_SECONDS), 'alpha-mate')).toBe('idle')
+  it('plays the scenario: asks, answers, stops, restarts and finishes, over time', () => {
+    expect(state(at(34), 'worker-3')).toBe('waiting')
+    expect(state(at(34), 'mate-data')).toBe('waiting')
+    expect(state(at(40), 'worker-3')).toBe('working')
+    expect(state(at(42), 'worker-7')).toBe('stopped')
+    expect(state(at(46), 'worker-7')).toBe('working')
+    expect(state(at(DEMO_SECONDS), 'mate-data')).toBe('working')
+  })
+
+  it('ends with every state on screen, so the counters and the legend all have something to show', () => {
+    const c = at(DEMO_SECONDS)
+    const counts = countByState(c)
+    for (const s of COUNTER_STATES) expect(counts[s], s).toBeGreaterThan(0)
+    expect(state(c, 'worker-8')).toBe('stopped')
+    expect(state(c, 'worker-5')).toBe('finished')
+    expect(state(c, 'worker-10')).toBe('waiting')
+    expect(state(c, 'worker-4')).toBe('idle')
+  })
+
+  it('gives each agent that reported a readable line, with no raw token in it', () => {
+    const c = at(DEMO_SECONDS)
+    const all = [c.firstmate, ...c.decks.flatMap((d) => [d.mate, ...d.workers])]
+    for (const s of all) {
+      expect(s.last.length, s.id).toBeGreaterThan(10)
+      expect(s.last, s.id).not.toMatch(/corr=|key=|\[fm-/)
+    }
+    expect(c.messages.some((m) => m.dir === 'down') && c.messages.some((m) => m.dir === 'up')).toBe(true)
   })
 
   it('shows a deck as quiet when its last message is old, and a new message wakes it', () => {
-    const quiet = at(40).decks.find((d) => d.mate.id === 'gamma-mate')!
+    const quiet = at(40).decks.find((d) => d.mate.id === 'mate-docs')!
     expect(BASE + 40_000 - quiet.lastAt!).toBeGreaterThan(10 * 60_000)
-    const woke = at(59).decks.find((d) => d.mate.id === 'gamma-mate')!
+    const woke = at(59).decks.find((d) => d.mate.id === 'mate-docs')!
     expect(BASE + 59_000 - woke.lastAt!).toBeLessThan(5_000)
   })
 
@@ -47,7 +69,7 @@ describe('demo crew', () => {
 
   it('uses invented names only', () => {
     const c = at(DEMO_SECONDS)
-    for (const s of [c.firstmate, ...c.decks.flatMap((d) => [d.mate, ...d.workers])]) expect(s.id).toMatch(/^(firstmate|(alpha|beta|gamma)-(mate|worker-\d))$/)
+    for (const s of [c.firstmate, ...c.decks.flatMap((d) => [d.mate, ...d.workers])]) expect(s.id).toMatch(/^(firstmate|mate-(data|web|docs)|worker-\d+)$/)
   })
 
   it('makes the new messages fly on the map, so the demo shows flights and blinks', () => {
@@ -90,14 +112,17 @@ describe('the demo page', () => {
   }
 
   it('is chosen by its hash, next to the live page and the Settings page', () => {
-    expect([pageOf(DEMO_HASH), pageOf(SETTINGS_HASH), pageOf('#/'), pageOf('')]).toEqual(['demo', 'settings', 'live', 'live'])
+    expect([pageOf(DEMO_HASH), pageOf('#demo'), pageOf(SETTINGS_HASH), pageOf('#/'), pageOf('')]).toEqual(['demo', 'demo', 'settings', 'live', 'live'])
   })
 
   it('shows the invented crew and says it is a demo', () => {
     const { html } = render(DEMO_HASH)
-    expect(html).toContain('demo: an invented crew, no record is read')
-    expect(html).toContain('data-station="alpha-mate"')
+    expect(html).toContain('Demo crew')
+    expect(html).toContain(HOST_LABEL)
+    expect(html).toContain('Crew map')
+    expect(html).toContain('data-station="mate-data"')
     expect(html).toContain('Live crew')
+    expect(html).toContain('Settings')
   })
 
   it('registers no crew query in the demo, so it makes no crew request', () => {
@@ -111,15 +136,16 @@ describe('the demo page', () => {
   it('opens the crew stream from the live page only, not at start-up', () => {
     expect(readFileSync('web/src/main.tsx', 'utf8')).not.toContain('startCrewStream')
     const app = readFileSync('web/src/App.tsx', 'utf8')
-    const [live, rest] = [app.indexOf('function LiveCrewPage'), app.indexOf('function DemoCrewPage')]
-    expect(app.slice(live, rest)).toContain('useCrewStream()')
-    expect(app.slice(rest)).not.toContain('useCrewStream')
+    const live = app.indexOf('function LiveCrewPage')
+    expect(app.slice(live)).toContain('useCrewStream()')
+    expect(app.slice(0, live)).not.toContain('useCrewStream()')
+    expect(readFileSync('web/src/DemoPage.tsx', 'utf8')).not.toMatch(/useCrewStream|useCrew\(|fetchCrew|EventSource/)
   })
 })
 
 describe('third-party loads', () => {
   it('the page loads no script, font or style from another host', () => {
-    const files = ['web/index.html', 'web/src/App.tsx', 'web/src/theme.ts', 'web/src/motion.ts', 'web/src/demo.ts', 'web/src/CrewMap.tsx']
+    const files = ['web/index.html', 'web/src/App.tsx', 'web/src/theme.ts', 'web/src/motion.ts', 'web/src/demo.ts', 'web/src/CrewMap.tsx', 'web/src/DemoPage.tsx', 'web/src/CrewTree.tsx', 'web/src/MessagePanel.tsx', 'web/src/SettingsDrawer.tsx', 'web/src/icons.tsx']
     for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(src|href)=["']https?:\/\/|@import|url\(\s*["']?https?:|fonts\.googleapis/)
   })
 })
