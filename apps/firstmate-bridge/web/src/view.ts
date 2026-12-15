@@ -1,5 +1,5 @@
 // What the crew map shows for a station. Pure: the same marks and groups as the Quarterdeck pane.
-import type { Station, State } from '../../server/crew/types'
+import type { Crew, Station, State } from '../../server/crew/types'
 import type { Hue } from './theme'
 
 export interface Mark {
@@ -26,4 +26,15 @@ export function groupWorkers(workers: Station[], collapse: boolean): { shown: St
   if (!collapse) return { shown: workers, hidden: 0 }
   const shown = workers.filter((w) => !QUIET.includes(w.state))
   return { shown, hidden: workers.length - shown.length }
+}
+
+// The words and the order of the state counters above the crew map. `finished` reads `done`, as the legend of a mate's log does.
+export const COUNTER_STATES: State[] = ['working', 'waiting', 'stopped', 'finished', 'idle']
+export const STATE_WORDS: Record<State, string> = { working: 'working', waiting: 'waiting', stopped: 'stopped', finished: 'done', idle: 'idle' }
+
+// Every agent on the map counts once, whatever the collapse setting hides.
+export function countByState(crew: Crew): Record<State, number> {
+  const n: Record<State, number> = { working: 0, waiting: 0, stopped: 0, finished: 0, idle: 0 }
+  for (const s of [crew.firstmate, ...crew.decks.flatMap((d) => [d.mate, ...d.workers])]) n[s.state] += 1
+  return n
 }

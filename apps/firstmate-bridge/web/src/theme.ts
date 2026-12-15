@@ -1,8 +1,10 @@
 // The colour presets of the page. Same names, roles and colours as the Quarterdeck pane, so one fleet reads the same in both views.
 // A hue is a mark (the four states), a message arrow (down, up) or the lane. A preset can only recolour them: the glyphs never change.
 // The presets assume a dark background (the pane is a terminal), so the page draws the crew on SURFACE and not on the antd light theme.
+import { theme, type ThemeConfig } from 'antd'
 import type { CSSProperties } from 'react'
 import { CHOICES, type Settings } from '../../server/settings/choices'
+import { mixHex } from './motion'
 
 export const HUES = ['working', 'idle', 'waiting', 'stopped', 'down', 'up', 'lane'] as const
 export type Hue = (typeof HUES)[number]
@@ -49,3 +51,37 @@ export const SURFACE: CSSProperties = { ...SURFACE_COLOURS, padding: 16, borderR
 
 // The message rows of the Box setting.
 export const boxRows = (box: Settings['box']): number => Number(box)
+
+// ---- light and dark ----
+// The presets above are drawn for a dark surface. For the light theme every colour is darkened toward black until it reads on white,
+// so one table serves both themes and a gray preset stays gray.
+export type Mode = 'light' | 'dark'
+export const MODES: readonly Mode[] = ['light', 'dark']
+export const LIGHT_SURFACE = '#ffffff'
+export const MIN_CONTRAST = 4.5 // WCAG AA for text
+
+const lum = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
+    const x = c / 255
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+export const contrastRatio = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
+  return (x! + 0.05) / (y! + 0.05)
+}
+export const readableOn = (hex: string, surface = LIGHT_SURFACE): string => {
+  for (let keep = 1; keep > 0; keep -= 0.05) {
+    const c = mixHex(hex, '#000000', keep)
+    if (contrastRatio(c, surface) >= MIN_CONTRAST) return c
+  }
+  return '#000000'
+}
+export const presetFor = (p: Preset, mode: Mode): Preset =>
+  mode === 'dark' ? p : { ...p, hues: Object.fromEntries(HUES.map((h) => [h, readableOn(p.hues[h])])) as Record<Hue, string>, identity: p.identity.map((c) => readableOn(c)) }
+
+// The one antd theme of the demo page: the token set follows the mode, and the page reads every surface colour from the tokens.
+export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+export const themeFor = (mode: Mode): ThemeConfig => ({ algorithm: mode === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm, token: { borderRadius: 6 } })

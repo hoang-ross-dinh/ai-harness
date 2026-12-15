@@ -41,3 +41,9 @@ export function timeText(at: number | null | undefined, now: number, format: Tim
   if (format === 'relative' || (format === 'dynamic' && Math.max(0, now - at) < DYNAMIC_MS)) return relativeText(at, now)
   return clockText(at, now)
 }
+
+// `14:06:37`, the local time of the browser, for the "Updated" text of the header.
+export const clockSeconds = (at: number): string => {
+  const d = new Date(at)
+  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`
+}

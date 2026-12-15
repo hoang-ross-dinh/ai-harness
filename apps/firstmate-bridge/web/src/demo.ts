@@ -18,73 +18,75 @@ const busy = (t: number, id: string, on: boolean): Event => ({ t, id, busy: on }
 
 // Second mate -> workers, in dispatch order.
 export const DECKS: Record<string, string[]> = {
-  'alpha-mate': ['alpha-worker-1', 'alpha-worker-2', 'alpha-worker-3', 'alpha-worker-4'],
-  'beta-mate': ['beta-worker-1', 'beta-worker-2'],
-  'gamma-mate': ['gamma-worker-1', 'gamma-worker-2'],
+  'mate-data': ['worker-1', 'worker-2', 'worker-3', 'worker-4', 'worker-5'],
+  'mate-web': ['worker-6', 'worker-7', 'worker-8'],
+  'mate-docs': ['worker-9', 'worker-10', 'worker-11'],
 }
 export const DEMO_SECONDS = 64 // after this the records stay as they are
+const ALL = Object.entries(DECKS).flatMap(([mate, ws]) => [mate, ...ws])
 
 // Events are at least 1 s apart where their order matters, because records carry whole seconds like real ones.
+// The texts read like a mate's own words, because the page shows them as the activity line of a row.
+// The scenario ends with every state on screen: working, waiting (a mate and a worker), stopped, finished and idle.
 export const EVENTS: Event[] = [
-  // 0-14 s: every agent stands by, then an instruction goes to each second mate and down to its workers
-  ...Object.entries(DECKS).flatMap(([mate, ws]) => [mate, ...ws].map((id) => report(0, id, 'idle', 'standing by'))),
-  down(1, 'alpha-mate', 'backoff option A'),
-  down(2, 'beta-mate', 'backoff option A'),
-  down(3, 'gamma-mate', 'backoff option A'),
-  report(4, 'alpha-mate', 'working', 'relaying option A'),
-  report(5, 'beta-mate', 'working', 'relaying option A'),
-  report(6, 'gamma-mate', 'working', 'relaying option A'),
-  down(7, 'alpha-worker-1', 'try option A'),
-  down(8, 'beta-worker-1', 'try option A'),
-  down(9, 'gamma-worker-1', 'try option A'),
-  down(10, 'alpha-worker-2', 'try option A'),
-  down(11, 'beta-worker-2', 'try option A'),
-  down(12, 'gamma-worker-2', 'try option A'),
-  down(13, 'alpha-worker-3', 'try option A'),
-  down(14, 'alpha-worker-4', 'try option A'),
-  // 15-24 s: the workers get busy and report up
-  ...['alpha-worker-1', 'alpha-worker-2', 'alpha-worker-3', 'beta-worker-1', 'beta-worker-2', 'gamma-worker-1', 'gamma-worker-2'].map((id) => busy(15, id, true)),
-  report(16, 'alpha-worker-1', 'working', 'testing option A'),
-  report(17, 'beta-worker-1', 'working', 'testing option A'),
-  report(18, 'gamma-worker-1', 'working', 'testing option A'),
-  report(19, 'alpha-worker-2', 'working', 'testing option A'),
-  report(20, 'alpha-worker-1', 'idle', 'option A passes'),
-  busy(20, 'alpha-worker-1', false),
-  report(21, 'beta-worker-1', 'idle', 'option A passes'),
-  busy(21, 'beta-worker-1', false),
-  report(22, 'gamma-worker-1', 'idle', 'option A passes'),
-  report(23, 'gamma-worker-2', 'idle', 'option A passes'),
-  report(24, 'gamma-mate', 'idle', 'option A done'),
-  busy(24, 'gamma-worker-1', false),
-  busy(24, 'gamma-worker-2', false),
-  // 25-35 s: a worker asks, its second mate asks the captain, the captain answers, and both resume
-  report(25, 'alpha-worker-3', 'waiting', 'need a decision'),
-  report(26, 'alpha-mate', 'waiting', 'option B or C?'),
-  report(27, 'beta-worker-2', 'working', 'option A passes'),
-  report(28, 'beta-mate', 'idle', 'option A done'),
-  { t: 30, deck: 'gamma-mate', minutes: 12 }, // gamma-mate has been quiet for 12 minutes from here on
-  down(32, 'alpha-mate', 'choose option B'),
-  report(33, 'alpha-mate', 'resolved', 'relaying option B'),
-  down(34, 'alpha-worker-3', 'go with option B'),
-  report(35, 'alpha-worker-3', 'resolved', 'option B running'),
-  // 36-48 s: a worker stops and restarts
-  { t: 37, id: 'beta-worker-2', window: false },
-  report(41, 'beta-mate', 'working', 'restarting a worker'),
-  down(42, 'beta-worker-2', 'restart please'),
-  { t: 43, id: 'beta-worker-2', window: true },
-  busy(43, 'beta-worker-2', true),
-  report(44, 'beta-worker-2', 'working', 'restarted'),
-  report(45, 'alpha-worker-4', 'waiting', 'pick a name'),
-  down(47, 'alpha-mate', 'keep going'),
-  report(48, 'alpha-worker-2', 'working', 'half done'),
-  // 49-64 s: the question is answered, and a message reopens the quiet deck
-  report(51, 'beta-worker-2', 'idle', 'option B passes'),
-  busy(51, 'beta-worker-2', false),
-  report(53, 'alpha-worker-4', 'resolved', 'name picked'),
-  report(54, 'alpha-mate', 'idle', 'wrapped up'),
-  report(55, 'alpha-worker-4', 'idle', 'name done'),
-  down(56, 'alpha-mate', 'thanks, all done'),
-  down(58, 'gamma-mate', 'all hands check'),
+  // 0-17 s: every agent stands by, then an instruction goes to each second mate and down to its workers
+  ...ALL.map((id) => report(0, id, 'idle', 'standing by')),
+  down(1, 'mate-data', 'split the settings store in two: one part for colours and one for timing, with tests for both'),
+  down(2, 'mate-web', 'build the settings drawer with the colour preset list and the segmented controls'),
+  down(3, 'mate-docs', 'write the setup section of the README with the service unit text and the one-time command'),
+  report(4, 'mate-data', 'working', 'relaying the settings store split to five workers'),
+  report(5, 'mate-web', 'working', 'handing the drawer work to three workers'),
+  report(6, 'mate-docs', 'working', 'drafting the README outline and sharing it with two workers'),
+  down(7, 'worker-1', 'extract the colour part of the settings store'),
+  down(8, 'worker-2', 'extract the timing part of the settings store'),
+  down(9, 'worker-3', 'write tests for both parts of the settings store'),
+  down(10, 'worker-4', 'check that the old settings still load after the split'),
+  down(11, 'worker-5', 'update the migration notes for the settings store'),
+  down(12, 'worker-6', 'build the colour preset list for the drawer'),
+  down(13, 'worker-7', 'build the segmented controls for the drawer'),
+  down(14, 'worker-8', 'check the drawer layout at 375 px wide'),
+  down(15, 'worker-9', 'draft the README section for the service unit text'),
+  down(16, 'worker-10', 'draft the one-time setup command for the README'),
+  down(17, 'worker-11', 'proofread the README outline'),
+  // 18-30 s: the workers get busy and report up, three finish their part
+  ...Object.values(DECKS).flat().map((id) => busy(18, id, true)),
+  report(19, 'worker-1', 'working', 'splitting the settings store in two, with tests for both'),
+  report(20, 'worker-2', 'working', 'moving the refresh timing into its own module'),
+  report(21, 'worker-3', 'working', 'writing the tests for the colour part'),
+  report(22, 'worker-6', 'working', 'comparing the two drawer layouts for the preset list'),
+  report(23, 'worker-7', 'working', 'wiring the segmented controls to the saved settings'),
+  report(24, 'worker-8', 'working', 'running the layout checks at 375 px wide'),
+  report(25, 'worker-9', 'working', 'drafting the README section for the service unit text'),
+  report(26, 'worker-4', 'idle', 'the old settings load fine after the split'),
+  busy(26, 'worker-4', false),
+  report(27, 'worker-5', 'idle', 'the migration notes are up to date'),
+  busy(27, 'worker-5', false),
+  report(28, 'worker-11', 'idle', 'the outline reads well, no change needed'),
+  busy(28, 'worker-11', false),
+  report(29, 'worker-10', 'waiting', 'need a decision on the name of the setup command'),
+  report(30, 'mate-docs', 'waiting', 'which name should the setup command have?'),
+  { t: 31, deck: 'mate-docs', minutes: 12 }, // mate-docs has been quiet for 12 minutes from here on
+  // 32-40 s: a worker asks, its second mate asks the captain, the captain answers, and both resume
+  report(32, 'worker-3', 'waiting', 'need a decision on the name of the test file'),
+  report(33, 'mate-data', 'waiting', 'worker-3 asks which name the test file should have'),
+  down(35, 'mate-data', 'name the test file settings-colour'),
+  report(36, 'mate-data', 'resolved', 'relaying the file name to worker-3'),
+  down(37, 'worker-3', 'name the test file settings-colour'),
+  report(38, 'worker-3', 'resolved', 'writing the tests in settings-colour'),
+  // 41-52 s: a worker stops and restarts, a second one stops for good, a third one finishes
+  { t: 41, id: 'worker-7', window: false },
+  report(42, 'mate-web', 'working', 'restarting worker-7'),
+  down(43, 'worker-7', 'restart please'),
+  { t: 44, id: 'worker-7', window: true },
+  report(45, 'worker-7', 'working', 'restarted, running the segmented control checks again'),
+  report(46, 'worker-8', 'working', 'window closed while running the layout checks'),
+  { t: 46, id: 'worker-8', window: false },
+  { t: 50, id: 'worker-5', window: false }, // its last line is `done`, so it reads finished and not stopped
+  // 53-64 s: more progress, and a message reopens the quiet deck
+  report(53, 'worker-2', 'working', 'half done: the timing module is out, the wiring is next'),
+  report(55, 'worker-6', 'working', 'building the colour preset list for the drawer'),
+  down(56, 'mate-data', 'thanks, keep going'),
+  down(58, 'mate-docs', 'all hands check'),
 ]
 
 // The status word of the log for each scenario state. `waiting` opens a question and `resolved` answers it.
@@ -131,7 +133,7 @@ export function demoRecords(baseMs: number, elapsedMs: number): CrewInput {
       homeOf(e.id).busy[e.id] = `v1 gen=g1 seq=${seq[e.id]} state=${e.busy ? 'busy' : 'idle'} source=demo event=${e.busy ? 'prompt' : 'stop'} ts=${base + e.t}\n`
     } else windows[e.window ? 'add' : 'delete'](`sess:fm-${e.id}`)
   }
-  const secondmates = Object.keys(DECKS).map((id) => `- ${id} - Owns ${id.split('-')[0]}. (home: demo/${id}; scope: demo; projects: none; added 2026-01-01)\n`).join('')
+  const secondmates = Object.keys(DECKS).map((id) => `- ${id} - Owns ${id}. (home: demo/${id}; scope: demo; projects: none; added 2026-01-01)\n`).join('')
   return { secondmates, windows: [...windows], homes }
 }
 
