@@ -1,39 +1,8 @@
 import { QueryClient } from '@tanstack/react-query'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHOICES, DEFAULTS, KEYS } from '../server/settings/choices'
 import type { Source } from '../web/src/live'
-import { SettingsForm } from '../web/src/SettingsPage'
 import { fetchSettings, saveSettings, settingsKey, startSettingsStream } from '../web/src/settings'
-
-describe('Settings page', () => {
-  const html = renderToStaticMarkup(<SettingsForm settings={{ ...DEFAULTS, box: '12', preset: 'monochrome' }} onChange={() => undefined} />)
-
-  it('has a row for every setting', () => {
-    for (const k of KEYS) expect(html).toContain(`data-setting="${k}"`)
-    expect(KEYS).toEqual(['preset', 'time', 'box', 'blink', 'speed', 'style', 'refresh', 'mode'])
-  })
-
-  it('offers every choice of every setting', () => {
-    for (const k of KEYS) {
-      const row = html.split(`data-setting="${k}"`)[1]!.split('data-setting=')[0]!
-      for (const v of CHOICES[k]) expect(row).toContain(k === 'speed' ? `${v} ms` : v)
-    }
-  })
-
-  it('marks the stored choice of each row', () => {
-    // The selected item is the label that carries the selected class and the title of the choice, with no label end between.
-    const selected = (k: string, v: string) => {
-      const row = html.split(`data-setting="${k}"`)[1]!.split('data-setting=')[0]!
-      return new RegExp(`<label class="[^"]*segmented-item-selected[^"]*">(?:(?!</label>).)*?title="${v}"`).test(row)
-    }
-    expect(selected('box', '12')).toBe(true)
-    expect(selected('preset', 'monochrome')).toBe(true)
-    expect(selected('refresh', '2s')).toBe(true)
-    expect(selected('box', '3')).toBe(false) // the check tells a chosen row from an unchosen one
-    expect(selected('preset', 'default')).toBe(false)
-  })
-})
 
 class FakeSource implements Source {
   readyState = 1

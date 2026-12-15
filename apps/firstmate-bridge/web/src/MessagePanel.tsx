@@ -20,7 +20,7 @@ export function MessagePanel({ messages, now, format, rows, preset }: { messages
       <div style={{ maxWidth: 960, margin: '0 auto', height: rows * ROW_PX, overflow: 'hidden' }}>
         {messages.slice(0, rows).map((m) => (
           <div key={m.id} data-message={m.id} style={{ display: 'flex', gap: 12, alignItems: 'center', height: ROW_PX }}>
-            <span style={{ flex: 'none', width: '4.5em', color: token.colorTextSecondary, fontVariantNumeric: 'tabular-nums' }}>{timeText(m.at, now, format)}</span>
+            <span style={{ flex: 'none', minWidth: '4.5em', whiteSpace: 'nowrap', color: token.colorTextSecondary, fontVariantNumeric: 'tabular-nums' }}>{timeText(m.at, now, format)}</span>
             <span style={{ flex: 'none', color: preset.hues[m.dir] }} title={MARK[m.dir].label} role="img" aria-label={MARK[m.dir].label}>
               {MARK[m.dir].glyph}
             </span>

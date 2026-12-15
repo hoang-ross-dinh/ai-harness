@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Crew, Message } from '../server/crew/types'
-import { CrewMap } from '../web/src/CrewMap'
+import { CrewTree } from '../web/src/CrewTree'
 import { Animator, BLINK_MS, type MotionConfig, Flight, FRAME_MS, MAX_FLIGHTS, TRAIL, blinkStyle, hopCells, laneCell, mixHex, rowIds, viewOf } from '../web/src/motion'
 import { PRESETS, SURFACE_COLOURS } from '../web/src/theme'
 import { reducedMotionStore } from '../web/src/useMotion'
@@ -245,18 +245,18 @@ describe('the map in motion', () => {
     const next = withMessages(crew, msg('new', 'firstmate', mate, 'down'))
     a.ingest(next, rows, NOW)
     const p = PRESETS.default
-    const flying = renderToStaticMarkup(<CrewMap crew={next} now={NOW} collapse={false} preset={p} motion={viewOf(a, p, 'bold')} />)
+    const flying = renderToStaticMarkup(<CrewTree crew={next} now={NOW} collapse={false} preset={p} motion={viewOf(a, p, 'bold')} closed={new Set()} onToggle={() => undefined} />)
     expect(flying).toContain('●')
     expect(flying).not.toContain('data-blink')
     run(a, a.flights[0]!.cells.length - 1)
-    const arrived = renderToStaticMarkup(<CrewMap crew={next} now={NOW} collapse={false} preset={p} motion={viewOf(a, p, 'bold')} />)
+    const arrived = renderToStaticMarkup(<CrewTree crew={next} now={NOW} collapse={false} preset={p} motion={viewOf(a, p, 'bold')} closed={new Set()} onToggle={() => undefined} />)
     expect(arrived).toContain(`title="${mate}" data-blink="bold"`)
     expect(arrived).toContain('text-decoration:underline')
   })
 
   it('draws the plain lane when it is at rest', async () => {
     const crew = await fixtureCrew()
-    const h = renderToStaticMarkup(<CrewMap crew={crew} now={NOW} collapse={false} />)
+    const h = renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={false} preset={PRESETS.default} closed={new Set()} onToggle={() => undefined} />)
     expect(h.match(/data-lane=/g)).toHaveLength(rowIds(crew, false).length)
     expect(h).not.toContain('data-blink')
   })

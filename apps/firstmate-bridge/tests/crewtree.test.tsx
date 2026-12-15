@@ -1,17 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { CrewMap } from '../web/src/CrewMap'
+import { CrewTree } from '../web/src/CrewTree'
+import { PRESETS } from '../web/src/theme'
 import { relativeText } from '../web/src/time'
 import { groupWorkers, markOf } from '../web/src/view'
 import { expected, fixtureCrew, stations } from './helpers'
 
 const NOW = expected.now
-const html = async (collapse = false) => renderToStaticMarkup(<CrewMap crew={await fixtureCrew()} now={NOW + 60_000} collapse={collapse} />)
+const html = async (collapse = false) => renderToStaticMarkup(<CrewTree crew={await fixtureCrew()} now={NOW + 60_000} collapse={collapse} preset={PRESETS.default} closed={new Set()} onToggle={() => undefined} />)
 // A missing row throws, so a `not.toContain` check cannot pass on an empty string.
 const rowOf = (h: string, id: string) => {
-  const r = new RegExp(`<div[^>]*data-station="${id}"[^>]*>.*?</div>(?=<div|$)`).exec(h)?.[0]
-  if (!r) throw new Error(`no row for ${id}`)
-  return r
+  const part = h.split(`data-station="${id}"`)[1]
+  if (part === undefined) throw new Error(`no row for ${id}`)
+  return part.split('data-station=')[0]!
 }
 
 describe('crew map', () => {

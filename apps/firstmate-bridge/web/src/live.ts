@@ -75,3 +75,10 @@ export function useCrewStream() {
   const qc = useQueryClient()
   useEffect(() => startCrewStream(qc), [qc])
 }
+
+// The label of this environment for the header badge. `/api/env` also lists the homes, and the page reads only the label.
+export const envKey = ['env'] as const
+export function useHostLabel(): string {
+  const q = useQuery({ queryKey: envKey, queryFn: async () => ((await (await fetch('/api/env')).json()) as { hostLabel: string }).hostLabel, staleTime: Infinity, refetchOnWindowFocus: false })
+  return q.data ?? 'bridge'
+}

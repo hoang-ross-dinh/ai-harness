@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CHOICES } from '../server/settings/choices'
-import { CrewMap } from '../web/src/CrewMap'
+import { CrewTree } from '../web/src/CrewTree'
 import { Legend } from '../web/src/Legend'
-import { MessageBox } from '../web/src/MessageBox'
+import { MessagePanel } from '../web/src/MessagePanel'
 import { HUES, PRESETS, boxRows, identityOf, presetOf } from '../web/src/theme'
 import { expected, fixtureCrew } from './helpers'
 
@@ -42,31 +42,32 @@ describe('colour presets', () => {
   it('colours the marks of the map from the chosen preset', async () => {
     const crew = await fixtureCrew()
     for (const name of CHOICES.preset) {
-      const h = renderToStaticMarkup(<CrewMap crew={crew} now={NOW} collapse={false} preset={PRESETS[name]} />)
+      const h = renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={false} preset={PRESETS[name]} closed={new Set()} onToggle={() => undefined} />)
       // The stopped mark is red in the default preset and a gray in monochrome: the glyph is the same, the colour follows the preset.
-      expect(h, name).toContain(`${cssColour(PRESETS[name].hues.stopped)}" title="stopped"`)
-      expect(h, name).toContain(`${cssColour(PRESETS[name].hues.waiting)}" title="waiting for your answer"`)
+      expect(h, name).toContain(`${cssColour(PRESETS[name].hues.stopped)};font-family`)
+      expect(h, name).toMatch(new RegExp(`${cssColour(PRESETS[name].hues.stopped)};[^"]*" role="img" aria-label="stopped"`))
+      expect(h, name).toMatch(new RegExp(`${cssColour(PRESETS[name].hues.waiting)};[^"]*" role="img" aria-label="waiting for your answer"`))
     }
   })
 
   it('colours the deck names and the branch lines with the identity colours', async () => {
     const crew = await fixtureCrew()
-    const h = renderToStaticMarkup(<CrewMap crew={crew} now={NOW} collapse={false} preset={PRESETS.default} />)
+    const h = renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={false} preset={PRESETS.default} closed={new Set()} onToggle={() => undefined} />)
     expect(h).toContain(`border-left:1px solid ${PRESETS.default.identity[0]}`)
     expect(h).toContain(`${cssColour(PRESETS.default.identity[1]!)}"`)
-    const mono = renderToStaticMarkup(<CrewMap crew={crew} now={NOW} collapse={false} preset={PRESETS.monochrome} />)
+    const mono = renderToStaticMarkup(<CrewTree crew={crew} now={NOW} collapse={false} preset={PRESETS.monochrome} closed={new Set()} onToggle={() => undefined} />)
     expect(mono).toContain(`border-left:1px solid ${PRESETS.monochrome.hues.lane}`)
   })
 
   it('colours the arrows of the messages and the legend', async () => {
     const { messages } = await fixtureCrew()
     const preset = PRESETS['high-contrast']
-    const box = renderToStaticMarkup(<MessageBox messages={messages} now={NOW} format="dynamic" rows={15} preset={preset} />)
+    const box = renderToStaticMarkup(<MessagePanel messages={messages} now={NOW} format="dynamic" rows={15} preset={preset} />)
     expect(box).toContain(`${cssColour(preset.hues.down)}" title="instruction"`)
     expect(box).toContain(`${cssColour(preset.hues.up)}" title="report"`)
     const legend = renderToStaticMarkup(<Legend preset={preset} />)
-    expect(legend).toContain(`${cssColour(preset.hues.down)};display:inline-block;width:1.5em">▼`)
-    expect(legend).toContain(`${cssColour(preset.hues.working)};display:inline-block;width:1.5em">●`)
+    expect(legend).toContain(`${cssColour(preset.hues.down)};display:inline-block;width:4.5em">▼`)
+    expect(legend).toContain(`${cssColour(preset.hues.working)};display:inline-block;width:4.5em">●`)
   })
 })
 
@@ -75,7 +76,7 @@ describe('message rows', () => {
     const { messages } = await fixtureCrew()
     const many = Array.from({ length: 15 }, (_, i) => ({ ...messages[0]!, id: `m${i}` }))
     for (const c of CHOICES.box) {
-      const h = renderToStaticMarkup(<MessageBox messages={many} now={NOW} format="dynamic" rows={boxRows(c)} />)
+      const h = renderToStaticMarkup(<MessagePanel messages={many} now={NOW} format="dynamic" rows={boxRows(c)} preset={PRESETS.default} />)
       expect(h.match(/data-message=/g), c).toHaveLength(Number(c))
     }
     expect(boxRows('5')).toBe(5)

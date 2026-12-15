@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Legend } from '../web/src/Legend'
-import { MessageBox } from '../web/src/MessageBox'
+import { MessagePanel } from '../web/src/MessagePanel'
+import { PRESETS } from '../web/src/theme'
 import { clockText, DEFAULT_TIME_FORMAT, TIME_FORMATS, timeText } from '../web/src/time'
 import { STATE_MARKS } from '../web/src/view'
 import { fixtureCrew } from './helpers'
@@ -45,7 +46,7 @@ describe('time formats', () => {
     const { messages } = await fixtureCrew()
     const m = messages[0]!
     const now = m.at + 5 * 3600_000
-    const box = (format: 'relative' | 'clock' | 'dynamic') => renderToStaticMarkup(<MessageBox messages={[m]} now={now} format={format} />)
+    const box = (format: 'relative' | 'clock' | 'dynamic') => renderToStaticMarkup(<MessagePanel messages={[m]} now={now} format={format} rows={5} preset={PRESETS.default} />)
     expect(box('relative')).toContain('>5h<')
     expect(box('clock')).toContain(`>${clockText(m.at, now)}<`)
     expect(box('dynamic')).toContain(`>${clockText(m.at, now)}<`)
