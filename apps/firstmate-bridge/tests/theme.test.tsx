@@ -65,8 +65,8 @@ describe('colour presets', () => {
     expect(box).toContain(`${cssColour(preset.hues.down)}" title="instruction"`)
     expect(box).toContain(`${cssColour(preset.hues.up)}" title="report"`)
     const legend = renderToStaticMarkup(<Legend preset={preset} />)
-    expect(legend).toContain(`${cssColour(preset.hues.down)};display:inline-block;width:1.5em">▼`)
-    expect(legend).toContain(`${cssColour(preset.hues.working)};display:inline-block;width:1.5em">●`)
+    expect(legend).toContain(`${cssColour(preset.hues.down)};display:inline-block;width:4.5em">▼`)
+    expect(legend).toContain(`${cssColour(preset.hues.working)};display:inline-block;width:4.5em">●`)
   })
 })
 

@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { CHOICES, DEFAULTS } from '../server/settings/choices'
+import { CHOICES, DEFAULTS, KEYS } from '../server/settings/choices'
 import { CrewTree } from '../web/src/CrewTree'
 import { demoCrew } from '../web/src/demo'
 import { initialMode } from '../web/src/DemoPage'
 import { MessagePanel, ROW_PX } from '../web/src/MessagePanel'
-import { DRAWER_KEYS, DRAWER_ROWS, DrawerForm } from '../web/src/SettingsDrawer'
+import { DRAWER_GROUPS, DRAWER_KEYS, DRAWER_ROWS, DRAWER_VIEWS, DrawerForm } from '../web/src/SettingsDrawer'
 import { HUES, MIN_CONTRAST, PRESETS, contrastRatio, presetFor, readableOn, themeFor } from '../web/src/theme'
 import { clockSeconds } from '../web/src/time'
 
@@ -70,10 +70,43 @@ describe('messages panel', () => {
 describe('settings drawer', () => {
   const html = renderToStaticMarkup(<DrawerForm settings={{ ...DEFAULTS, box: '12', style: 'bold' }} mode="light" onChange={() => undefined} />)
 
-  it('has the seven controls of the target, and leaves `mode` to the switch on the crew card', () => {
-    expect(DRAWER_KEYS).toEqual(['preset', 'time', 'box', 'blink', 'speed', 'style', 'refresh'])
+  it('has a control for every setting the server stores, each in one group', () => {
+    expect([...DRAWER_KEYS].sort()).toEqual([...KEYS].sort())
     for (const k of DRAWER_KEYS) expect(html).toContain(`data-setting="${k}"`)
-    expect(html).not.toContain('data-setting="mode"')
+    expect(DRAWER_KEYS).toHaveLength(new Set(DRAWER_KEYS).size)
+  })
+
+  it('draws every group under a header of its own, in the order of the Quarterdeck pane', () => {
+    expect(DRAWER_GROUPS.map((g) => g.title)).toEqual(['Appearance', 'Messages', 'Motion', 'Refresh', 'Layout'])
+    for (const { id, title } of [...DRAWER_GROUPS, ...DRAWER_VIEWS]) {
+      expect(html).toContain(`data-group="${id}"`)
+      expect(html).toMatch(new RegExp(`id="group-${id}"[^>]*>${title}<`))
+    }
+    const at = (id: string) => html.indexOf(`data-group="${id}"`)
+    const order = [...DRAWER_GROUPS, ...DRAWER_VIEWS].map((g) => at(g.id))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  it('puts each control in its group', () => {
+    for (const g of DRAWER_GROUPS) {
+      const part = html.split(`data-group="${g.id}"`)[1]!.split('data-group=')[0]!
+      for (const k of g.keys) expect(part).toContain(`data-setting="${k}"`)
+    }
+  })
+
+  it('shows a sample of the chosen preset, blink and style', () => {
+    expect(html).toContain('data-sample')
+    expect(html).toContain('default · blink 2s · 500 ms · bold')
+    expect(html).toContain('alpha-mate')
+    expect(html).toContain('42m') // the sample log line, in the dynamic time format
+    const clock = renderToStaticMarkup(<DrawerForm settings={{ ...DEFAULTS, time: 'clock', preset: 'monochrome' }} mode="light" onChange={() => undefined} />)
+    expect(clock).toContain('09:18')
+    expect(clock).toContain('monochrome · blink 2s')
+  })
+
+  it('lists every symbol of the legend', () => {
+    for (const g of ['⎈', '●', '○', '◆', '✖', '✓', '▼', '▲']) expect(html, g).toContain(`data-legend="${g}"`)
+    for (const k of ['flight-down', 'flight-up', 'junction', 'lane', 'name-colour']) expect(html, k).toContain(`data-legend="${k}"`)
   })
 
   it('puts a line of help under every control', () => {
@@ -85,6 +118,7 @@ describe('settings drawer', () => {
     expect(DRAWER_ROWS.style.show!('bold')).toBe('underline')
     expect(DRAWER_ROWS.speed.show!('500')).toBe('500 ms')
     expect(DRAWER_ROWS.preset.show!('colour-blind')).toBe('colour-blind safe')
+    expect(DRAWER_ROWS.mode.show!('cap')).toBe('show all') // the stored value stays `cap`
   })
 
   it('marks the stored preset', () => expect(html).toMatch(/radio-button-wrapper-checked[^>]*>(?:(?!<\/label>).)*default/s))
