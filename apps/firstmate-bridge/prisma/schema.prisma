@@ -4,6 +4,8 @@ generator client {
   provider     = "prisma-client"
   output       = "../server/generated/prisma"
   moduleFormat = "esm"
+  // Node ESM cannot resolve the extensionless relative imports the generator writes by default, so the compiled server would crash at start.
+  importFileExtension = "js"
 }
 
 datasource db {
