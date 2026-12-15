@@ -7,17 +7,17 @@ This directory holds the server, the web part, the settings database and synthet
 
 - `server/`: Hono server (Node, TypeScript). It serves the built web part and the API.
 - `web/`: React, Ant Design and TanStack Query. Vite builds it into `dist/web/`.
-- `prisma/`: the settings schema and its migrations. The Prisma client is generated into `server/generated/` (gitignored) by `npm install` and `npm run build`.
+- `prisma/`: the settings schema and its migrations. The Prisma client is generated into `server/generated/` (gitignored) by `yarn install` and `yarn build`.
 - `fixtures/`: invented firstmate records, synthetic only. See `fixtures/README.md`.
 - `tests/`: Vitest tests.
 
 ## Commands
 
 ```
-npm install
-npm test        # unit tests (Vitest)
-npm run build   # type check, compile the server to dist/server, build the web part to dist/web
-npm start       # apply the migrations, then run the compiled server
+yarn install
+yarn test       # unit tests (Vitest)
+yarn build      # type check, compile the server to dist/server, build the web part to dist/web
+yarn start      # apply the migrations, then run the compiled server
 ```
 
 ## Local config
@@ -30,7 +30,7 @@ Copy `bridge.config.example.yaml` to `bridge.config.yaml` and fill in the values
 | `--port <n>` | Override `port` from the file |
 | `--host-label <text>` | Override `hostLabel` from the file |
 
-Flags replace single values and are checked like file values. Example: `npm start -- --config ./other.yaml --port 4100`.
+Flags replace single values and are checked like file values. Example: `yarn start --config ./other.yaml --port 4100`.
 
 | Key | Meaning |
 |---|---|
@@ -60,7 +60,7 @@ While a client is connected the server reads the records at the refresh interval
 
 ## Settings
 
-Settings live in a SQLite database, `data/bridge.db` in the app's own data folder (gitignored, `BRIDGE_DATA_DIR` moves it). The server reaches it only through the Prisma client, and it refuses a data folder inside a firstmate home. `npm start` applies the committed migrations first. With nothing stored, the Quarterdeck defaults apply. Settings are shared by every tab and device. The Settings page is `#/settings`.
+Settings live in a SQLite database, `data/bridge.db` in the app's own data folder (gitignored, `BRIDGE_DATA_DIR` moves it). The server reaches it only through the Prisma client, and it refuses a data folder inside a firstmate home. `yarn start` applies the committed migrations first. With nothing stored, the Quarterdeck defaults apply. Settings are shared by every tab and device. The Settings page is `#/settings`.
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -97,11 +97,11 @@ This runbook uses these placeholders. Replace each one with your own value.
 | `<login>` | A Tailscale login that may open Bridge |
 | `<home-path>` | The home folder of the service user |
 | `<app-dir>` | This app's directory, with `dist/` already built |
-| `<node-path>` | The folder that holds the `node` and `npm` binaries |
+| `<node-path>` | The folder that holds the `node` and `yarn` binaries |
 
 ### Local config
 
-The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.yaml`. That file is gitignored. Create it from `bridge.config.example.yaml` on `<box>`. The unit below starts the server in `<app-dir>` and passes no flag, so the server finds the file there. To read another path, add `-- --config <path>` to the `ExecStart` line.
+The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.yaml`. That file is gitignored. Create it from `bridge.config.example.yaml` on `<box>`. The unit below starts the server in `<app-dir>` and passes no flag, so the server finds the file there. To read another path, add `--config <path>` to the `ExecStart` line.
 
 ### Service
 
@@ -114,7 +114,7 @@ Description=Firstmate Bridge
 [Service]
 WorkingDirectory=<app-dir>
 Environment=PATH=<node-path>:/usr/local/bin:/usr/bin:/bin
-ExecStart=<node-path>/npm start
+ExecStart=<node-path>/yarn start
 Restart=always
 RestartSec=5
 

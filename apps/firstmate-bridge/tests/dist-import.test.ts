@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 const dist = resolve('dist/server/server')
 const built = existsSync(resolve(dist, 'main.js'))
-if (!built) console.warn('dist-import: skipped, run `npm run build` first to check the compiled server')
+if (!built) console.warn('dist-import: skipped, run `yarn build` first to check the compiled server')
 
 // A child Node process loads the compiled files, because Vitest's own resolver adds missing file extensions and would hide the failure.
 // `main.js` is left out on purpose: it starts the server as a side effect. `settings/store.js` pulls in the generated Prisma client.
