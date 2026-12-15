@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CHOICES, DEFAULTS, KEYS } from '../server/settings/choices'
-import { CrewTree } from '../web/src/CrewTree'
+import { CrewTree, WASH_MS, WORKER_INDENT, washFrames } from '../web/src/CrewTree'
 import { demoCrew } from '../web/src/demo'
 import { initialMode } from '../web/src/useMode'
 import { MessagePanel, ROW_PX } from '../web/src/MessagePanel'
@@ -34,6 +34,55 @@ describe('crew tree', () => {
     expect(tree(true)).not.toContain('data-station="worker-4"')
     expect(tree(false)).toContain('data-station="worker-4"')
     expect(tree(false)).not.toContain('idle/done')
+  })
+
+  it('indents the worker list of each mate by 28 px', () => {
+    expect(WORKER_INDENT).toBe(28)
+    expect(tree(false).match(/data-branch="[^"]*" style="[^"]*margin:0 0 6px 28px/g)).toHaveLength(3)
+  })
+
+  const boxes = () => tree(false).split('data-station=').slice(1).map((r) => r.split('data-station=')[0]!)
+  const rowOf = (id: string) => tree(false).split(`data-station="${id}"`)[1]!.split('data-station=')[0]!
+
+  it('draws each mate and worker as a rounded box of 1 px border, and the firstmate as a plain row', () => {
+    expect(tree(false)).not.toMatch(/data-station="firstmate"[^>]*data-box/)
+    const boxed = tree(false).match(/data-box=""/g)!
+    expect(boxed).toHaveLength(crew.decks.length + crew.decks.reduce((n, d) => n + d.workers.length, 0))
+    expect(rowOf('mate-web')).toMatch(/border:1px solid [^;]+;border-radius:10px/)
+  })
+
+  it('gives the mate box its deck colour and a tint of 8 percent, and the worker box the neutral border', () => {
+    const mate = tree(false).split('data-station="mate-data"')[1]!.slice(0, 600)
+    expect(mate).toContain(`border:1px solid ${PRESETS.default.identity[0]}`)
+    expect(mate).toContain(`color-mix(in srgb, ${PRESETS.default.identity[0]} 8%`)
+    expect(rowOf('worker-1')).not.toContain('color-mix')
+  })
+
+  it('joins every box with a straight branch and ends each list with a rounded corner, in 1 px lines', () => {
+    const h = tree(false)
+    const corners = h.match(/data-corner/g)!.length
+    // one corner for the last mate and one for the last worker shown of each open mate
+    expect(corners).toBe(1 + crew.decks.length)
+    expect(h).toMatch(/data-branch-line[^>]*border-top:1px solid/)
+    expect(h).toMatch(/data-corner[^>]*border-bottom-left-radius:8px/)
+    expect(h).not.toMatch(/border-(left|top|bottom):[2-9]px/)
+  })
+
+  it('keeps the lanes grey under the firstmate and in the mate colour under a mate, with no end dot', () => {
+    const h = tree(false)
+    const deck = h.split('data-deck="mate-data"')[1]!.split('data-deck=')[0]!
+    expect(deck).toMatch(/data-lane-through[^>]*border-left:1px solid #808080/) // the trunk under the firstmate
+    expect(deck).toMatch(new RegExp(`data-corner[^>]*${PRESETS.default.identity[0]!.replace('#', '#')}`))
+    expect(h).not.toMatch(/border-radius:50%/)
+  })
+
+  it('washes a changed state over the whole rounded box with an inset shadow, and the plain row with its background', () => {
+    expect(WASH_MS).toBe(1600)
+    const [from, to] = washFrames('#1677ff', true)
+    expect(from!.boxShadow).toContain('inset 0 0 0 200px color-mix(in srgb, #1677ff 24%')
+    expect(to!.boxShadow).toBe('inset 0 0 0 200px transparent')
+    expect(washFrames('#1677ff', false)[0]).toHaveProperty('background')
+    expect(boxes().length).toBeGreaterThan(0)
   })
 
   it('gives every row a toggle that names its deck and reports its state', () => {
@@ -70,14 +119,15 @@ describe('messages panel', () => {
 describe('settings panel: Crew Map tab', () => {
   const html = renderToStaticMarkup(<CrewMapTab settings={{ ...DEFAULTS, box: '12', style: 'bold' }} mode="light" onChange={() => undefined} />)
 
-  it('has a control for every setting the server stores, each in one group', () => {
-    expect([...SETTING_KEYS].sort()).toEqual([...KEYS].sort())
+  it('has a control for every stored setting but `mode`, each in one group', () => {
+    // `mode` is the Collapse idle/done switch of the crew card header. The panel has no control for it.
+    expect([...SETTING_KEYS].sort()).toEqual(KEYS.filter((k) => k !== 'mode').sort())
     expect(SETTING_KEYS).toHaveLength(new Set(SETTING_KEYS).size)
     for (const k of SETTING_KEYS) expect(html).toContain(`data-setting="${k}"`)
   })
 
   it('draws the groups in order, each under a header of its own, with its controls inside', () => {
-    expect(CREW_GROUPS.map((g) => g.title)).toEqual(['Appearance', 'Messages', 'Motion', 'Refresh', 'Layout'])
+    expect(CREW_GROUPS.map((g) => g.title)).toEqual(['Appearance', 'Messages', 'Motion', 'Refresh'])
     const at = CREW_GROUPS.map((g) => html.indexOf(`data-group="${g.id}"`))
     expect(at).toEqual([...at].sort((a, b) => a - b))
     for (const g of CREW_GROUPS) {
@@ -97,16 +147,14 @@ describe('settings panel: Crew Map tab', () => {
   })
 
   it('offers every choice, with the words of the target, and stores the plain value', () => {
-    for (const k of SETTING_KEYS.filter((k) => k !== 'mode')) for (const v of CHOICES[k]) expect(html).toContain(SETTING_ROWS[k].show?.(v) ?? v)
+    for (const k of SETTING_KEYS) for (const v of CHOICES[k]) expect(html).toContain(SETTING_ROWS[k].show?.(v) ?? v)
     expect(SETTING_ROWS.style.show!('bold')).toBe('underline')
     expect(SETTING_ROWS.speed.show!('500')).toBe('500 ms')
     expect(SETTING_ROWS.preset.show!('colour-blind')).toBe('colour-blind safe')
   })
 
-  it('shows Collapse idle/done as a switch that is on for `collapse` and off for `cap`', () => {
-    const sw = (mode: 'collapse' | 'cap') => renderToStaticMarkup(<CrewMapTab settings={{ ...DEFAULTS, mode }} mode="light" onChange={() => undefined} />).split('data-setting="mode"')[1]!
-    expect(sw('collapse')).toMatch(/role="switch"[^>]*aria-checked="true"/)
-    expect(sw('cap')).toMatch(/role="switch"[^>]*aria-checked="false"/)
+  it('has no Collapse idle/done control and no Layout group, in the panel', () => {
+    expect(html).not.toMatch(/Collapse idle\/done|data-setting="mode"|data-group="layout"|Layout/)
   })
 
   it('marks the stored preset', () => expect(html).toMatch(/radio-button-wrapper-checked[^>]*>(?:(?!<\/label>).)*default/s))

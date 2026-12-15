@@ -1,18 +1,13 @@
-import { Alert, Spin, Typography } from 'antd'
+import { ConfigProvider } from 'antd'
 import { useEffect, useState } from 'react'
-import { CrewScreen } from './CrewScreen'
-import { DemoPage } from './DemoPage'
-import type { StreamStatus } from './live'
-import { useCrew, useCrewStream, useHostLabel } from './live'
-import type { Connection } from './Shell'
-import { quietDecks } from './view'
+import { HOST_LABEL } from './DemoPage'
+import { useHostLabel } from './live'
+import { PAGES } from './pages'
+import { SETTINGS_HASH } from './routes'
+import { Shell, type PageDef } from './Shell'
+import { themeFor } from './theme'
+import { useMode } from './useMode'
 
-// Two pages, chosen by the URL hash, so the server needs no route for them. `#/settings` opens the Settings panel over the live page.
-export const SETTINGS_HASH = '#/settings'
-export const DEMO_HASH = '#/demo'
-export const isDemoHash = (hash: string) => hash === DEMO_HASH || hash === '#demo' // `#demo` is the short form to type
-export type Page = 'live' | 'demo'
-export const pageOf = (hash: string): Page => (isDemoHash(hash) ? 'demo' : 'live')
 const useHash = () => {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
@@ -23,24 +18,26 @@ const useHash = () => {
   return hash
 }
 
+// `#demo` is the short form of `#/demo`, to type by hand. `#/settings` and any unknown hash draw the first page live,
+// and `#/settings` also opens the panel.
+const short = (hash?: string) => hash?.replace('#/', '#')
+export function routeOf(pages: readonly PageDef[], hash: string) {
+  const page = pages.find((p) => p.hash === hash || p.demoHash === hash || short(p.demoHash) === hash) ?? pages[0]!
+  return { page, demo: page.demoHash !== undefined && (page.demoHash === hash || short(page.demoHash) === hash) }
+}
+
 export const App = () => <AppPage hash={useHash()} />
 
-// Pure on the hash, so a test can render any page. Both pages draw the same shell, panel, legend and fold.
-export function AppPage({ hash }: { hash: string }) {
-  const settingsOpen = hash === SETTINGS_HASH
-  return pageOf(hash) === 'demo' ? <DemoPage settingsOpen={settingsOpen} /> : <LiveCrewPage settingsOpen={settingsOpen} />
-}
-
-export const CONNECTIONS: Record<StreamStatus, Connection> = {
-  live: { status: 'success', text: 'Connected' },
-  connecting: { status: 'processing', text: 'Connecting' },
-  reconnecting: { status: 'warning', text: 'Reconnecting' },
-}
-
-function LiveCrewPage({ settingsOpen }: { settingsOpen: boolean }) {
-  useCrewStream()
-  const { payload, error, status } = useCrew()
+// Pure on the hash and the page list, so a test can render any page and a list with a second page.
+export function AppPage({ hash, pages = PAGES }: { hash: string; pages?: readonly PageDef[] }) {
+  const [mode, setMode] = useMode()
   const host = useHostLabel()
-  const empty = error && !payload ? <Alert type="error" title="The crew could not be loaded." /> : !payload ? <Spin /> : <Typography.Text type="secondary">No record has been read yet.</Typography.Text>
-  return <CrewScreen crew={payload?.crew ?? undefined} host={host} connection={CONNECTIONS[status]} other={{ href: '#/demo', label: 'Demo crew' }} seedFold={quietDecks} empty={empty} settingsOpen={settingsOpen} />
+  const { page, demo } = routeOf(pages, hash)
+  return (
+    <ConfigProvider theme={themeFor(mode)}>
+      <Shell pages={pages} pageKey={page.key} host={demo ? HOST_LABEL : host} mode={mode} onMode={setMode} settingsOpen={hash === SETTINGS_HASH}>
+        <page.Page demo={demo} mode={mode} />
+      </Shell>
+    </ConfigProvider>
+  )
 }

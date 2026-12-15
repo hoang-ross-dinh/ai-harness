@@ -1,11 +1,11 @@
-// The shell of every page: the header (name, host, connection, update time, pause, theme, Settings), a left menu of pages and the
-// Settings panel. The demo route and the live route draw their crew inside this one shell.
-import { Badge, Button, Flex, Grid, Layout, Menu, Tag, Typography, theme } from 'antd'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { CrewIcon, LogoIcon, MoonIcon, PauseIcon, PlayIcon, SlidersIcon, SunIcon } from './icons'
-import { PANEL_ID, PANEL_WIDTH, SettingsPanel } from './SettingsPanel'
+// The shell of every page: the global header (name, host, theme, Settings), a left menu of pages and the Settings panel.
+// It builds the menu and the page tab of the panel from the page list it is given, so a new page needs no change here.
+// Page items (connection, pause, Live/Demo) live in the card header of the page itself.
+import { Button, Flex, Grid, Layout, Menu, Tag, Typography, theme } from 'antd'
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { LogoIcon, MoonIcon, SlidersIcon, SunIcon } from './icons'
+import { PANEL_ID, PANEL_WIDTH, SettingsPanel, type SettingsTabProps } from './SettingsPanel'
 import { MONO, type Mode } from './theme'
-import { clockSeconds } from './time'
 import { useEscape } from './useEscape'
 import { useReducedMotion } from './useMotion'
 
@@ -13,27 +13,41 @@ export const HEADER_PX = 56
 // Under this width the panel covers the page. Above it the main column narrows to make room.
 export const OVERLAY_BELOW_PX = 900
 
-// The pages of the left menu. Crew Map is the only one today, and a later page adds an entry here.
-export const PAGES = [{ key: 'crew', label: 'Crew Map', icon: <CrewIcon /> }] as const
+// What the shell gives a page: whether its demo route is open, and the page theme.
+export interface PageProps {
+  demo: boolean
+  mode: Mode
+}
 
-export interface Connection {
-  status: 'success' | 'processing' | 'warning' | 'error' | 'default'
-  text: string
+// One entry of the page list: everything the shell needs to show a page.
+export interface PageDef {
+  key: string
+  label: string // the menu entry and the title of the page tab in Settings
+  icon: ReactNode
+  hash: string // the route of the page
+  demoHash?: string // a second route that draws the same page in demo mode
+  Page: ComponentType<PageProps>
+  SettingsTab: ComponentType<SettingsTabProps>
 }
 
 export interface ShellProps {
+  pages: readonly PageDef[]
+  pageKey: string // the open page
   host: string
-  connection: Connection
-  updated: number
-  paused: boolean
-  onPause: () => void
   mode: Mode
   onMode: (mode: Mode) => void
-  // The link to the other route, so one route reaches the other.
-  other: { href: string; label: string }
   settingsOpen?: boolean // the panel starts open, as the `#/settings` hash asks
-  children: ReactNode
-  dock?: ReactNode // fixed under the scrolling page, so it never moves
+  children: ReactNode // the open page
+}
+
+// The layout a page draws inside the shell: the scrolling page and, under it, a dock that never moves.
+export function PageBody({ children, dock }: { children: ReactNode; dock?: ReactNode }) {
+  return (
+    <>
+      <main style={{ flex: 1, overflow: 'auto', padding: 16 }}>{children}</main>
+      {dock}
+    </>
+  )
 }
 
 const useWide = () => {
@@ -49,10 +63,9 @@ const useWide = () => {
   return wide
 }
 
-function Header({ host, connection, updated, paused, onPause, mode, onMode, other, settingsOpen, onSettings, settingsRef }: Pick<ShellProps, 'host' | 'connection' | 'updated' | 'paused' | 'onPause' | 'mode' | 'onMode' | 'other'> & { settingsOpen: boolean; onSettings: () => void; settingsRef: React.Ref<HTMLButtonElement> }) {
+function Header({ host, mode, onMode, settingsOpen, onSettings, settingsRef }: Pick<ShellProps, 'host' | 'mode' | 'onMode'> & { settingsOpen: boolean; onSettings: () => void; settingsRef: React.Ref<HTMLButtonElement> }) {
   const { token } = theme.useToken()
-  const screens = Grid.useBreakpoint()
-  const narrow = screens.sm === false
+  const narrow = Grid.useBreakpoint().sm === false
   return (
     <Flex component="header" align="center" justify="space-between" gap={8} style={{ height: HEADER_PX, flex: 'none', padding: '0 24px', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
       <Flex align="center" gap={12} style={{ minWidth: 0 }}>
@@ -63,16 +76,8 @@ function Header({ host, connection, updated, paused, onPause, mode, onMode, othe
           </Typography.Title>
         </Flex>
         <Tag style={{ fontFamily: MONO, margin: 0 }}>{host}</Tag>
-        {!narrow && <Badge status={paused ? 'warning' : connection.status} text={paused ? 'Paused' : connection.text} />}
-        {!narrow && <Typography.Link href={other.href}>{other.label}</Typography.Link>}
       </Flex>
       <Flex align="center" gap={8}>
-        {!narrow && (
-          <Typography.Text type="secondary">
-            Updated <span style={{ fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>{clockSeconds(updated)}</span>
-          </Typography.Text>
-        )}
-        <Button aria-label={paused ? 'Resume updates' : 'Pause updates'} aria-pressed={paused} icon={paused ? <PlayIcon /> : <PauseIcon />} onClick={onPause} />
         <Button aria-label={mode === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'} icon={mode === 'dark' ? <SunIcon /> : <MoonIcon />} onClick={() => onMode(mode === 'dark' ? 'light' : 'dark')} />
         <Button ref={settingsRef} icon={<SlidersIcon />} onClick={onSettings} aria-expanded={settingsOpen} aria-controls={PANEL_ID} aria-label={narrow ? 'Settings' : undefined}>
           {narrow ? null : 'Settings'}
@@ -82,18 +87,22 @@ function Header({ host, connection, updated, paused, onPause, mode, onMode, othe
   )
 }
 
-export function Shell({ children, dock, settingsOpen = false, ...header }: ShellProps) {
+export function Shell({ pages, pageKey, children, settingsOpen = false, ...header }: ShellProps) {
   const { token } = theme.useToken()
   const reduced = useReducedMotion()
   const wide = useWide()
   const [open, setOpen] = useState(settingsOpen)
+  // The shell stays mounted across routes, so a later `#/settings` must open the panel too, not only the first one.
+  useEffect(() => {
+    if (settingsOpen) setOpen(true)
+  }, [settingsOpen])
   const settingsButton = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => {
     setOpen(false)
     settingsButton.current?.focus()
   }, [])
   useEscape(open, close)
-  // The page fills the window and the crew card scrolls above the docked messages, so the messages never move.
+  // The page fills the window and its card scrolls above the dock, so the dock never moves.
   useEffect(() => {
     const prev = document.body.style.margin
     document.body.style.margin = '0'
@@ -104,15 +113,14 @@ export function Shell({ children, dock, settingsOpen = false, ...header }: Shell
       <Header {...header} settingsOpen={open} onSettings={() => setOpen((o) => !o)} settingsRef={settingsButton} />
       <Layout hasSider style={{ flex: 1, minHeight: 0, background: 'transparent' }}>
         <Layout.Sider breakpoint="sm" collapsedWidth={56} width={208} theme="light" style={{ borderInlineEnd: `1px solid ${token.colorBorderSecondary}` }}>
-          <Menu aria-label="Main menu" mode="inline" selectedKeys={['crew']} items={PAGES.map(({ key, label, icon }) => ({ key, label, icon }))} style={{ borderInlineEnd: 0, padding: 8 }} />
+          <Menu aria-label="Main menu" mode="inline" selectedKeys={[pageKey]} items={pages.map(({ key, label, icon, hash }) => ({ key, icon, label: <a href={hash}>{label}</a> }))} style={{ borderInlineEnd: 0, padding: 8 }} />
         </Layout.Sider>
         {/* The column narrows by the width of the panel, so the panel never covers the map on a wide window. */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', marginInlineEnd: open && wide ? PANEL_WIDTH : 0, transition: reduced ? 'none' : 'margin-inline-end .25s cubic-bezier(.4,0,.2,1)' }}>
-          <main style={{ flex: 1, overflow: 'auto', padding: 16 }}>{children}</main>
-          {dock}
+          {children}
         </div>
       </Layout>
-      <SettingsPanel open={open} onClose={close} mode={header.mode} onMode={header.onMode} top={HEADER_PX} />
+      <SettingsPanel open={open} onClose={close} mode={header.mode} onMode={header.onMode} top={HEADER_PX} tabs={pages.filter((p) => p.key === pageKey).map(({ key, label, SettingsTab }) => ({ key, label, Tab: SettingsTab }))} />
     </div>
   )
 }
