@@ -62,11 +62,11 @@ While a client is connected the server reads the records at the refresh interval
 
 ## Settings
 
-Settings live in a SQLite database, `data/bridge.db` in the app's own data folder (gitignored, `BRIDGE_DATA_DIR` moves it). The server reaches it only through the Prisma client, and it refuses a data folder inside a firstmate home. `yarn start` applies the committed migrations first. With nothing stored, the Quarterdeck defaults apply. Settings are shared by every tab and device. Both the live page and the demo page open the settings in a slide-in panel from the header Settings button (`#/settings` opens it directly). The eighth setting, `mode`, is the "Collapse idle/done" switch in the panel and on the crew card.
+Settings live in a SQLite database, `data/bridge.db` in the app's own data folder (gitignored, `BRIDGE_DATA_DIR` moves it). The server reaches it only through the Prisma client, and it refuses a data folder inside a firstmate home. `yarn start` applies the committed migrations first. With nothing stored, the Quarterdeck defaults apply. Settings are shared by every tab and device. Both the live page and the demo page open the settings in a slide-in panel from the header Settings button (`#/settings` opens it directly). The panel shows the tab of the open page first and General last. The eighth setting, `mode`, is the "Collapse idle/done" switch in the panel and on the crew card.
 
 ## Demo crew
 
-Open `http://127.0.0.1:<port>/#/demo` (the short form `#demo` also works) to see an invented crew on the target look: left menu, header with pause and light/dark toggle, crew map with state counters, a legend popover, messages panel and the Settings panel. The live page draws the same shell. The page reads no record and opens no crew stream. The scenario plays for about a minute, then the crew stays as it is. The theme choice is kept in the browser, not in the settings database.
+Open `http://127.0.0.1:<port>/#/demo` (the short form `#demo` also works) to see an invented crew on the target look: left menu, header with the light/dark toggle, crew map with a toolbar (Live/Demo switch, connection state, update time and pause) and state counters, a legend popover, messages panel and the Settings panel. The live page draws the same shell. The page reads no record and opens no crew stream. The scenario plays for about a minute, then the crew stays as it is. The theme choice is kept in the browser, not in the settings database.
 
 | Setting | Choices | Default |
 |---|---|---|

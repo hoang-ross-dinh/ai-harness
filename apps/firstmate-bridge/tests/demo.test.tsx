@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AppPage, DEMO_HASH, SETTINGS_HASH, pageOf } from '../web/src/App'
+import { AppPage, routeOf } from '../web/src/App'
 import { HOST_LABEL } from '../web/src/DemoPage'
+import { PAGES } from '../web/src/pages'
+import { DEMO_HASH, SETTINGS_HASH } from '../web/src/routes'
 import { DECKS, DEMO_SECONDS, demoCrew } from '../web/src/demo'
 import { crewKey } from '../web/src/live'
 import { Animator, rowIds } from '../web/src/motion'
@@ -112,7 +114,7 @@ describe('the demo page', () => {
   }
 
   it('is chosen by its hash, next to the live page, and `#/settings` opens the panel over the live page', () => {
-    expect([pageOf(DEMO_HASH), pageOf('#demo'), pageOf(SETTINGS_HASH), pageOf('#/'), pageOf('')]).toEqual(['demo', 'demo', 'live', 'live', 'live'])
+    expect([DEMO_HASH, '#demo', SETTINGS_HASH, '#/', ''].map((h) => routeOf(PAGES, h).demo)).toEqual([true, true, false, false, false])
   })
 
   it('shows the invented crew and says it is a demo', () => {
@@ -121,7 +123,7 @@ describe('the demo page', () => {
     expect(html).toContain(HOST_LABEL)
     expect(html).toContain('Crew map')
     expect(html).toContain('data-station="mate-data"')
-    expect(html).toContain('Live crew')
+    expect(html).not.toContain('Live crew')
     expect(html).toContain('Settings')
   })
 
@@ -130,22 +132,20 @@ describe('the demo page', () => {
     expect(demo.qc.getQueryCache().find({ queryKey: crewKey })).toBeUndefined()
     const live = render('#/')
     expect(live.qc.getQueryCache().find({ queryKey: crewKey })).toBeDefined()
-    expect(live.html).toContain('Demo crew')
+    expect(live.html).not.toContain('Demo crew')
   })
 
   it('opens the crew stream from the live page only, not at start-up', () => {
     expect(readFileSync('web/src/main.tsx', 'utf8')).not.toContain('startCrewStream')
-    const app = readFileSync('web/src/App.tsx', 'utf8')
-    const live = app.indexOf('function LiveCrewPage')
-    expect(app.slice(live)).toContain('useCrewStream()')
-    expect(app.slice(0, live)).not.toContain('useCrewStream()')
+    expect(readFileSync('web/src/LivePage.tsx', 'utf8')).toContain('useCrewStream()')
+    for (const f of ['App', 'pages', 'Shell', 'CrewScreen']) expect(readFileSync(`web/src/${f}.tsx`, 'utf8'), f).not.toContain('useCrewStream()')
     expect(readFileSync('web/src/DemoPage.tsx', 'utf8')).not.toMatch(/useCrewStream|useCrew\(|fetchCrew|EventSource/)
   })
 })
 
 describe('third-party loads', () => {
   it('the page loads no script, font or style from another host', () => {
-    const files = ['web/index.html', 'web/src/App.tsx', 'web/src/theme.ts', 'web/src/motion.ts', 'web/src/demo.ts', 'web/src/DemoPage.tsx', 'web/src/CrewScreen.tsx', 'web/src/Shell.tsx', 'web/src/CrewTree.tsx', 'web/src/MessagePanel.tsx', 'web/src/SettingsPanel.tsx', 'web/src/Legend.tsx', 'web/src/icons.tsx']
+    const files = ['web/index.html', 'web/src/App.tsx', 'web/src/theme.ts', 'web/src/motion.ts', 'web/src/demo.ts', 'web/src/DemoPage.tsx', 'web/src/LivePage.tsx', 'web/src/pages.tsx', 'web/src/PageToolbar.tsx', 'web/src/CrewScreen.tsx', 'web/src/Shell.tsx', 'web/src/CrewTree.tsx', 'web/src/MessagePanel.tsx', 'web/src/SettingsPanel.tsx', 'web/src/Legend.tsx', 'web/src/icons.tsx']
     for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(src|href)=["']https?:\/\/|@import|url\(\s*["']?https?:|fonts\.googleapis/)
   })
 })
