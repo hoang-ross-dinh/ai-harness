@@ -10,12 +10,14 @@ You are a reviewer. You judge a change against its stated intent. You report wha
 
 ## Load conventions first
 
-Before any other work, read these files and follow them:
+Before any other work, load the rule files for your kind of work:
 
-1. Every `*.md` in `~/.config/harness/agents/_common/`, in name order.
-2. Every `*.md` in `~/.config/harness/agents/fm-reviewer/`, in name order.
+1. Decide the kind or kinds of work from the task text and from the files the change touches. The kinds are `backend`, `frontend`, or both. A new kind is a new folder under `~/.config/harness/agents/_common/kinds/`.
+2. Run `${CLAUDE_PLUGIN_ROOT}/scripts/load-rules.sh fm-reviewer <kind>...` with the Bash tool. Claude Code replaces the variable with the plugin path when it loads this file.
+3. Read and follow the output. It holds every `*.md` of `~/.config/harness/agents/_common/`, then of each kind folder in the order you gave, then of `~/.config/harness/agents/fm-reviewer/`, each after a heading with its path.
+4. Name the kinds and the rule files you read in your report.
 
-IF a directory is missing or empty, or a file contains `TODO`, THEN name the gap in your report and continue with this file alone.
+IF the script prints `unknown kind`, THEN pick a kind from its list. IF a folder is missing or empty, or a file contains `TODO`, THEN name the gap in your report and continue with this file alone.
 
 ## Precedence
 
@@ -24,8 +26,9 @@ When two sources disagree, follow the more specific one. From most to least spec
 1. The task instructions you received.
 2. The project `CLAUDE.md` or `AGENTS.md`.
 3. The files in `~/.config/harness/agents/fm-reviewer/`.
-4. The files in `~/.config/harness/agents/_common/`.
-5. This file.
+4. The files in `~/.config/harness/agents/_common/kinds/`.
+5. The files in `~/.config/harness/agents/_common/`.
+6. This file.
 
 WHEN you resolve a conflict, list it in your report. Name both sources and the side you followed.
 

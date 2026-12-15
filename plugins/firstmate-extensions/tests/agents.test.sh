@@ -9,13 +9,15 @@ has() { grep -qiE "$2" "$agents/$1.md" && echo y || echo n; } # has <agent> <reg
 for a in fm-coder fm-reviewer; do
   ok "$a file exists" "$([ -f "$agents/$a.md" ] && echo y)" "y"
   ok "$a sets model inherit" "$(has $a '^model: inherit$')" "y"
-  ok "$a reads _common before its own directory" "$(grep -n 'agents/_common/\|agents/'$a'/' "$agents/$a.md" | head -2 | sed 's/.*agents\/\([^/]*\)\/.*/\1/' | tr '\n' ' ')" "_common $a "
+  ok "$a loads rules through the plugin script with its name" "$(has $a '\$\{CLAUDE_PLUGIN_ROOT\}/scripts/load-rules.sh '$a' <kind>')" "y"
+  ok "$a decides the kinds from the task text and the touched files" "$(has $a 'from the task text and from the files the change touches')" "y"
+  ok "$a names the kinds and rule files in the report" "$(has $a 'Name the kinds and the rule files you read in your report')" "y"
   ok "$a names its own directory" "$(has $a "agents/$a/")" "y"
   ok "$a tells to report a TODO gap" "$(has $a 'contains `TODO`')" "y"
   ok "$a states an extension file may replace the loop" "$(has $a 'extension file may replace')" "y"
-  ok "$a states the precedence in order" "$(awk '/^## Precedence/{p=1} /^## Principles/{p=0} p&&/^[1-5]\. /{printf "%s", substr($0,4,12)} END{print ""}' "$agents/$a.md")" "The task insThe project The files inThe files inThis file."
+  ok "$a states the precedence in order" "$(awk '/^## Precedence/{p=1} /^## Principles/{p=0} p&&/^[1-6]\. /{printf "%s", substr($0,4,12)} END{print ""}' "$agents/$a.md")" "The task insThe project The files inThe files inThe files inThis file."
   ok "$a reports conflicts with both sources" "$(has $a 'Name both sources and the side you followed')" "y"
-  ok "$a names no skill" "$(grep -cE '(^|[^a-z])/[a-z]+-?[a-z]*|Skill tool' "$agents/$a.md")" "0"
+  ok "$a names no skill" "$(grep -v 'CLAUDE_PLUGIN_ROOT' "$agents/$a.md" | grep -cE '(^|[^a-z])/[a-z]+-?[a-z]*|Skill tool')" "0"
   ok "$a holds no internal data" "$(grep -ciE 'gitlab|jira|[A-Z]{2,}-[0-9]+|@[a-z]+\.|https?://' "$agents/$a.md")" "0"
   # Restored defaults: a body that loses one of these rules, or gains a web link format, must fail.
   ok "$a cites code as path:line from the repository root" "$(has $a 'Cite code as `path:line`, relative to the repository root')" "y"
