@@ -1,0 +1,4 @@
+window=fixt:fm-gamma-worker-1
+kind=worker
+busy_gen=g1
+spawn_gen=s1789910009.1.9
