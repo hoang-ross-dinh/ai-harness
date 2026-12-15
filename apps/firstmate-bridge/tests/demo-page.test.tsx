@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CHOICES, DEFAULTS, KEYS } from '../server/settings/choices'
-import { CrewTree } from '../web/src/CrewTree'
+import { CrewTree, WORKER_INDENT } from '../web/src/CrewTree'
 import { demoCrew } from '../web/src/demo'
 import { initialMode } from '../web/src/useMode'
 import { MessagePanel, ROW_PX } from '../web/src/MessagePanel'
@@ -34,6 +34,11 @@ describe('crew tree', () => {
     expect(tree(true)).not.toContain('data-station="worker-4"')
     expect(tree(false)).toContain('data-station="worker-4"')
     expect(tree(false)).not.toContain('idle/done')
+  })
+
+  it('indents the worker list of each mate by 28 px', () => {
+    expect(WORKER_INDENT).toBe(28)
+    expect(tree(false).match(/data-branch="[^"]*" style="[^"]*margin-left:28px/g)).toHaveLength(3)
   })
 
   it('gives every row a toggle that names its deck and reports its state', () => {

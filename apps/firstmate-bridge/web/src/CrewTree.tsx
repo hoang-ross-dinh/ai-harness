@@ -31,6 +31,9 @@ interface RowProps {
   bold?: boolean
 }
 
+// How far a deck's worker list sits right of its mate row, so the lane and the worker names read clearly deeper than the mate.
+export const WORKER_INDENT = 28
+
 function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, connector, toggle, summary, bold }: RowProps) {
   const { token } = theme.useToken()
   const cell = motion.lane(lane)
@@ -109,7 +112,7 @@ export function CrewTree({ crew, now, collapse, preset, motion, closed, onToggle
               <li key={d.mate.id} data-deck={d.mate.id}>
                 <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} lane={rows.indexOf(d.mate.id)} laneX={-1} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
                 {open && (
-                  <ul data-branch={d.mate.id} style={{ ...list, marginLeft: 26, borderLeft: `1px solid ${identity}` }}>
+                  <ul data-branch={d.mate.id} style={{ ...list, marginLeft: WORKER_INDENT, borderLeft: `1px solid ${identity}` }}>
                     {shown.map((w) => (
                       <li key={w.id}>
                         <StationRow s={w} mark={markOf(w)} now={now} preset={preset} motion={view} lane={rows.indexOf(w.id)} laneX={-1} connector={identity} />
