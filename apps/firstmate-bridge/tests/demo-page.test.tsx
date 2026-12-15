@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CHOICES, DEFAULTS, KEYS } from '../server/settings/choices'
-import { CrewTree, WORKER_INDENT } from '../web/src/CrewTree'
+import { CrewTree, WASH_MS, WORKER_INDENT, washFrames } from '../web/src/CrewTree'
 import { demoCrew } from '../web/src/demo'
 import { initialMode } from '../web/src/useMode'
 import { MessagePanel, ROW_PX } from '../web/src/MessagePanel'
@@ -38,7 +38,51 @@ describe('crew tree', () => {
 
   it('indents the worker list of each mate by 28 px', () => {
     expect(WORKER_INDENT).toBe(28)
-    expect(tree(false).match(/data-branch="[^"]*" style="[^"]*margin-left:28px/g)).toHaveLength(3)
+    expect(tree(false).match(/data-branch="[^"]*" style="[^"]*margin:0 0 6px 28px/g)).toHaveLength(3)
+  })
+
+  const boxes = () => tree(false).split('data-station=').slice(1).map((r) => r.split('data-station=')[0]!)
+  const rowOf = (id: string) => tree(false).split(`data-station="${id}"`)[1]!.split('data-station=')[0]!
+
+  it('draws each mate and worker as a rounded box of 1 px border, and the firstmate as a plain row', () => {
+    expect(tree(false)).not.toMatch(/data-station="firstmate"[^>]*data-box/)
+    const boxed = tree(false).match(/data-box=""/g)!
+    expect(boxed).toHaveLength(crew.decks.length + crew.decks.reduce((n, d) => n + d.workers.length, 0))
+    expect(rowOf('mate-web')).toMatch(/border:1px solid [^;]+;border-radius:10px/)
+  })
+
+  it('gives the mate box its deck colour and a tint of 8 percent, and the worker box the neutral border', () => {
+    const mate = tree(false).split('data-station="mate-data"')[1]!.slice(0, 600)
+    expect(mate).toContain(`border:1px solid ${PRESETS.default.identity[0]}`)
+    expect(mate).toContain(`color-mix(in srgb, ${PRESETS.default.identity[0]} 8%`)
+    expect(rowOf('worker-1')).not.toContain('color-mix')
+  })
+
+  it('joins every box with a straight branch and ends each list with a rounded corner, in 1 px lines', () => {
+    const h = tree(false)
+    const corners = h.match(/data-corner/g)!.length
+    // one corner for the last mate and one for the last worker shown of each open mate
+    expect(corners).toBe(1 + crew.decks.length)
+    expect(h).toMatch(/data-branch-line[^>]*border-top:1px solid/)
+    expect(h).toMatch(/data-corner[^>]*border-bottom-left-radius:8px/)
+    expect(h).not.toMatch(/border-(left|top|bottom):[2-9]px/)
+  })
+
+  it('keeps the lanes grey under the firstmate and in the mate colour under a mate, with no end dot', () => {
+    const h = tree(false)
+    const deck = h.split('data-deck="mate-data"')[1]!.split('data-deck=')[0]!
+    expect(deck).toMatch(/data-lane-through[^>]*border-left:1px solid #808080/) // the trunk under the firstmate
+    expect(deck).toMatch(new RegExp(`data-corner[^>]*${PRESETS.default.identity[0]!.replace('#', '#')}`))
+    expect(h).not.toMatch(/border-radius:50%/)
+  })
+
+  it('washes a changed state over the whole rounded box with an inset shadow, and the plain row with its background', () => {
+    expect(WASH_MS).toBe(1600)
+    const [from, to] = washFrames('#1677ff', true)
+    expect(from!.boxShadow).toContain('inset 0 0 0 200px color-mix(in srgb, #1677ff 24%')
+    expect(to!.boxShadow).toBe('inset 0 0 0 200px transparent')
+    expect(washFrames('#1677ff', false)[0]).toHaveProperty('background')
+    expect(boxes().length).toBeGreaterThan(0)
   })
 
   it('gives every row a toggle that names its deck and reports its state', () => {

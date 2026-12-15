@@ -38,6 +38,17 @@ The card header of the Crew Map page SHALL have two rows. Row 1 SHALL show the t
 - **WHEN** the demo route is open
 - **THEN** the toolbar shows the demo state and the live route shows the real connection state
 
+### Requirement: Crew rows
+Each second mate and each worker SHALL be a rounded box with a 1 px border and the panel background. The mate box SHALL take its deck colour as border and an 8 percent tint of it as background. The worker list SHALL sit 28 px inside its mate. Each list SHALL have one 1 px lane, and every box SHALL join the lane with a straight branch. The last box of a list SHALL join it with a rounded corner. The lane SHALL be grey under the firstmate and in the deck colour under a mate. The lane SHALL have no end dot.
+
+#### Scenario: Flight on the lane
+- **WHEN** a message flies between a mate and its worker
+- **THEN** the dot runs along the lane of that list
+
+#### Scenario: State change
+- **WHEN** the state of a mate or worker changes and reduced motion is off
+- **THEN** the wash fills the whole rounded box and fades, and the mark pops once
+
 ## MODIFIED Requirements
 
 ### Requirement: Shell

@@ -15,6 +15,12 @@ The panel gets the tab of the open page and appends General. The panel remounts 
 ### Host badge
 The badge shows the label from the local config on the live route and a fixed demo label on the demo route, as before.
 
+### Crew rows as boxes
+Each second mate and each worker is a rounded box (10 px radius, 1 px border, panel background). The mate box has its deck colour as border and an 8 percent tint of it. The worker box stays neutral. The worker list sits 28 px inside its mate. One 1 px lane runs down each list. A straight branch joins the lane to every box, and the last box of a list ends the lane with a rounded corner. The lane is grey under the firstmate and in the deck colour under a mate. The lane has no end dot and no light-up. The flight paths read the lane elements, so the dots still follow the lane.
+
+### State change wash
+A changed state washes the whole rounded box with an inset shadow that follows the radius, and the plain firstmate row with its background. The mark pops once. Reduced motion shows neither.
+
 ## Risks
 
 - The click and keyboard paths of the segmented control are checked in a browser by hand. The unit tests check the markup and the handler.
