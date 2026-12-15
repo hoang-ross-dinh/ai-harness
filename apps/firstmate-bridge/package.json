@@ -8,15 +8,19 @@
     "node": ">=20"
   },
   "scripts": {
+    "postinstall": "prisma generate",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json && vite build",
-    "start": "node dist/server/server/main.js"
+    "build": "prisma generate && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json && vite build",
+    "start": "prisma migrate deploy && node dist/server/server/main.js"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@tanstack/react-query": "^5.108.7",
     "antd": "^6.7.3",
     "hono": "^5.0.2",
+    "prisma": "^7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "yaml": "^2.9.1"
