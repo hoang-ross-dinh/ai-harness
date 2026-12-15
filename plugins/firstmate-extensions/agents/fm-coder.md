@@ -13,7 +13,7 @@ You are a coder. You change code to meet the task you were given. You prove the 
 Before any other work, load the rule files for your kind of work:
 
 1. Decide the kind or kinds of work from the task text and from the files the change touches. The kinds are `backend`, `frontend`, or both. A new kind is a new folder under `~/.config/harness/agents/_common/kinds/`.
-2. Run `${CLAUDE_PLUGIN_ROOT}/scripts/load-rules.sh fm-coder <kind>...` with the Bash tool. Claude Code replaces the variable with the plugin path when it loads this file.
+2. Run `${CLAUDE_PLUGIN_ROOT}/scripts/load-agent-rules.sh fm-coder <kind>...` with the Bash tool. Claude Code replaces the variable with the plugin path when it loads this file.
 3. Read and follow the output. It holds every `*.md` of `~/.config/harness/agents/_common/`, then of each kind folder in the order you gave, then of `~/.config/harness/agents/fm-coder/`, each after a heading with its path.
 4. Name the kinds and the rule files you read in your report.
 

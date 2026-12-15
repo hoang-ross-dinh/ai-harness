@@ -1,7 +1,7 @@
 #!/bin/sh
-# Test of scripts/load-rules.sh with a temporary rules folder and synthetic files only.
+# Test of scripts/load-agent-rules.sh with a temporary rules folder and synthetic files only.
 here=$(cd "$(dirname "$0")" && pwd)
-script="$here/../scripts/load-rules.sh"
+script="$here/../scripts/load-agent-rules.sh"
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 export FM_AGENTS_ROOT="$root"

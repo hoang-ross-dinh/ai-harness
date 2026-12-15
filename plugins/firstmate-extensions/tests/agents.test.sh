@@ -9,7 +9,7 @@ has() { grep -qiE "$2" "$agents/$1.md" && echo y || echo n; } # has <agent> <reg
 for a in fm-coder fm-reviewer; do
   ok "$a file exists" "$([ -f "$agents/$a.md" ] && echo y)" "y"
   ok "$a sets model inherit" "$(has $a '^model: inherit$')" "y"
-  ok "$a loads rules through the plugin script with its name" "$(has $a '\$\{CLAUDE_PLUGIN_ROOT\}/scripts/load-rules.sh '$a' <kind>')" "y"
+  ok "$a loads rules through the plugin script with its name" "$(has $a '\$\{CLAUDE_PLUGIN_ROOT\}/scripts/load-agent-rules.sh '$a' <kind>')" "y"
   ok "$a decides the kinds from the task text and the touched files" "$(has $a 'from the task text and from the files the change touches')" "y"
   ok "$a names the kinds and rule files in the report" "$(has $a 'Name the kinds and the rule files you read in your report')" "y"
   ok "$a names its own directory" "$(has $a "agents/$a/")" "y"

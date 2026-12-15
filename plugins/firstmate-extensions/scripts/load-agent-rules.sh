@@ -1,11 +1,11 @@
 #!/bin/sh
-# Print the rule files an agent must follow: load-rules.sh <agent> <kind>...
+# Print the rule files an agent must follow: load-agent-rules.sh <agent> <kind>...
 # Order: _common/*.md, then _common/kinds/<kind>/*.md per kind in the order given, then <agent>/*.md.
 # Each file follows a "=== <path>" heading line. A missing _common or agent folder prints nothing.
 # A kind is a folder under _common/kinds/, so a new kind needs no change here.
 root="${FM_AGENTS_ROOT:-${HOME:?HOME is not set}/.config/harness/agents}"
 
-[ $# -ge 1 ] || { echo "usage: load-rules.sh <agent> <kind>..." >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: load-agent-rules.sh <agent> <kind>..." >&2; exit 2; }
 agent=$1
 shift
 
