@@ -17,6 +17,10 @@ Claude Code plugin marketplace repository.
 3. Add agent definitions under `plugins/<name>/agents/` if needed
 4. Register in `.claude-plugin/marketplace.json` → `plugins` array
 
+## Golden rules
+
+- Every change ships its OpenSpec spec change in the same PR, under `openspec/changes/<name>/`.
+
 ## Rules
 
 - Never commit runtime artifacts (`.beans/`, `.beads/`, `.history/`)
