@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bridge</title>
+    <style>
+      /* The chevron buttons draw no border of their own, so the keyboard focus needs a ring. */
+      button[aria-expanded]:focus-visible { outline: 2px solid #1677ff !important; outline-offset: 2px; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

@@ -38,3 +38,28 @@ export function countByState(crew: Crew): Record<State, number> {
   for (const s of [crew.firstmate, ...crew.decks.flatMap((d) => [d.mate, ...d.workers])]) n[s.state] += 1
   return n
 }
+
+// ---- the stats line of a collapsed second mate ----
+export interface WorkerStats {
+  total: number
+  // Only the states that have a worker, in the order of the counters above the map.
+  counts: { state: State; n: number }[]
+}
+export function workerStats(workers: Pick<Station, 'state'>[]): WorkerStats {
+  const counts = COUNTER_STATES.map((state) => ({ state, n: workers.filter((w) => w.state === state).length })).filter((c) => c.n > 0)
+  return { total: workers.length, counts }
+}
+export const workersWord = (n: number): string => `${n} ${n === 1 ? 'worker' : 'workers'}`
+
+// `6 workers: 3 working, 1 stopped, 2 done`. Every worker counts, whatever the Collapse idle/done setting hides.
+export function statsText(workers: Pick<Station, 'state'>[]): string {
+  const { total, counts } = workerStats(workers)
+  return counts.length ? `${workersWord(total)}: ${counts.map((c) => `${c.n} ${STATE_WORDS[c.state]}`).join(', ')}` : workersWord(total)
+}
+
+// The set of ids after one chevron press: the id leaves the set if it is in it, and joins it if not. The set is never changed in place.
+export function flipId(ids: ReadonlySet<string>, id: string): Set<string> {
+  const next = new Set(ids)
+  if (!next.delete(id)) next.add(id)
+  return next
+}

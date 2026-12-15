@@ -11,6 +11,7 @@ import { saveSettings, useSettings } from './settings'
 import { MONO, presetFor, presetOf, boxRows, themeFor, type Mode } from './theme'
 import { clockSeconds } from './time'
 import { viewOf } from './motion'
+import { COLLAPSED_BY_DEFAULT } from './demo'
 import { useDemoCrew } from './useDemo'
 import { useMotion } from './useMotion'
 import { COUNTER_STATES, STATE_WORDS, countByState } from './view'
@@ -142,7 +143,7 @@ function DemoContent({ mode, onMode }: { mode: Mode; onMode: () => void }) {
           </Flex>
           <Divider style={{ margin: 0 }} />
           <div style={{ padding: '8px 16px 12px', color: token.colorText }}>
-            <CrewTree crew={shown.crew} now={shown.now} collapse={collapse} preset={preset} motion={viewOf(animator, preset, settings.style)} />
+            <CrewTree crew={shown.crew} now={shown.now} collapse={collapse} preset={preset} motion={viewOf(animator, preset, settings.style)} initialClosed={COLLAPSED_BY_DEFAULT} />
           </div>
         </Card>
       </main>

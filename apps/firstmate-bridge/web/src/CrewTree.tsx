@@ -1,13 +1,13 @@
 // The crew tree of the demo page: each agent is two lines (name and state, then what it is doing) with its age on the right.
 // A worker hangs off the connector line of its second mate, in the identity colour of that mate.
 import { theme, Typography } from 'antd'
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Crew, Station } from '../../server/crew/types'
 import { ChevronIcon } from './icons'
 import { LANE_GLYPH, blinkStyle, rowIds, staticView, type MotionView } from './motion'
 import { MONO, identityOf, type Preset } from './theme'
 import { relativeText } from './time'
-import { FIRSTMATE_MARK, STATE_WORDS, groupWorkers, markOf, type Mark } from './view'
+import { FIRSTMATE_MARK, STATE_MARKS, STATE_WORDS, flipId, groupWorkers, markOf, statsText, workerStats, workersWord, type Mark } from './view'
 
 // Fixed line heights, so a changed report never changes the height of a row and the page does not jump.
 const LINE = 22
@@ -26,10 +26,12 @@ interface RowProps {
   connector?: string // the colour of the tick that joins the row to its connector line
   laneX: number // where the flight glyph sits: on the connector line of the row, or in the gutter of the firstmate
   toggle?: { open: boolean; onToggle: () => void }
+  // Replaces the activity line, so a collapsed second mate keeps the height of its row.
+  summary?: ReactNode
   bold?: boolean
 }
 
-function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, connector, toggle, bold }: RowProps) {
+function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, connector, toggle, summary, bold }: RowProps) {
   const { token } = theme.useToken()
   const cell = motion.lane(lane)
   const look = motion.look(s.id)
@@ -57,8 +59,8 @@ function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, con
           </span>
           <span style={{ flex: 'none', color: loud ? preset.hues[s.state === 'waiting' ? 'waiting' : 'stopped'] : token.colorTextSecondary, fontWeight: loud ? 600 : 400 }}>{STATE_WORDS[s.state]}</span>
         </div>
-        <div style={{ ...cut, lineHeight: `${LINE}px`, color: token.colorTextSecondary }} title={s.last || undefined}>
-          {s.last || ' '}
+        <div style={{ ...cut, lineHeight: `${LINE}px`, color: token.colorTextSecondary }} title={summary ? undefined : s.last || undefined}>
+          {summary ?? (s.last || ' ')}
         </div>
       </div>
       <span style={{ flex: 'none', minWidth: '4.5em', textAlign: 'right', lineHeight: `${LINE}px`, fontFamily: MONO, fontSize: 13, fontVariantNumeric: 'tabular-nums', color: token.colorTextSecondary }}>{s.lastAt === null ? '' : relativeText(s.lastAt, now)}</span>
@@ -66,18 +68,34 @@ function StationRow({ s, mark, now, preset, motion, lane, laneX, nameColour, con
   )
 }
 
-export function CrewTree({ crew, now, collapse, preset, motion }: { crew: Crew; now: number; collapse: boolean; preset: Preset; motion?: MotionView }) {
+// `6 workers: ● 3 working  ✖ 1 stopped  ✓ 2 done`: the marks are the ones of the legend, and a state with no worker is left out.
+export function WorkerStatsLine({ workers, preset }: { workers: Station[]; preset: Preset }) {
+  const { total, counts } = workerStats(workers)
+  return (
+    <span data-stats title={statsText(workers)}>
+      {workersWord(total)}
+      {counts.length > 0 && ':'}
+      {counts.map(({ state, n }) => (
+        <span key={state} data-stat={state} style={{ marginInlineStart: 12, whiteSpace: 'nowrap' }}>
+          <span aria-hidden style={{ color: toneColour(preset, STATE_MARKS[state]) }}>
+            {STATE_MARKS[state].glyph}
+          </span>{' '}
+          {n} {STATE_WORDS[state]}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+// `initialClosed` names the second mates that start collapsed. The state is local to the tab, and it survives a refresh of the crew
+// and a change of the Collapse idle/done switch, because both re-render this component and neither remounts it.
+export function CrewTree({ crew, now, collapse, preset, motion, initialClosed = [] }: { crew: Crew; now: number; collapse: boolean; preset: Preset; motion?: MotionView; initialClosed?: readonly string[] }) {
   const { token } = theme.useToken()
   const view = motion ?? staticView(preset)
   const rows = rowIds(crew, collapse)
   // A deck the person closed with its chevron. It is local to the tab and is not a setting.
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
-  const flip = (id: string) =>
-    setClosed((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(initialClosed))
+  const flip = (id: string) => setClosed((prev) => flipId(prev, id))
   return (
     <ul aria-label="crew" style={{ ...list, paddingLeft: 14 }}>
       <li>
@@ -90,7 +108,7 @@ export function CrewTree({ crew, now, collapse, preset, motion }: { crew: Crew; 
             const open = !closed.has(d.mate.id)
             return (
               <li key={d.mate.id} data-deck={d.mate.id}>
-                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} lane={rows.indexOf(d.mate.id)} laneX={-1} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => flip(d.mate.id) }} bold />
+                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} lane={rows.indexOf(d.mate.id)} laneX={-1} nameColour={identityOf(preset, i)} connector={identity} toggle={{ open, onToggle: () => flip(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
                 {open && (
                   <ul data-branch={d.mate.id} style={{ ...list, marginLeft: 26, borderLeft: `1px solid ${identity}` }}>
                     {shown.map((w) => (

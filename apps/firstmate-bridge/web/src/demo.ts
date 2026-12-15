@@ -22,6 +22,8 @@ export const DECKS: Record<string, string[]> = {
   'mate-web': ['worker-6', 'worker-7', 'worker-8'],
   'mate-docs': ['worker-9', 'worker-10', 'worker-11'],
 }
+// The page opens with this deck collapsed to its stats line and the others open, so one screen shows both cases.
+export const COLLAPSED_BY_DEFAULT = ['mate-data']
 export const DEMO_SECONDS = 64 // after this the records stay as they are
 const ALL = Object.entries(DECKS).flatMap(([mate, ws]) => [mate, ...ws])
 
