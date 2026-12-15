@@ -28,10 +28,34 @@ The server SHALL answer every request with status 403 unless the request carries
 - **THEN** it listens on `127.0.0.1` on IPv4, and a client that connects to that socket with no login header gets 403
 
 ### Requirement: Config checked at start
-The server SHALL read its host label, port, allowlist and firstmate homes from a config file at start. IF the allowlist is missing or empty, THEN the server SHALL refuse to start and SHALL name the allowlist in the error. IF a required value is empty, is not of its type or is still a `<placeholder>` from the example file, THEN the server SHALL refuse to start and SHALL name the value. The port SHALL be an integer from 0 to 65535. IF the config file cannot be read, THEN the server SHALL refuse to start and the error SHALL tell the operator to copy the example file and fill it in.
+The server SHALL read its host label, port, allowlist and firstmate homes from a YAML config file at start. The server SHALL read the file named by the `--config` flag, and `bridge.config.yaml` in the working directory when the flag is absent. The `--port` flag SHALL replace the port from the file and the `--host-label` flag SHALL replace the host label from the file. The server SHALL apply the flags before it checks any value, so a flag value passes the same checks as a file value. IF the allowlist is missing or empty, THEN the server SHALL refuse to start and SHALL name the allowlist in the error. IF a required value is empty, is not of its type or is still a `<placeholder>` from the example file, THEN the server SHALL refuse to start and SHALL name the value and its source, the config file or the flag. The port SHALL be an integer from 0 to 65535. IF the config file cannot be read, THEN the server SHALL refuse to start and the error SHALL tell the operator to copy the example file and fill it in, or to pass `--config`. IF the config file is not valid YAML or does not hold a mapping of keys to values, THEN the server SHALL refuse to start and the error SHALL name the file. IF a flag is unknown, THEN the server SHALL refuse to start.
+
+#### Scenario: YAML file
+- **WHEN** `--config` names a YAML file that holds a host label, a port, an allowlist and a list of homes
+- **THEN** the server starts with those values
+
+#### Scenario: Default file
+- **WHEN** the server starts with no `--config` flag
+- **THEN** it reads `bridge.config.yaml` in the working directory
+
+#### Scenario: Port flag
+- **WHEN** the file holds `port: 4000` and the server starts with `--port 5000`
+- **THEN** the server listens on port 5000
+
+#### Scenario: Host label flag
+- **WHEN** the file holds a host label and the server starts with `--host-label other-box`
+- **THEN** the host label of the server is `other-box`
+
+#### Scenario: Bad flag value
+- **WHEN** the server starts with `--port abc`, with `--port 70000` or with `--host-label` set to an empty text
+- **THEN** the server does not start and the error names the value and the flag
+
+#### Scenario: Flag fixes a file value
+- **WHEN** the file holds `port: <port>` and the server starts with `--port 0`
+- **THEN** the port check passes for that value
 
 #### Scenario: Empty allowlist
-- **WHEN** the config holds `"allowlist": []`, or no `allowlist` key
+- **WHEN** the config holds `allowlist: []`, or no `allowlist` key
 - **THEN** the server does not start and the error names `allowlist`
 
 #### Scenario: Unedited example
@@ -40,7 +64,15 @@ The server SHALL read its host label, port, allowlist and firstmate homes from a
 
 #### Scenario: Missing config file
 - **WHEN** the config file does not exist
-- **THEN** the server does not start and the error says to copy the example file and fill it in
+- **THEN** the server does not start and the error says to copy the example file and fill it in, or to pass `--config`
+
+#### Scenario: Malformed YAML
+- **WHEN** the config file holds text that is not valid YAML, is empty, or holds a list at the top level
+- **THEN** the server does not start and the error names the file
+
+#### Scenario: Unknown flag
+- **WHEN** the server starts with a flag that it does not define
+- **THEN** the server does not start
 
 ### Requirement: No outbound network
 The server SHALL NOT make an outbound network request. The web part SHALL NOT load a script, a style, a font or an image from a third-party host. The server SHALL NOT bind a wildcard address.
