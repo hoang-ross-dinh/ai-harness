@@ -1,0 +1,7 @@
+# Copy to bridge.config.yaml and replace every <placeholder>. The server refuses to start while one is left.
+hostLabel: <box>
+port: <port>
+allowlist:
+  - <login>
+homes:
+  - <home-path>
