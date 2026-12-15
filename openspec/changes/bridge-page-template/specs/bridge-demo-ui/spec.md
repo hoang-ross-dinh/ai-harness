@@ -70,11 +70,15 @@ The header SHALL show the app name and icon, a host badge, a theme button and a 
 - **THEN** the page follows the system colour preference
 
 ### Requirement: Settings panel
-The Settings button SHALL open a non-modal panel on the right. The panel SHALL have no mask and SHALL NOT make the page inert. The panel SHALL show the settings tab of the open page first and a General tab last, and SHALL hide the tabs of other pages. The Crew Map tab SHALL have the groups Appearance, Messages, Motion, Refresh and Layout. The General tab SHALL hold the page theme. The panel SHALL hold no sample, no legend and no Live/Demo control. Each choice SHALL apply at once and SHALL use the existing stored settings keys.
+The Settings button SHALL open a non-modal panel on the right. The panel SHALL have no mask and SHALL NOT make the page inert. The panel SHALL show the settings tab of the open page first and a General tab last, and SHALL hide the tabs of other pages. The Crew Map tab SHALL have the groups Appearance, Messages, Motion and Refresh. The General tab SHALL hold the page theme. The panel SHALL hold no sample, no legend, no Live/Demo control and no Collapse idle/done control. The Collapse idle/done switch of the crew card header SHALL stay the only control of the stored `mode` setting. Each choice SHALL apply at once and SHALL use the existing stored settings keys.
 
 #### Scenario: Tab order
 - **WHEN** a page is open and the panel is open
 - **THEN** the tab of that page is first and selected and General is last
+
+#### Scenario: No collapse control
+- **WHEN** the panel is open
+- **THEN** it shows no Collapse idle/done switch and no Layout group, and the switch on the card header still sets the stored value
 
 #### Scenario: Wide window
 - **WHEN** the panel opens on a window wider than 900 px

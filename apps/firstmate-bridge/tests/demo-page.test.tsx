@@ -119,14 +119,15 @@ describe('messages panel', () => {
 describe('settings panel: Crew Map tab', () => {
   const html = renderToStaticMarkup(<CrewMapTab settings={{ ...DEFAULTS, box: '12', style: 'bold' }} mode="light" onChange={() => undefined} />)
 
-  it('has a control for every setting the server stores, each in one group', () => {
-    expect([...SETTING_KEYS].sort()).toEqual([...KEYS].sort())
+  it('has a control for every stored setting but `mode`, each in one group', () => {
+    // `mode` is the Collapse idle/done switch of the crew card header. The panel has no control for it.
+    expect([...SETTING_KEYS].sort()).toEqual(KEYS.filter((k) => k !== 'mode').sort())
     expect(SETTING_KEYS).toHaveLength(new Set(SETTING_KEYS).size)
     for (const k of SETTING_KEYS) expect(html).toContain(`data-setting="${k}"`)
   })
 
   it('draws the groups in order, each under a header of its own, with its controls inside', () => {
-    expect(CREW_GROUPS.map((g) => g.title)).toEqual(['Appearance', 'Messages', 'Motion', 'Refresh', 'Layout'])
+    expect(CREW_GROUPS.map((g) => g.title)).toEqual(['Appearance', 'Messages', 'Motion', 'Refresh'])
     const at = CREW_GROUPS.map((g) => html.indexOf(`data-group="${g.id}"`))
     expect(at).toEqual([...at].sort((a, b) => a - b))
     for (const g of CREW_GROUPS) {
@@ -146,16 +147,14 @@ describe('settings panel: Crew Map tab', () => {
   })
 
   it('offers every choice, with the words of the target, and stores the plain value', () => {
-    for (const k of SETTING_KEYS.filter((k) => k !== 'mode')) for (const v of CHOICES[k]) expect(html).toContain(SETTING_ROWS[k].show?.(v) ?? v)
+    for (const k of SETTING_KEYS) for (const v of CHOICES[k]) expect(html).toContain(SETTING_ROWS[k].show?.(v) ?? v)
     expect(SETTING_ROWS.style.show!('bold')).toBe('underline')
     expect(SETTING_ROWS.speed.show!('500')).toBe('500 ms')
     expect(SETTING_ROWS.preset.show!('colour-blind')).toBe('colour-blind safe')
   })
 
-  it('shows Collapse idle/done as a switch that is on for `collapse` and off for `cap`', () => {
-    const sw = (mode: 'collapse' | 'cap') => renderToStaticMarkup(<CrewMapTab settings={{ ...DEFAULTS, mode }} mode="light" onChange={() => undefined} />).split('data-setting="mode"')[1]!
-    expect(sw('collapse')).toMatch(/role="switch"[^>]*aria-checked="true"/)
-    expect(sw('cap')).toMatch(/role="switch"[^>]*aria-checked="false"/)
+  it('has no Collapse idle/done control and no Layout group, in the panel', () => {
+    expect(html).not.toMatch(/Collapse idle\/done|data-setting="mode"|data-group="layout"|Layout/)
   })
 
   it('marks the stored preset', () => expect(html).toMatch(/radio-button-wrapper-checked[^>]*>(?:(?!<\/label>).)*default/s))

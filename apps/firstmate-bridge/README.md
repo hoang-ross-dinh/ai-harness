@@ -62,7 +62,7 @@ While a client is connected the server reads the records at the refresh interval
 
 ## Settings
 
-Settings live in a SQLite database, `data/bridge.db` in the app's own data folder (gitignored, `BRIDGE_DATA_DIR` moves it). The server reaches it only through the Prisma client, and it refuses a data folder inside a firstmate home. `yarn start` applies the committed migrations first. With nothing stored, the Quarterdeck defaults apply. Settings are shared by every tab and device. Both the live page and the demo page open the settings in a slide-in panel from the header Settings button (`#/settings` opens it directly). The panel shows the tab of the open page first and General last. The eighth setting, `mode`, is the "Collapse idle/done" switch in the panel and on the crew card.
+Settings live in a SQLite database, `data/bridge.db` in the app's own data folder (gitignored, `BRIDGE_DATA_DIR` moves it). The server reaches it only through the Prisma client, and it refuses a data folder inside a firstmate home. `yarn start` applies the committed migrations first. With nothing stored, the Quarterdeck defaults apply. Settings are shared by every tab and device. Both the live page and the demo page open the settings in a slide-in panel from the header Settings button (`#/settings` opens it directly). The panel shows the tab of the open page first and General last. The eighth setting, `mode`, is the "Collapse idle/done" switch on the crew card header only. The panel has no control for it.
 
 ## Demo crew
 

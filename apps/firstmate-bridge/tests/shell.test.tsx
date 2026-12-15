@@ -188,7 +188,8 @@ describe('settings panel', () => {
 
   it('opens on the Crew Map tab, with its groups and without a preview or a legend', () => {
     const h = panel(true)
-    for (const g of ['Appearance', 'Messages', 'Motion', 'Refresh', 'Layout']) expect(h).toContain(g)
+    for (const g of ['Appearance', 'Messages', 'Motion', 'Refresh']) expect(h).toContain(g)
+    expect(h).not.toContain('Layout')
     expect(h).not.toMatch(/Preview|data-sample|data-legend/)
   })
 

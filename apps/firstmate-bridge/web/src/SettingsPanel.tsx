@@ -1,6 +1,6 @@
 // The Settings panel: a slide-in panel on the right with tabs by feature: the tab of the open page first, General last.
 // It is not modal: no mask, the page stays live behind it, and the real crew map shows each choice at once. A change is saved at once and the server pushes it to every tab.
-// `mode` (the stored layout value) is the "Collapse idle/done" switch here and on the crew card: both write the same value.
+// `mode` (the stored layout value) is the "Collapse idle/done" switch of the crew card header only. It has no control here.
 // The page theme is a choice of this browser, so it sits on its own General tab and is not one of the stored settings.
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Flex, Radio, Segmented, Switch, Tabs, Typography, theme } from 'antd'
@@ -17,7 +17,7 @@ interface Row {
   // The text of one choice. The stored value never changes: `5` stays `5` and `pulse` stays `pulse`.
   show?: (v: string) => string
 }
-export const SETTING_ROWS: Record<SettingKey, Row> = {
+export const SETTING_ROWS: Record<Exclude<SettingKey, 'mode'>, Row> = {
   preset: { label: 'Colour preset', hint: 'Only recolours the marks. Shapes never change, so every state reads without colour.', show: (v) => (v === 'colour-blind' ? 'colour-blind safe' : v) },
   time: { label: 'Time format', hint: 'Message time. Dynamic: relative under 3 hours, then the clock.' },
   box: { label: 'Message rows', hint: 'Height of the messages box. It shrinks toward 3 rows on a short window.' },
@@ -25,16 +25,14 @@ export const SETTING_ROWS: Record<SettingKey, Row> = {
   speed: { label: 'Blink speed', hint: 'One step on, one step off.', show: (v) => `${v} ms` },
   style: { label: 'Blink style', hint: 'Colour pulse takes the colour of the arriving arrow. Monochrome falls back to underline.', show: (v) => ({ reverse: 'reverse', pulse: 'colour pulse', bold: 'underline', dim: 'dim' })[v] ?? v },
   refresh: { label: 'Refresh interval', hint: 'How often the server reads the firstmate records while a tab is open.' },
-  mode: { label: 'Collapse idle/done', hint: 'On: idle and done workers sit behind one +N idle/done line. Off: every worker is listed. The switch on the crew card sets the same value.' },
 }
 
 // The groups of the Crew Map tab, in the order of the panel. Each setting is in exactly one group.
-export const CREW_GROUPS: { id: string; title: string; keys: SettingKey[] }[] = [
+export const CREW_GROUPS: { id: string; title: string; keys: Exclude<SettingKey, 'mode'>[] }[] = [
   { id: 'appearance', title: 'Appearance', keys: ['preset', 'time'] },
   { id: 'messages', title: 'Messages', keys: ['box'] },
   { id: 'motion', title: 'Motion', keys: ['blink', 'speed', 'style'] },
   { id: 'refresh', title: 'Refresh', keys: ['refresh'] },
-  { id: 'layout', title: 'Layout', keys: ['mode'] },
 ]
 export const SETTING_KEYS = CREW_GROUPS.flatMap((g) => g.keys)
 
@@ -78,20 +76,10 @@ export function CrewMapTab({ settings, mode, onChange }: CrewTabProps) {
               const id = `setting-${key}`
               return (
                 <div key={key} data-setting={key}>
-                  {key === 'mode' ? (
-                    <Flex align="center" justify="space-between" gap={12}>
-                      <Typography.Text strong id={id}>
-                        {label}
-                      </Typography.Text>
-                      <Switch aria-labelledby={id} checked={settings.mode === 'collapse'} onChange={(on) => set('mode')(on ? 'collapse' : 'cap')} />
-                    </Flex>
-                  ) : (
-                    <Typography.Text strong id={id}>
-                      {label}
-                    </Typography.Text>
-                  )}
-                  {key === 'mode' ? null : (
-                    <div style={{ margin: '8px 0' }}>
+                  <Typography.Text strong id={id}>
+                    {label}
+                  </Typography.Text>
+                  <div style={{ margin: '8px 0' }}>
                       {key === 'preset' ? (
                         <Radio.Group aria-labelledby={id} value={settings.preset} onChange={(e) => set('preset')(e.target.value)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {CHOICES.preset.map((name) => {
@@ -119,8 +107,7 @@ export function CrewMapTab({ settings, mode, onChange }: CrewTabProps) {
                       ) : (
                         <Segmented block aria-labelledby={id} options={CHOICES[key].map((v) => ({ value: v, label: show?.(v) ?? v }))} value={settings[key]} onChange={set(key)} />
                       )}
-                    </div>
-                  )}
+                  </div>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {hint}
                   </Typography.Text>
