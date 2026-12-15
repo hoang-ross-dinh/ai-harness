@@ -85,3 +85,70 @@ To tell a gone agent from a live one it runs `tmux list-windows` with a fixed ar
 - The server binds `127.0.0.1` only. The address is fixed in code.
 - Every route returns 403 unless `Tailscale-User-Login` exactly matches an allowlist entry.
 - The server makes no outbound request, and the web part loads nothing from a third-party host.
+
+## Run on the box
+
+This runbook uses these placeholders. Replace each one with your own value.
+
+| Placeholder | Meaning |
+|---|---|
+| `<box>` | The machine that runs Bridge |
+| `<port>` | The TCP port from `port` in `bridge.config.yaml` |
+| `<login>` | A Tailscale login that may open Bridge |
+| `<home-path>` | The home folder of the service user |
+| `<app-dir>` | This app's directory, with `dist/` already built |
+| `<node-path>` | The folder that holds the `node` and `npm` binaries |
+
+### Local config
+
+The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.yaml`. That file is gitignored. Create it from `bridge.config.example.yaml` on `<box>`. The unit below starts the server in `<app-dir>` and passes no flag, so the server finds the file there. To read another path, add `-- --config <path>` to the `ExecStart` line.
+
+### Service
+
+Create `<home-path>/.config/systemd/user/firstmate-bridge.service`:
+
+```
+[Unit]
+Description=Firstmate Bridge
+
+[Service]
+WorkingDirectory=<app-dir>
+Environment=PATH=<node-path>:/usr/local/bin:/usr/bin:/bin
+ExecStart=<node-path>/npm start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+Then run these commands as the service user:
+
+```
+systemctl --user daemon-reload
+systemctl --user enable --now firstmate-bridge.service
+```
+
+`Restart=always` restarts the server after a crash. A user service starts at boot only while the user has a lingering session, so enable linger once for the service user:
+
+```
+loginctl enable-linger <login-of-the-service-user>
+```
+
+Without linger, the service stops when the last login session ends and does not start again after a restart of `<box>` until someone logs in.
+
+### Forward
+
+The server binds `127.0.0.1` only. No other address can reach it. The Tailscale forward is the only way in. Run this once on `<box>`:
+
+```
+tailscale serve --bg --https=<port>
+```
+
+Then open `https://<box>:<port>` from a device on the same tailnet. The forward adds the `Tailscale-User-Login` header that the server checks.
+
+### Allowlist
+
+- A request without a `Tailscale-User-Login` header that exactly matches an allowlist entry gets 403.
+- An empty or missing `allowlist` stops the server at start. It does not run open.
+- To let another person in, add their `<login>` to `allowlist` and restart the service: `systemctl --user restart firstmate-bridge.service`.
