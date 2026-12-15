@@ -30,6 +30,25 @@ describe('identity gate', () => {
   })
 })
 
+describe('identity gate with devLogin', () => {
+  const app = createApp({ ...config, allowlist: ['captain-login', 'viewer-a'], devLogin: 'viewer-a' })
+  const get = (headers?: Record<string, string>) => app.request('/api/ping', { headers })
+
+  it('serves a request that has no header', async () => {
+    expect((await get()).status).toBe(200)
+  })
+  it('lets the header win over devLogin', async () => {
+    expect((await get({ [LOGIN]: 'captain-login' })).status).toBe(200)
+    expect((await get({ [LOGIN]: 'other-login' })).status).toBe(403)
+  })
+  it('does not fall back to devLogin for an empty header', async () => {
+    expect((await get({ [LOGIN]: '' })).status).toBe(403)
+  })
+  it('keeps answering 403 without the header when devLogin is unset', async () => {
+    expect((await createApp(config).request('/api/ping')).status).toBe(403)
+  })
+})
+
 describe('startup', () => {
   it.each([[[]], [undefined]])('refuses to start with allowlist %j', async (allowlist) => {
     await expect(async () => startServer({ ...config, allowlist })).rejects.toThrow(/allowlist/)

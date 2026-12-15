@@ -43,6 +43,40 @@ describe('parseConfig', () => {
   })
 })
 
+describe('devLogin', () => {
+  it('accepts a devLogin that matches an allowlist entry', () => {
+    expect(parseConfig({ ...good, devLogin: 'captain-login' }).devLogin).toBe('captain-login')
+  })
+  it('leaves devLogin unset by default', () => {
+    expect(parseConfig(good)).not.toHaveProperty('devLogin')
+  })
+  it.each([
+    ['blank', ' '],
+    ['empty', ''],
+    ['placeholder', '<login>'],
+    ['not a string', 5],
+    ['null', null],
+  ])('rejects a %s devLogin', (_name, v) => {
+    expect(() => parseConfig({ ...good, devLogin: v })).toThrow(/"devLogin" \(config file\) must be a real value/)
+  })
+  it('rejects a devLogin outside the allowlist', () => {
+    expect(() => parseConfig({ ...good, devLogin: 'viewer-a' })).toThrow(/"devLogin" \(config file\) must match an allowlist entry/)
+  })
+  it('reads devLogin from the file', () => {
+    expect(loadConfig(['--config', write(goodYaml + 'devLogin: captain-login\n')]).devLogin).toBe('captain-login')
+  })
+  it('lets --dev-login override the file value', () => {
+    const yaml = goodYaml.replace('  - captain-login\n', '  - captain-login\n  - viewer-a\n') + 'devLogin: captain-login\n'
+    expect(loadConfig(['--config', write(yaml), '--dev-login', 'viewer-a']).devLogin).toBe('viewer-a')
+  })
+  it('rejects a --dev-login outside the allowlist and names the flag', () => {
+    expect(() => loadConfig(['--config', write(goodYaml), '--dev-login', 'viewer-a'])).toThrow(/"devLogin" \(flag --dev-login\)/)
+  })
+  it.each([[''], ['<login>']])('rejects --dev-login %j and names the flag', (v) => {
+    expect(() => loadConfig(['--config', write(goodYaml), '--dev-login', v])).toThrow(/"devLogin" \(flag --dev-login\)/)
+  })
+})
+
 describe('loadConfig', () => {
   it('reads a YAML file named by --config', () => {
     expect(loadConfig(['--config', write(goodYaml)])).toEqual(good)
