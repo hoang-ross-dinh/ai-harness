@@ -1,8 +1,8 @@
-// The React side of the motion: one Animator for the page and one frame timer that runs only while something moves.
+// The React side of the motion: one Animator for the page and one blink timer that runs only while a blink is left.
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react'
 import type { Crew } from '../../server/crew/types'
 import type { Settings } from '../../server/settings/choices'
-import { Animator, FRAME_MS, rowIds } from './motion'
+import { Animator, BLINK_TICK_MS, rowIds } from './motion'
 
 export const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 type Match = (q: string) => Pick<MediaQueryList, 'matches' | 'addEventListener' | 'removeEventListener'>
@@ -40,16 +40,20 @@ export function useMotion(crew: Crew | undefined, collapse: boolean, { blink, sp
     redraw()
   }, [animator, crew, collapse, closed])
 
-  // The timer exists while a flight or a blink is left. The last frame clears them, the redraw sees `active` is false and ends the timer.
-  const active = animator.active
+  // A flight lands, or the layer ends the flights: the schedule changed outside of a crew update.
+  useEffect(() => animator.subscribe(redraw), [animator])
+
+  // The timer exists while a blink is left, because a blink follows the clock. A flight needs none, the browser moves it. The last tick
+  // clears the blinks, the redraw sees `blinking` is false and ends the timer.
+  const blinking = animator.blinking
   useEffect(() => {
-    if (!active) return
+    if (!blinking) return
     const t = setInterval(() => {
       animator.frame(Date.now())
       redraw()
-    }, FRAME_MS)
+    }, BLINK_TICK_MS)
     return () => clearInterval(t)
-  }, [animator, active])
+  }, [animator, blinking])
 
   return animator
 }

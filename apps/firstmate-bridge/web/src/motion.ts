@@ -1,19 +1,26 @@
 // The motion of the crew map: the flight of a new message along the lane, and the blink of the receiver when it arrives.
-// Same rules as the Quarterdeck pane: a flight is a dot with a fading trail that moves one row per frame along one hop of the
-// chain of command, a relay starts when the flight before it arrives, and the receiver name blinks for the blink time.
-// Pure: the clock comes from the caller and nothing here touches the DOM or a timer, so a test steps the frames by hand.
+// A flight is a dot with a fading trail that runs one hop of the chain of command as one continuous move in pixels, a relay starts
+// when the flight before it arrives, and the receiver name blinks for the blink time.
+// Pure: the clock comes from the caller and nothing here touches the DOM or a timer. The pixels are drawn by `flightplay.ts`, which asks
+// this file for the path, the duration and the order, so a test needs no browser clock.
 import type { CSSProperties } from 'react'
 import type { Crew, Message } from '../../server/crew/types'
 import type { Settings } from '../../server/settings/choices'
 import type { Preset } from './theme'
 import { groupWorkers } from './view'
 
-export const FRAME_MS = 83 // about 12 frames per second
+export const BLINK_TICK_MS = 60 // how often the page redraws a blink, which only needs to be finer than its step
 export const TRAIL = 3
 export const MAX_FLIGHTS = 6 // a burst shows its newest flights only
 const FLY_WITHIN_MS = 30_000 // only a message under 30 s old flies, so a new agent's old history never bursts
 export const DOT = ['●', '•', '∙', '·'] // head, then the trail from near to far
+export const TRAIL_OPACITY = [1, 0.75, 0.5, 0.3]
+export const TRAIL_STAGGER_MS = 70
 export const LANE_GLYPH = '│'
+// A flight runs at one speed over any length, so a long hop is not hurried and a short one is not a blink of the eye.
+export const FLIGHT_PX_PER_MS = 0.28
+export const FLIGHT_MIN_MS = 450
+export const FLIGHT_MAX_MS = 1200
 
 // The rows of the crew map in display order. A flight walks these rows, so the order must match what the map draws:
 // the workers of a folded second mate (`closed`) have no row, and a hop to one of them draws no flight.
@@ -24,54 +31,50 @@ export function rowIds(crew: Crew, collapse: boolean, closed: ReadonlySet<string
 type Msg = Pick<Message, 'id' | 'from' | 'to' | 'dir' | 'at'>
 const hopId = (m: Msg) => [m.from, m.to].sort().join('~')
 
-// The row indices of one hop in flight order, or null when an end of the hop is not drawn (a collapsed worker, an unknown id).
-export function hopCells(rows: string[], m: Msg): number[] | null {
-  const [a, b] = [rows.indexOf(m.from), rows.indexOf(m.to)]
-  if (a < 0 || b < 0 || a === b) return null
-  const cells: number[] = []
-  for (let i = a; i !== b; i += a < b ? 1 : -1) cells.push(i)
-  cells.push(b)
-  return cells
+// A hop is drawn when both of its ends are rows of the map (a collapsed worker and an unknown id are not).
+export const hopDrawn = (rows: string[], m: Msg): boolean => m.from !== m.to && rows.includes(m.from) && rows.includes(m.to)
+
+// ---- the path of a flight ----
+export interface Box {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+export interface Pt {
+  x: number
+  y: number
+}
+const centre = (b: Box, host: Box): Pt => ({ x: b.left - host.left + b.width / 2, y: b.top - host.top + b.height / 2 })
+
+// From the sender mark sideways to the lane, along the lane, then sideways to the receiver mark. All in pixels of the host box.
+// The lane is the 1 px border of its list, so the path runs on the middle of it.
+export function flightPath(host: Box, from: Box, to: Box, lane: Box): Pt[] {
+  const [a, b] = [centre(from, host), centre(to, host)]
+  const x = lane.left - host.left + 1
+  return [a, { x, y: a.y }, { x, y: b.y }, b]
+}
+export const pathLength = (pts: Pt[]): number => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - pts[i]!.x, p.y - pts[i]!.y), 0)
+export const flightDuration = (len: number): number => Math.max(FLIGHT_MIN_MS, Math.min(FLIGHT_MAX_MS, len / FLIGHT_PX_PER_MS))
+// The share of the path that each point is at, so the time along each segment follows its length and the speed is even.
+export function pathOffsets(pts: Pt[]): number[] {
+  const len = pathLength(pts) || 1 // a hop of no length still needs offsets that do not divide by zero
+  let acc = 0
+  return pts.map((p, i) => (acc += i === 0 ? 0 : Math.hypot(p.x - pts[i - 1]!.x, p.y - pts[i - 1]!.y)) / len)
 }
 
+// ---- a flight in the schedule ----
+// `waiting` until the flight before it has arrived, `flying` while the layer draws it, `landed` once it has arrived.
 export class Flight {
-  pos = 0 // negative: not started yet, it waits invisibly for the flight before it
-  arrived = false
-  constructor(
-    public cells: number[],
-    public msg: Msg,
-  ) {}
+  status: 'waiting' | 'flying' | 'landed' = 'waiting'
+  after: Flight | null = null // the flight into its sender, which it waits for
+  constructor(public msg: Msg) {}
 
   get dir() {
     return this.msg.dir
   }
-  get gone() {
-    return this.pos > this.cells.length - 1 + TRAIL
-  }
-  // One frame. Returns true on the step that reaches the receiver, once for each flight.
-  step(): boolean {
-    this.pos += 1
-    if (this.arrived || this.pos < this.cells.length - 1) return false
-    this.arrived = true
-    return true
-  }
-  // The flight follows its hop when the layout changes. Null when the hop is not drawn any more.
-  follow(rows: string[]): Flight | null {
-    const cells = hopCells(rows, this.msg)
-    if (!cells) return null
-    const f = new Flight(cells, this.msg)
-    Object.assign(f, { pos: Math.min(this.pos, cells.length - 1 + TRAIL), arrived: this.arrived })
-    return f
-  }
 }
 
-// Where a new flight starts: 0, or the negative step that makes it begin on the frame after the flight into its sender arrives.
-function startPos(flights: Flight[], f: Flight): number {
-  const a = flights.find((o) => o.dir === f.dir && o.msg.to === f.msg.from && o.msg.at <= f.msg.at && o.pos <= o.cells.length - 1)
-  if (!a) return 0
-  // The flight before ends on the row where this one starts, so this one begins on the frame the other arrives.
-  return a.pos - a.cells.length + (a.cells.at(-1) === f.cells[0] ? 1 : 0)
-}
 // Oldest first, and for equal times the hop nearer the sender first (a report starts at its worker, an instruction at the firstmate),
 // so a relay finds the flight before it. A waiting flight is set again at every call.
 const depth = (f: Flight) => (f.msg.from === 'firstmate' || f.msg.to === 'firstmate' ? 0 : 1)
@@ -79,7 +82,7 @@ const rank = (f: Flight) => (f.dir === 'up' ? -depth(f) : depth(f))
 export function scheduleRelays(flights: Flight[], fresh: Set<Flight>) {
   const pool: Flight[] = []
   for (const f of [...flights].sort((a, b) => a.msg.at - b.msg.at || rank(a) - rank(b))) {
-    if (fresh.has(f) || f.pos < 0) f.pos = startPos(pool, f)
+    if (fresh.has(f) || f.status === 'waiting') f.after = pool.find((o) => o.dir === f.dir && o.msg.to === f.msg.from && o.msg.at <= f.msg.at) ?? null
     pool.push(f)
   }
 }
@@ -93,19 +96,6 @@ export const mixHex = (a: string, b: string, t: number) => {
   return hex((ch(16) << 16) | (ch(8) << 8) | ch(0))
 }
 
-export interface LaneCell {
-  glyph: string
-  colour: string
-}
-// What the lane shows on row `row`: the plain lane, or the dot or the trail of a flight. The far trail is painted first
-// and the heads last, so a head is never hidden by the trail of another flight.
-export function laneCell(flights: Flight[], row: number, preset: Preset): LaneCell {
-  let cell: LaneCell = { glyph: LANE_GLYPH, colour: preset.hues.lane }
-  for (let t = TRAIL; t >= 0; t--)
-    for (const f of flights) if (f.cells[f.pos - t] === row) cell = { glyph: DOT[t]!, colour: mixHex(preset.hues[f.dir], preset.hues.lane, 1 - t / (TRAIL + 1)) }
-  return cell
-}
-
 // ---- blink ----
 export const BLINK_MS: Record<Settings['blink'], number> = { off: 0, '1s': 1000, '2s': 2000, '3s': 3000, '5s': 5000 }
 export type BlinkStyle = Settings['style']
@@ -113,9 +103,11 @@ export type Dir = Message['dir']
 export type BlinkLook = false | { style: BlinkStyle; dir: Dir }
 
 // The blinking receivers with the time and the direction of their last arrival. The phase follows the elapsed time, so a late
-// frame cannot shift it: a receiver is on while the elapsed time is below the blink time and its step is even.
+// tick cannot shift it: a receiver is on while the elapsed time is below the blink time and its step is even.
+// `steady` is for reduced motion: the name stays on for the blink time instead of flashing.
 export class Blinks {
   starts = new Map<string, { t: number; dir: Dir }>()
+  steady = false
   constructor(
     public ms: number,
     public step: number,
@@ -127,7 +119,7 @@ export class Blinks {
     const s = this.starts.get(id)
     if (!s) return null
     const elapsed = now - s.t
-    return elapsed >= 0 && elapsed < this.ms && Math.floor(elapsed / this.step) % 2 === 0 ? s.dir : null
+    return elapsed >= 0 && elapsed < this.ms && (this.steady || Math.floor(elapsed / this.step) % 2 === 0) ? s.dir : null
   }
   prune(now: number): boolean {
     for (const [id, s] of this.starts) if (now - s.t >= this.ms) this.starts.delete(id)
@@ -148,12 +140,12 @@ export function blinkStyle(look: BlinkLook, preset: Preset, normal: { colour?: s
   return { background: normal.colour ?? normal.surface.color, color: normal.surface.background }
 }
 
-// What the map draws: the lane of each row and the blink of each name. `staticView` is the map at rest.
+// What the rows draw: the blink of each name. The flights are not part of the rows, they fly on a layer above the map.
+// `staticView` is the map at rest.
 export interface MotionView {
-  lane(row: number): LaneCell
   look(id: string): BlinkLook
 }
-export const staticView = (preset: Preset): MotionView => ({ lane: () => ({ glyph: LANE_GLYPH, colour: preset.hues.lane }), look: () => false })
+export const staticView = (): MotionView => ({ look: () => false })
 
 // ---- the animator ----
 export interface MotionConfig {
@@ -166,23 +158,32 @@ export class Animator {
   flights: Flight[] = []
   blinks = new Blinks(0, 500)
   now = 0
+  epoch = 0 // counts the layout changes, so the layer knows to drop what it draws
   private prev: Crew | null = null
   private rows: string[] = []
   private reduced = false
+  private listeners = new Set<() => void>()
 
   constructor(cfg: MotionConfig) {
     this.configure(cfg)
   }
 
-  // A changed blink time or speed ends the blinks that run, as in the pane. Reduced motion shows no flight and no blink.
+  // The page redraws when the schedule changes outside of a crew update: a flight lands, or the layer ends the flights.
+  subscribe(cb: () => void): () => void {
+    this.listeners.add(cb)
+    return () => void this.listeners.delete(cb)
+  }
+  private emit() {
+    for (const cb of this.listeners) cb()
+  }
+
+  // A changed blink time or speed ends the blinks that run, as in the pane. Reduced motion shows no flight, and a blink that does not flash.
   configure({ blink, speed, reduced }: MotionConfig) {
     const [ms, step] = [BLINK_MS[blink], Number(speed)]
     if (this.blinks.ms !== ms || this.blinks.step !== step) this.blinks = new Blinks(ms, step)
+    this.blinks.steady = reduced
     this.reduced = reduced
-    if (reduced) {
-      this.flights = []
-      this.blinks.starts.clear()
-    }
+    if (reduced) this.flights = []
   }
 
   // Takes a new crew in: diffs its messages against the last crew and makes a flight for each new one.
@@ -190,37 +191,65 @@ export class Animator {
   ingest(crew: Crew, rows: string[], now: number) {
     this.now = now
     const seen = new Set((this.prev?.messages ?? []).map((m) => m.id))
-    const fresh = this.prev && !this.reduced ? crew.messages.filter((m) => !seen.has(m.id) && now - m.at < FLY_WITHIN_MS) : []
+    const fresh = this.prev ? crew.messages.filter((m) => !seen.has(m.id) && now - m.at < FLY_WITHIN_MS) : []
     this.prev = crew
+    // The rows moved, so the pixels of a running flight are wrong. It ends, and a waiting flight whose hop is not drawn any more is dropped.
+    const moved = rows.join('\n') !== this.rows.join('\n')
     this.rows = rows
-    // The layout may have changed: a flight moves to the new cells of its hop, and one whose hop is not drawn any more is dropped.
-    this.flights = this.flights.map((f) => f.follow(rows)).filter((f): f is Flight => f !== null)
+    if (moved) this.epoch += 1
+    this.flights = this.flights.filter((f) => hopDrawn(rows, f.msg) && !(moved && f.status === 'flying'))
     // One flight for each hop and direction (the messages are newest first), and at most MAX_FLIGHTS alive, the newest winning.
+    // A message that does not fly (its hop is not drawn, or the person asked for reduced motion) only blinks its receiver.
     const taken = new Set<string>()
     const made: Flight[] = []
     for (const m of fresh) {
-      const cells = hopCells(rows, m)
       const key = hopId(m) + '|' + m.dir
-      if (cells && !taken.has(key)) {
+      if (this.reduced || !hopDrawn(rows, m)) this.blinks.start(m.to, now, m.dir)
+      else if (!taken.has(key)) {
         taken.add(key)
-        made.push(new Flight(cells, m))
+        made.push(new Flight(m))
       }
     }
     this.flights = [...made, ...this.flights].slice(0, MAX_FLIGHTS)
     scheduleRelays(this.flights, new Set(made))
   }
 
-  // One frame at `now`: the flights move, a flight that arrives starts the blink of its receiver, and a spent flight is dropped.
+  // The waiting flights that may start now: those with no flight before them, or whose flight before them is over.
+  ready(): Flight[] {
+    return this.flights.filter((f) => f.status === 'waiting' && (!f.after || !this.flights.includes(f.after)))
+  }
+  launch(f: Flight) {
+    f.status = 'flying'
+  }
+  // The flight arrives: it leaves the schedule and its receiver starts to blink. The layer also calls this for a flight that it cannot draw.
+  land(f: Flight, now: number) {
+    if (!this.flights.includes(f)) return
+    f.status = 'landed'
+    this.flights = this.flights.filter((o) => o !== f)
+    this.now = now
+    this.blinks.start(f.msg.to, now, f.dir)
+    this.emit()
+  }
+  // The layout changed under the flights (the window resized): the running flights end with no blink, as for a change of the rows.
+  relayout() {
+    this.epoch += 1
+    this.flights = this.flights.filter((f) => f.status !== 'flying')
+    this.emit()
+  }
+
+  // One tick at `now`: a spent blink is dropped.
   frame(now: number) {
     this.now = now
-    for (const f of this.flights) if (f.step()) this.blinks.start(f.msg.to, now, f.dir)
-    this.flights = this.flights.filter((f) => !f.gone)
     this.blinks.prune(now)
   }
 
-  // True while a flight or a blink is left, so the caller keeps its frame timer.
+  // True while a flight or a blink is left.
   get active(): boolean {
     return this.flights.length > 0 || this.blinks.starts.size > 0
+  }
+  // The blink timer exists only while a blink is left. A flight needs no timer, the browser moves it.
+  get blinking(): boolean {
+    return this.blinks.starts.size > 0
   }
 
   look(id: string, style: BlinkStyle): BlinkLook {
@@ -229,7 +258,6 @@ export class Animator {
   }
 }
 
-export const viewOf = (a: Animator, preset: Preset, style: BlinkStyle): MotionView => ({
-  lane: (row) => laneCell(a.flights, row, preset),
+export const viewOf = (a: Animator, style: BlinkStyle): MotionView => ({
   look: (id) => a.look(id, style),
 })
