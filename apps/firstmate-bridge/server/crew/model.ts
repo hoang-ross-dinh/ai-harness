@@ -1,0 +1,134 @@
+// The crew model: the firstmate records in, the view model out. Pure, no I/O.
+// It follows the Quarterdeck README, so the web page and the terminal pane agree on what each mark means.
+import { parseAttention, parseBusyRecord, parseBusyState, parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine } from './parse.js'
+import type { Crew, CrewInput, Deck, HomeRecords, Kind, Message, Role, Station, StatusLine } from './types.js'
+
+const KEY = 'firstmate'
+// The messages box shows at most this many rows, so the payload carries no more.
+export const MESSAGE_CAP = 15
+const WORKER_KINDS = ['ship', 'scout', 'worker']
+
+export const shortName = (id: string) => (id.length > 16 ? id.slice(0, 15) + '…' : id)
+
+// Lines that the main firstmate writes into a mate's status log are its own bookkeeping, not the mate speaking.
+// The log has no author field, so firstmate's own vocabulary tells them apart.
+const MAIN_KEY = /^(pending-reply-|paused-overdue-)/
+const isMainLine = (l: StatusLine) =>
+  l.state === 'captain-held' ||
+  (l.state === 'resolved' && /^(answered|pending-reply-resolved):/.test(l.text)) ||
+  (['blocked', 'resolved'].includes(l.state) && MAIN_KEY.test(l.key ?? ''))
+
+// The status log is a sparse event log, not the current state. It gives the open decisions (questions for the captain)
+// and, when the agent has no busy-state record, the activity. `blocked` is work for the firstmate and opens nothing.
+// A main-written line still closes the keys it answers, then it is dropped: it is not the agent's last text or activity.
+function readStatus(text: string | undefined) {
+  const all = (text ?? '').split('\n').map(parseStatusLine).filter((l): l is StatusLine => l !== null)
+  const open = new Set<string>()
+  for (const l of all) {
+    // A keyless decision has the key `default`, and a keyless `resolved` closes only that key.
+    if (l.state === 'needs-decision') open.add(l.key ?? 'default')
+    else if (l.state === 'resolved') open.delete(l.key ?? 'default')
+    else if (['done', 'failed', 'cancelled'].includes(l.state)) open.clear()
+  }
+  const lines = all.filter((l) => !isMainLine(l))
+  const last = lines.at(-1)
+  const activity = last && ['working', 'paused', 'resolved'].includes(last.state) ? 'working' : 'idle'
+  return { lines, open: open.size > 0, activity: activity as 'working' | 'idle', last }
+}
+
+// The firstmate is working while its newest message is under 2 minutes old. A usable busy-state record overrides that.
+function firstmateOf(messages: Message[], now: number, busyText?: string): Station {
+  const newest = messages[0]
+  const busy = parseBusyState(busyText)
+  const recent = newest && now - newest.at < 120000
+  return {
+    id: KEY,
+    name: KEY,
+    state: busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : recent ? 'working' : 'idle',
+    reason: null,
+    lastAt: newest?.at ?? null,
+    last: newest?.text ?? '',
+  }
+}
+
+// Workers keep a stable order: oldest dispatch first, then by id. The meta map follows read order, which varies between polls.
+// The dispatch time is the epoch in `spawn_gen` (`s<epoch>.<pid>.<n>`). A worker without one comes last.
+const spawnEpoch = (text: string | undefined) => {
+  const m = /^s(\d+)/.exec(parseMeta(text ?? '').spawn_gen ?? '')
+  return m ? Number(m[1]) : Infinity
+}
+const byDispatch = (meta: Record<string, string>) => (a: string, b: string) => {
+  const [x, y] = [spawnEpoch(meta[a]), spawnEpoch(meta[b])]
+  return x === y ? (a < b ? -1 : a > b ? 1 : 0) : x < y ? -1 : 1
+}
+
+// `homes` is keyed by 'firstmate' for the main home and by the second mate's id for its deck.
+// `inbox[id]` holds `*.msg` and `handled/*.msg`: an acknowledged steer moves to handled/ and keeps its number.
+// `windows` is null (not []) when the window list is unknown, so no agent counts as gone then.
+export function buildCrew(files: CrewInput, now: number): Crew {
+  const windows = files.windows ? new Set(files.windows) : null
+  const messages: Message[] = []
+
+  const station = (homeId: string, id: string, kind: Kind): Station => {
+    const home: Partial<HomeRecords> = files.homes?.[homeId] ?? {}
+    const st = readStatus(home.status?.[id])
+    const meta = parseMeta(home.meta?.[id] ?? '')
+    // One mark, in this order: stopped, waiting, working, idle. The busy-state record gives the activity, the status log
+    // only when there is none.
+    const busy = parseBusyState(home.busy?.[id], meta.busy_gen)
+    // A permission prompt leaves no firstmate record, so a hook writes a marker. It counts only when it is not older than the
+    // agent's last activity (the newest of the busy-state record and the status lines), and not after a final line.
+    const marker = parseAttention(home.attention?.[id])
+    const activeAt = Math.max(parseBusyRecord(home.busy?.[id], meta.busy_gen)?.ts ?? 0, ...st.lines.map((l) => l.at ?? 0))
+    const permission = marker && marker.at >= activeAt && !['done', 'failed', 'cancelled'].includes(st.last?.state ?? '') ? marker : null
+    const gone = busy === 'ended' || (windows && meta.window && !windows.has(meta.window))
+    const activity = busy === 'busy' ? 'working' : busy === 'idle' ? 'idle' : st.activity
+    // Gone after a last line of done or ready is a finished agent, not a crash. Only the last line counts.
+    const state = gone ? (['done', 'ready'].includes(st.last?.state ?? '') ? 'finished' : 'stopped') : st.open || permission ? 'waiting' : activity
+    const role: Role = kind === 'secondmate' ? 'sm' : 'w'
+    const parentRole: Role = homeId === KEY ? 'fm' : 'sm'
+    st.lines.forEach((l, i) => {
+      if (l.at !== null) messages.push({ id: `${homeId}/${id}/status/${i}/${l.at}/${l.state}/${l.key ?? ''}`, at: l.at, from: id, to: homeId, fromRole: role, toRole: parentRole, dir: 'up', text: l.text })
+    })
+    const seen = new Set<string>()
+    for (const [file, text] of Object.entries(home.inbox?.[id] ?? {})) {
+      const base = file.replace(/^handled\//, '')
+      if (seen.has(base)) continue
+      seen.add(base)
+      const m = parseInboxMessage(text)
+      if (m && m.at !== null) messages.push({ id: `${homeId}/${id}/inbox/${base}`, at: m.at, from: homeId, to: id, fromRole: parentRole, toRole: role, dir: 'down', text: m.firstLine })
+    }
+    const asking = state === 'waiting' && !st.open
+    return {
+      id,
+      kind,
+      name: shortName(id),
+      state,
+      reason: state !== 'waiting' ? null : asking ? 'permission' : 'decision',
+      lastAt: asking ? permission!.at : (st.last?.at ?? null),
+      last: asking ? 'permission' + (permission!.message ? ': ' + permission!.message : '') : (st.last?.text ?? ''),
+    }
+  }
+
+  const decks: Deck[] = []
+  for (const route of parseSecondmates(files.secondmates ?? '')) {
+    if (route.remote) {
+      decks.push({ mate: { id: route.id, kind: 'secondmate', name: shortName(route.id), state: 'idle', reason: null, lastAt: null, last: 'remote, not shown' }, workers: [], lastAt: null, remote: true })
+      continue
+    }
+    const mate = station(KEY, route.id, 'secondmate')
+    const meta = files.homes?.[route.id]?.meta ?? {}
+    const workers = Object.keys(meta)
+      .filter((id) => WORKER_KINDS.includes(parseMeta(meta[id]!).kind ?? ''))
+      .sort(byDispatch(meta))
+      .map((id) => station(route.id, id, 'worker'))
+    decks.push({ mate, workers, lastAt: null })
+  }
+
+  messages.sort((a, b) => b.at - a.at)
+  for (const d of decks) {
+    const ids = new Set([d.mate.id, ...d.workers.map((w) => w.id)])
+    d.lastAt = messages.find((m) => ids.has(m.from) || ids.has(m.to))?.at ?? null
+  }
+  return { firstmate: firstmateOf(messages, now, files.homes?.[KEY]?.busy?.[KEY]), decks, messages: messages.slice(0, MESSAGE_CAP) }
+}
