@@ -93,7 +93,7 @@ This runbook uses these placeholders. Replace each one with your own value.
 | Placeholder | Meaning |
 |---|---|
 | `<box>` | The machine that runs Bridge |
-| `<port>` | The TCP port from `port` in `bridge.config.json` |
+| `<port>` | The TCP port from `port` in `bridge.config.yaml` |
 | `<login>` | A Tailscale login that may open Bridge |
 | `<home-path>` | The home folder of the service user |
 | `<app-dir>` | This app's directory, with `dist/` already built |
@@ -101,7 +101,7 @@ This runbook uses these placeholders. Replace each one with your own value.
 
 ### Local config
 
-The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.json`. That file is gitignored. Create it from `bridge.config.example.json` on `<box>`. The unit below starts the server in `<app-dir>`, so the server finds the file there.
+The service reads its host label, port, allowlist and firstmate home paths from `<app-dir>/bridge.config.yaml`. That file is gitignored. Create it from `bridge.config.example.yaml` on `<box>`. The unit below starts the server in `<app-dir>` and passes no flag, so the server finds the file there. To read another path, add `-- --config <path>` to the `ExecStart` line.
 
 ### Service
 
