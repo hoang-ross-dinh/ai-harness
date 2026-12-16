@@ -120,6 +120,7 @@ export function buildCrew(files: CrewInput, now: number): Crew {
     // A mirror with no window list judges no worker gone, like an unknown local list.
     const deckWindows = route.remote ? (mirror?.windows ? new Set(mirror.windows) : null) : windows
     const mate = station(KEY, route.id, 'secondmate', route.remote ? null : windows)
+    if (route.remote) mate.host = route.host ?? ''
     const meta = files.homes?.[route.id]?.meta ?? {}
     const workers = Object.keys(meta)
       .filter((id) => WORKER_KINDS.includes(parseMeta(meta[id]!).kind ?? ''))

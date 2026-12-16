@@ -8,6 +8,7 @@
 
 ## 2. Page and demo
 
+- [x] 2.0 Show a cloud icon and the route host on the mate line of a remote deck (`bridge-crew-view`).
 - [x] 2.1 Draw the link mark, the link text and the dim workers of a deck whose link is lost (`bridge-crew-view`).
 - [x] 2.2 Add `mate-remote` to the demo with a link that is lost from 30 s to 45 s (`bridge-demo-ui`).
 

@@ -14,6 +14,8 @@ export interface Station {
   // because text that changes with the clock would make an idle fleet look changed at every poll.
   lastAt: number | null
   last: string
+  // The `host:` of the route, as written. Only the mate of a remote deck has it, so the page can tell where the mate runs.
+  host?: string
 }
 export interface Message {
   id: string

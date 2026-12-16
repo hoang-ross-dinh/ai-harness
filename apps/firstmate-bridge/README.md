@@ -94,6 +94,8 @@ A second mate whose route in `data/secondmates.md` has `host:` runs on another m
 - `windows`: the live agent windows on the remote machine, one for each line. A worker whose window is not listed is gone. Without this file, no worker of that deck counts as gone.
 - `.omitted`: the record paths that the producer did not copy because they were over a size limit. Each one is reported in `errors`, and its worker keeps the last state.
 
+The mate line of a remote deck shows a cloud icon and a tag with the `host:` of the route, as written. This stays while the link is lost.
+
 A route id that is `.`, `..` or does not match `^[A-Za-z0-9][A-Za-z0-9._-]*$` is skipped and reported as `<id>.route`. A repeated id keeps its first route and is reported as `<id>.duplicate`.
 
 ## Access

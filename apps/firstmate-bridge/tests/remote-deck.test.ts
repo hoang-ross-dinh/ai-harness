@@ -51,6 +51,13 @@ describe('remote deck from the mirror', () => {
     expect(deck(crew).mate).toMatchObject({ state: 'working', last: 'relaying the fix to delta-worker-1' })
   })
 
+  it('gives the mate of a remote deck the route host as written, and no other agent', async () => {
+    const { crew } = await readWith({})
+    expect(deck(crew).mate.host).toBe('example-box')
+    const others = [crew.firstmate, ...crew.decks.filter((d) => !d.remote).map((d) => d.mate), ...crew.decks.flatMap((d) => d.workers)]
+    expect(others.filter((s) => 'host' in s)).toEqual([])
+  })
+
   it('opens no connection: the reader module imports nothing that reaches a network', () => {
     const src = readFileSync('server/crew/reader.ts', 'utf8')
     expect(src).not.toMatch(/node:(net|http|https|http2|tls|dgram|dns)|\bfetch\(|XMLHttpRequest|WebSocket|\bssh\b|\bscp\b|rsync/)

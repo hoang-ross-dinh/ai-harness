@@ -43,6 +43,8 @@ interface RowProps {
   bold?: boolean
   // The text of a lost link to a remote deck. It adds the link mark before the name and takes the place of the state word.
   link?: string
+  // The host of a remote mate, as written in its route. The row draws a cloud icon and a tag with it right after the name, and a lost link keeps them.
+  host?: string
   // The row shows its last known state in a dim style, because the link to its deck is lost and the state may be old.
   dim?: boolean
 }
@@ -58,7 +60,7 @@ export function washFrames(colour: string, boxed: boolean): Keyframe[] {
   return boxed ? [{ boxShadow: `inset 0 0 0 200px ${on}` }, { boxShadow: 'inset 0 0 0 200px transparent' }] : [{ background: on }, { background: 'transparent' }]
 }
 
-function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, summary, bold, link, dim }: RowProps) {
+function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, summary, bold, link, dim, host }: RowProps) {
   const { token } = theme.useToken()
   const look = motion.look(s.id)
   const row = useRef<HTMLDivElement>(null)
@@ -97,6 +99,20 @@ function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, sum
           <span style={{ ...cut, fontWeight: bold ? 700 : 600, color: nameColour, ...blinkStyle(look, preset, { colour: nameColour, surface: { background: box?.background ?? token.colorBgContainer, color: token.colorText } }) }} title={s.id} data-blink={look ? look.style : undefined}>
             {s.name}
           </span>
+          {host !== undefined && (
+            <>
+              <span data-remote-icon role="img" aria-label={`remote mate on ${host}`} title={`remote mate on ${host}`} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', color: token.colorTextTertiary }}>
+                <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.78A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6.5 19z" />
+                </svg>
+              </span>
+              {host !== '' && (
+                <span data-remote-host style={{ flex: 'none', fontSize: 11, lineHeight: '16px', padding: '0 6px', border: `1px solid ${token.colorBorder}`, borderRadius: 4, color: token.colorTextSecondary, background: token.colorFillQuaternary, whiteSpace: 'nowrap', alignSelf: 'center' }}>
+                  {host}
+                </span>
+              )}
+            </>
+          )}
           {link === undefined ? (
             <span style={{ flex: 'none', color: loud ? preset.hues[s.state === 'waiting' ? 'waiting' : 'stopped'] : token.colorTextSecondary, fontWeight: loud ? 600 : 400 }}>{STATE_WORDS[s.state]}</span>
           ) : (
@@ -156,7 +172,7 @@ export function CrewTree({ crew, now, collapse, preset, motion, closed, onToggle
             return (
               <li key={d.mate.id} data-deck={d.mate.id} style={{ position: 'relative', display: 'flow-root', paddingLeft: LANE_GAP - 1 }}>
                 {!lastDeck && <span aria-hidden data-lane-through style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderLeft: `1px solid ${preset.hues.lane}`, pointerEvents: 'none' }} />}
-                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} nameColour={identityOf(preset, i)} box={mate} link={lost} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
+                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} nameColour={identityOf(preset, i)} box={mate} link={lost} host={d.remote ? (d.mate.host ?? '') : undefined} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
                 {open && (
                   <ul data-branch={d.mate.id} style={{ ...list, display: 'flow-root', margin: `0 0 6px ${WORKER_INDENT}px` }}>
                     {shown.map((w, j) => (

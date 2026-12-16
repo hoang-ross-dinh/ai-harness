@@ -9,7 +9,7 @@ The crew map shows a second mate on another host as one line, `remote, not shown
 - Skip a route with an unsafe id, and keep the first route of a repeated id. The reader and the model use the same routes.
 - Judge a remote worker gone by the `windows` file of its mirror. The remote mate is never gone by the local window list.
 - Report each record that the mirror lists in `.omitted`, and keep the last state of its worker.
-- Give each remote deck a link state, `live` or `lost`, from its `.link` file. The crew map draws a link mark, the text `link lost <age> (<reason>)` and dim workers while the link is lost.
+- Give each remote deck a link state, `live` or `lost`, from its `.link` file. The mate line of a remote deck shows a cloud icon and the route host. While the link is lost, the crew map also draws a link mark, the text `link lost <age> (<reason>)` and dim workers.
 - The demo crew gets a remote deck, `mate-remote`, with 2 workers and a link that is lost from 30 s to 45 s.
 
 ## Capabilities
@@ -19,7 +19,7 @@ None.
 
 ### Modified Capabilities
 - `bridge-record-reader`: the requirements Read-only record reader and Crew structure change, because a remote route is now read from its mirror. The requirements Remote deck from the mirror home, Mirror identity, Safe route ids, Remote liveness, Omitted records, Remote link state and Link state carries no age are added.
-- `bridge-crew-view`: the requirements Remote deck look and Link mark in the legend are added.
+- `bridge-crew-view`: the requirements Remote mate indicator, Remote deck look and Link mark in the legend are added.
 - `bridge-demo-ui`: the requirement Remote deck in the demo is added.
 
 ## Impact

@@ -1,4 +1,4 @@
-// The page of a remote deck: the same as a local deck while the link is live, and the last known state in a dim style with a link mark
+// The page of a remote deck: a cloud icon and the route host on the mate line, no link mark while the link is live, and the last known state in a dim style with a link mark
 // and the text `link lost <age> (<reason>)` on the mate line while it is lost.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -23,7 +23,7 @@ const lost = async (at: number | null = NOW - 4 * 60_000, reason = 'box unreacha
 }
 
 describe('remote deck with a live link', () => {
-  it('looks the same as a local deck: no link mark, no link text, no dim row', async () => {
+  it('has no link mark, no link text and no dim row', async () => {
     const h = render(await fixtureCrew())
     for (const id of ['delta-mate', 'delta-worker-1', 'delta-worker-2']) {
       const row = rowOf(h, id)
@@ -32,6 +32,24 @@ describe('remote deck with a live link', () => {
       expect(row, id).not.toContain('data-dim')
     }
     expect(h).not.toContain(LINK_MARK)
+  })
+
+  it('shows the cloud icon and the host tag right after the mate name, with no link mark', async () => {
+    const row = rowOf(render(await fixtureCrew()), 'delta-mate')
+    expect(row).toContain('data-remote-icon')
+    expect(row).toContain('aria-label="remote mate on example-box"')
+    expect(row).toContain('title="remote mate on example-box"')
+    expect(row).toContain('<span data-remote-host')
+    expect(row.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).toMatch(/delta-mate example-box working/)
+    expect(row).not.toContain('data-link-mark')
+    expect(row).not.toContain('data-dim')
+  })
+
+  it('shows no cloud icon or host tag on a local deck or on a worker', async () => {
+    const h = render(await fixtureCrew())
+    for (const id of ['alpha-mate', 'beta-mate', 'gamma-mate', 'delta-worker-1', 'delta-worker-2']) {
+      expect(rowOf(h, id), id).not.toMatch(/data-remote-icon|data-remote-host/)
+    }
   })
 
   it('shows the workers of the mirror under the remote mate, with their marks', async () => {
@@ -49,9 +67,13 @@ describe('remote deck with a lost link', () => {
     expect(row).toContain('link lost 4m (box unreachable)')
   })
 
-  it('reads `⚠ delta-mate  link lost 4m (box unreachable)` on the name line, with no state word in between', async () => {
-    const text = rowOf(render(await lost()), 'delta-mate').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
-    expect(text).toContain(`${LINK_MARK} delta-mate link lost 4m (box unreachable) `)
+  it('reads the link mark, the name, the cloud icon, the host and the link text in this order, with no state word', async () => {
+    const row = rowOf(render(await lost()), 'delta-mate')
+    const text = row.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+    expect(text).toContain(`${LINK_MARK} delta-mate example-box link lost 4m (box unreachable) `)
+    expect(row.indexOf('data-link-mark')).toBeLessThan(row.indexOf('data-remote-icon'))
+    expect(row.indexOf('data-remote-icon')).toBeLessThan(row.indexOf('data-remote-host'))
+    expect(row.indexOf('data-remote-host')).toBeLessThan(row.indexOf('data-link-text'))
   })
 
   it('draws every worker in the dim style, with its last state', async () => {
@@ -114,5 +136,9 @@ describe('demo remote deck', () => {
     expect(rowOf(lost, 'worker-12')).toContain('data-dim')
     expect(rowOf(lost, 'worker-13')).toContain('data-dim')
     for (const s of [45, 64]) expect(at(s)).not.toContain('data-dim')
+  })
+
+  it('keeps the cloud icon and the host tag of mate-remote before, during and after the link loss', () => {
+    for (const s of [0, 42, 64]) expect(rowOf(at(s), 'mate-remote'), `${s}s`).toContain('aria-label="remote mate on example-box"')
   })
 })
