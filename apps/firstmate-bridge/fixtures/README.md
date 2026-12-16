@@ -3,12 +3,13 @@
 Invented firstmate records. Every name, text and time here is made up. Nothing is copied from a real home.
 They also serve as the demo crew in a later phase.
 
-- `homes/main/`: the firstmate home. `data/secondmates.md` lists three decks, and `state/` holds the records of the three second mates and the firstmate's own busy-state.
+- `homes/main/`: the firstmate home. `data/secondmates.md` lists four decks, and `state/` holds the records of the four second mates and the firstmate's own busy-state.
+- `homes/main/state/remote-crew/delta-mate/`: the mirror of the remote deck delta-mate (host `example-box`). It holds `.source`, a live `.link`, `windows` and the records of two workers under its own `state/`. Its reports are 3 days old, so they sort below the 15 messages that the page keeps.
 - `homes/alpha/`, `homes/beta/`, `homes/gamma/`: one home per deck, with the records of its workers.
 - `windows.txt`: the live windows. An agent with no line here is gone.
 - `expected.json`: the clock (`now`, in ms) and the state mark that each agent must show. A reader test compares its output with it.
 
-`/fixture-root` in `secondmates.md` stands for this directory. A reader test replaces it with the real path of `fixtures/`.
+`/fixture-root` in `secondmates.md` stands for this directory. A reader test replaces it with the real path of `fixtures/`. The remote route names `/srv/fm/...`, a path on the remote host that is never read.
 
 | Agent | Mark | Why |
 |---|---|---|
@@ -21,3 +22,6 @@ They also serve as the demo crew in a later phase.
 | `gamma-worker-1` | idle | last status `ready`, window alive |
 | `gamma-worker-2` | ✓ done | window gone, last status `done` |
 | `gamma-mate` | idle | a quiet deck, with its newest message two days old |
+| `delta-mate` | working | a remote mate: its window is `remote:delta-mate`, which no local window list holds |
+| `delta-worker-1` | working | a remote worker, busy, with its window on the remote host and listed in the mirror `windows` |
+| `delta-worker-2` | ◆ waiting | a remote worker with an open decision |
