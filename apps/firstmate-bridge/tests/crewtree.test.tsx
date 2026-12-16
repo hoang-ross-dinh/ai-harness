@@ -20,7 +20,7 @@ describe('crew map', () => {
     const h = await html()
     for (const id of Object.keys(expected.marks)) expect(h, id).toContain(`data-station="${id}"`)
     expect(h).toContain('data-station="firstmate"')
-    expect(h.match(/data-deck=/g)).toHaveLength(3)
+    expect(h.match(/data-deck=/g)).toHaveLength(4)
   })
 
   it('puts each worker under its own deck', async () => {

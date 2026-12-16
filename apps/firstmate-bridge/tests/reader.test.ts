@@ -19,7 +19,7 @@ describe('the reader parses every fixture record', () => {
     ['busy-state', '.busy-state', (t: string) => parseBusyRecord(t) !== null],
     ['permission marker', '.inbox.attention', (t: string) => parseAttention(t) !== null],
     ['inbox message', '.msg', (t: string) => parseInboxMessage(t)?.at != null],
-    ['second-mate list', 'secondmates.md', (t: string) => parseSecondmates(t).length === 3],
+    ['second-mate list', 'secondmates.md', (t: string) => parseSecondmates(t).length === 4],
   ])('%s', (_name, suffix, ok) => {
     const files = ext(suffix)
     expect(files.length).toBeGreaterThan(0)
@@ -29,7 +29,7 @@ describe('the reader parses every fixture record', () => {
   it('reads the whole fixture fleet with no read error', async () => {
     const r = await readFixtures()
     expect(r.errors).toEqual([])
-    expect(Object.keys(r.files!.homes!).sort()).toEqual(['alpha-mate', 'beta-mate', 'firstmate', 'gamma-mate'])
+    expect(Object.keys(r.files!.homes!).sort()).toEqual(['alpha-mate', 'beta-mate', 'delta-mate', 'firstmate', 'gamma-mate'])
   })
 })
 
@@ -47,7 +47,11 @@ describe('read-only boundary', () => {
     const { fs, reads } = recorder()
     await readFixtures(fs)
     const rel = reads.map((p) => p.replace(FIXTURES + '/homes/', ''))
-    const declared = /^(main\/data\/secondmates\.md|[a-z]+\/state\/(|[\w-]+\.(meta|status|busy-state|inbox\.attention)|[\w-]+\.inbox\/(handled\/)?(\d+\.msg)?))$/
+    // The same records sit under the mirror of a remote deck, plus the four records that only a mirror has.
+    const home = '(?:[a-z]+|main\\/state\\/remote-crew\\/[\\w-]+)'
+    const declared = new RegExp(
+      `^(main/data/secondmates\\.md|${home}/state/(|[\\w-]+\\.(meta|status|busy-state|inbox\\.attention)|[\\w-]+\\.inbox/(handled/)?(\\d+\\.msg)?)|main/state/remote-crew/[\\w-]+/(\\.source|\\.link|windows|\\.omitted))$`,
+    )
     expect(rel.filter((p) => !declared.test(p))).toEqual([])
     expect(rel.length).toBeGreaterThan(30)
   })
@@ -135,6 +139,6 @@ describe('an unreadable record', () => {
     broken = ['data/secondmates.md']
     const r = await read(MAIN)
     expect(r.errors).toEqual(['secondmates.md'])
-    expect(buildCrew(r.files!, expected.now).decks).toHaveLength(3)
+    expect(buildCrew(r.files!, expected.now).decks).toHaveLength(4)
   })
 })

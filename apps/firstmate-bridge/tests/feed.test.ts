@@ -34,7 +34,7 @@ describe('feed', () => {
     const { got, stop } = await collect(feed)
     expect(got).toHaveLength(1)
     expect(got[0]!.envId).toBe(ENV)
-    expect(got[0]!.crew!.decks).toHaveLength(3)
+    expect(got[0]!.crew!.decks).toHaveLength(4)
     expect(got[0]!.errors).toEqual([])
     stop()
   })

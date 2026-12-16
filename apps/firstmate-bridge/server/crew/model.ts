@@ -1,6 +1,8 @@
 // The crew model: the firstmate records in, the view model out. Pure, no I/O.
 // It follows the Quarterdeck README, so the web page and the terminal pane agree on what each mark means.
-import { parseAttention, parseBusyRecord, parseBusyState, parseInboxMessage, parseMeta, parseSecondmates, parseStatusLine } from './parse.js'
+// Not yet in step: the Quarterdeck pane still shows a remote second mate as `remote, not shown`. This model builds the remote deck from
+// its mirror, and the pane follows when its own request lands.
+import { checkRoutes, parseAttention, parseBusyRecord, parseBusyState, parseInboxMessage, parseLink, parseMeta, parseSecondmates, parseStatusLine } from './parse.js'
 import type { Crew, CrewInput, Deck, HomeRecords, Kind, Message, Role, Station, StatusLine } from './types.js'
 
 const KEY = 'firstmate'
@@ -65,11 +67,13 @@ const byDispatch = (meta: Record<string, string>) => (a: string, b: string) => {
 // `homes` is keyed by 'firstmate' for the main home and by the second mate's id for its deck.
 // `inbox[id]` holds `*.msg` and `handled/*.msg`: an acknowledged steer moves to handled/ and keeps its number.
 // `windows` is null (not []) when the window list is unknown, so no agent counts as gone then.
+// A remote deck has its own window list (`remote[id].windows`, from its mirror), because its windows are on another host. Its mate
+// has none: the main home holds `window=remote:<id>` for it, which is never a local window.
 export function buildCrew(files: CrewInput, now: number): Crew {
   const windows = files.windows ? new Set(files.windows) : null
   const messages: Message[] = []
 
-  const station = (homeId: string, id: string, kind: Kind): Station => {
+  const station = (homeId: string, id: string, kind: Kind, windows: Set<string> | null): Station => {
     const home: Partial<HomeRecords> = files.homes?.[homeId] ?? {}
     const st = readStatus(home.status?.[id])
     const meta = parseMeta(home.meta?.[id] ?? '')
@@ -111,18 +115,18 @@ export function buildCrew(files: CrewInput, now: number): Crew {
   }
 
   const decks: Deck[] = []
-  for (const route of parseSecondmates(files.secondmates ?? '')) {
-    if (route.remote) {
-      decks.push({ mate: { id: route.id, kind: 'secondmate', name: shortName(route.id), state: 'idle', reason: null, lastAt: null, last: 'remote, not shown' }, workers: [], lastAt: null, remote: true })
-      continue
-    }
-    const mate = station(KEY, route.id, 'secondmate')
+  for (const route of checkRoutes(parseSecondmates(files.secondmates ?? '')).routes) {
+    const mirror = route.remote ? (files.remote?.[route.id] ?? null) : null
+    // A mirror with no window list judges no worker gone, like an unknown local list.
+    const deckWindows = route.remote ? (mirror?.windows ? new Set(mirror.windows) : null) : windows
+    const mate = station(KEY, route.id, 'secondmate', route.remote ? null : windows)
+    if (route.remote) mate.host = route.host ?? ''
     const meta = files.homes?.[route.id]?.meta ?? {}
     const workers = Object.keys(meta)
       .filter((id) => WORKER_KINDS.includes(parseMeta(meta[id]!).kind ?? ''))
       .sort(byDispatch(meta))
-      .map((id) => station(route.id, id, 'worker'))
-    decks.push({ mate, workers, lastAt: null })
+      .map((id) => station(route.id, id, 'worker', deckWindows))
+    decks.push(route.remote ? { mate, workers, lastAt: null, remote: true, link: parseLink(mirror?.link, now) } : { mate, workers, lastAt: null })
   }
 
   messages.sort((a, b) => b.at - a.at)

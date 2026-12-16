@@ -38,7 +38,7 @@ describe('crew tree', () => {
 
   it('indents the worker list of each mate by 28 px', () => {
     expect(WORKER_INDENT).toBe(28)
-    expect(tree(false).match(/data-branch="[^"]*" style="[^"]*margin:0 0 6px 28px/g)).toHaveLength(3)
+    expect(tree(false).match(/data-branch="[^"]*" style="[^"]*margin:0 0 6px 28px/g)).toHaveLength(4)
   })
 
   const boxes = () => tree(false).split('data-station=').slice(1).map((r) => r.split('data-station=')[0]!)
@@ -87,7 +87,7 @@ describe('crew tree', () => {
 
   it('gives every row a toggle that names its deck and reports its state', () => {
     const h = tree(false)
-    expect(h.match(/aria-expanded="true"/g)).toHaveLength(3)
+    expect(h.match(/aria-expanded="true"/g)).toHaveLength(4)
     expect(h).toContain('aria-label="Hide the workers of mate-web"')
   })
 

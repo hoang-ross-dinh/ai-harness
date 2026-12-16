@@ -1,3 +1,4 @@
 - alpha-mate - runs the alpha deck (home: /fixture-root/homes/alpha; scope: alpha work; projects: sample-a; added 2026-09-01)
 - beta-mate - runs the beta deck (home: /fixture-root/homes/beta; scope: beta work; projects: sample-b; added 2026-09-02)
 - gamma-mate - runs the gamma deck (home: /fixture-root/homes/gamma; scope: gamma work; projects: sample-c; added 2026-09-03)
+- delta-mate - runs the delta deck on a remote host (host: example-box; root: /srv/fm; home: /srv/fm/homes/delta; scope: delta work; projects: sample-d; added 2026-09-04)

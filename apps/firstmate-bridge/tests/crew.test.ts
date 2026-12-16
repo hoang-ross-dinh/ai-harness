@@ -14,11 +14,12 @@ describe('crew model on the fixtures', () => {
   it('shows the firstmate, each second mate as a deck, and each worker under its deck', async () => {
     const c = await fixtureCrew()
     expect(c.firstmate.id).toBe('firstmate')
-    expect(c.decks.map((d) => d.mate.id)).toEqual(['alpha-mate', 'beta-mate', 'gamma-mate'])
+    expect(c.decks.map((d) => d.mate.id)).toEqual(['alpha-mate', 'beta-mate', 'gamma-mate', 'delta-mate'])
     expect(c.decks.map((d) => d.workers.map((w) => w.id))).toEqual([
       ['alpha-worker-1', 'alpha-worker-2', 'alpha-worker-3', 'alpha-worker-4'],
       ['beta-worker-1', 'beta-worker-2'],
       ['gamma-worker-1', 'gamma-worker-2'],
+      ['delta-worker-1', 'delta-worker-2'],
     ])
   })
 
@@ -161,10 +162,10 @@ describe('crew model on edge cases', () => {
     expect(buildCrew(base, NOW).decks[0]!.workers.map((w) => w.id)).toEqual(['c', 'a', 'b', 'z'])
   })
 
-  it('shows a remote deck as one line that says it is not shown', () => {
+  it('shows a remote deck with no mirror as its mate and no workers, with a lost link', () => {
     const c = buildCrew({ secondmates: '- far - remote (host: h; root: /r; home: /r/h; scope: s; projects: p; added 2026-01-01)' }, NOW)
-    expect(c.decks[0]).toMatchObject({ remote: true, workers: [] })
-    expect(c.decks[0]!.mate.last).toBe('remote, not shown')
+    expect(c.decks[0]).toMatchObject({ remote: true, workers: [], link: { state: 'lost', at: null, reason: 'no link record' } })
+    expect(c.decks[0]!.mate.id).toBe('far')
   })
 
   it('carries no text that changes with the clock', async () => {

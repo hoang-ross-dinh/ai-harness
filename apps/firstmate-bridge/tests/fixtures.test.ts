@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkAttention, checkBusy, checkFor, checkMessage, checkMeta, checkSecondmates, checkStatus } from './fixture-check.js'
+import { checkAttention, checkBusy, checkFor, checkLink, checkMessage, checkMeta, checkOmitted, checkSecondmates, checkSource, checkStatus, checkWindows } from './fixture-check.js'
 
 const DIR = 'fixtures'
 const files = readdirSync(DIR, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name))
@@ -36,6 +36,10 @@ describe('record formats', () => {
     ['attention', checkAttention, 'at=soon\nmessage=x'],
     ['message', checkMessage, 'schema=fm-task-inbox.v1\nat=2026-01-01T00:00:00Z\nbody only'],
     ['secondmates', checkSecondmates, '- a - b (home: /x)'],
+    ['source', checkSource, 'delta-mate example-box'],
+    ['link', checkLink, 'live soon'],
+    ['windows', checkWindows, 'two words'],
+    ['omitted', checkOmitted, '../state/x.status'],
   ])('rejects a broken %s record', (_n, check, bad) => {
     expect(check(bad)).not.toBeNull()
   })
@@ -87,7 +91,7 @@ describe('fixture coverage', () => {
 describe('synthetic only', () => {
   // Generic shapes, not a list of real names: a path outside the fixture root, an email, or a dotted host name.
   const bad: [string, RegExp][] = [
-    ['absolute path outside the fixture root', /(^|[\s=(])\/(?!fixture-root\b)[a-z]/m],
+    ['absolute path outside the fixture root', /(^|[\s=(])\/(?!fixture-root\b|srv\/fm\b)[a-z]/m],
     ['email address', /\S+@\S+/],
     ['host name', /\b[a-z0-9-]+\.(com|net|org|io|ai|dev|local|internal)\b/i],
     ['ticket key', /\b[A-Z]{2,}-\d+\b/],

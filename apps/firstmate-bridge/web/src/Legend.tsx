@@ -7,7 +7,7 @@ import { HelpIcon } from './icons'
 import { DOT, LANE_GLYPH, TRAIL, mixHex } from './motion'
 import { DEFAULT_PRESET, MONO, PRESETS, identityOf, type Preset } from './theme'
 import { useEscape } from './useEscape'
-import { FIRSTMATE_MARK, STATE_MARKS, type Mark } from './view'
+import { FIRSTMATE_MARK, LINK_MARK, STATE_MARKS, type Mark } from './view'
 
 const ROWS: Mark[] = [
   FIRSTMATE_MARK,
@@ -16,6 +16,7 @@ const ROWS: Mark[] = [
   STATE_MARKS.waiting,
   STATE_MARKS.stopped,
   STATE_MARKS.finished,
+  { glyph: LINK_MARK, label: 'link to a remote deck lost', tip: 'link lost', tone: 'stopped' },
   { glyph: '▼', label: 'instruction (messages)', tip: 'instruction', tone: 'down' },
   { glyph: '▲', label: 'report (messages)', tip: 'report', tone: 'up' },
 ]

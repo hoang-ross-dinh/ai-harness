@@ -6,7 +6,7 @@ import { AppPage, routeOf } from '../web/src/App'
 import { HOST_LABEL } from '../web/src/DemoPage'
 import { PAGES } from '../web/src/pages'
 import { DEMO_HASH, SETTINGS_HASH } from '../web/src/routes'
-import { DECKS, DEMO_SECONDS, demoCrew } from '../web/src/demo'
+import { DECKS, DEMO_SECONDS, LINK_BACK_AT, LINK_LOST_AT, REMOTE_DECKS, demoCrew } from '../web/src/demo'
 import { crewKey } from '../web/src/live'
 import { Animator, rowIds } from '../web/src/motion'
 import { COUNTER_STATES, countByState } from '../web/src/view'
@@ -18,7 +18,7 @@ const state = (c: ReturnType<typeof at>, id: string) => [c.firstmate, ...c.decks
 afterEach(() => vi.unstubAllGlobals())
 
 describe('demo crew', () => {
-  it('has the firstmate, three decks and all their workers from the first second', () => {
+  it('has the firstmate, four decks and all their workers from the first second', () => {
     const c = at(0)
     expect(c.decks.map((d) => d.mate.id)).toEqual(Object.keys(DECKS))
     expect(c.decks.map((d) => d.workers.map((w) => w.id))).toEqual(Object.values(DECKS))
@@ -69,9 +69,43 @@ describe('demo crew', () => {
     expect(at(0).messages.every((m) => m.dir === 'up')).toBe(true)
   })
 
+  // The remote deck plays a mirror: its link drops at 30 s, and comes back at 45 s.
+  describe('remote deck', () => {
+    const remote = (s: number) => at(s).decks.find((d) => d.mate.id === 'mate-remote')!
+
+    it('holds the remote deck mate-remote with two workers', () => {
+      expect(REMOTE_DECKS).toEqual(['mate-remote'])
+      expect(remote(0)).toMatchObject({ remote: true, link: { state: 'live' } })
+      expect(remote(0).workers.map((w) => w.id)).toEqual(['worker-12', 'worker-13'])
+    })
+
+    it('keeps the link live before 30 s, lost from 30 s to 45 s and live again at 45 s', () => {
+      expect([0, 15, 29].map((s) => remote(s).link)).toEqual([{ state: 'live' }, { state: 'live' }, { state: 'live' }])
+      expect(remote(LINK_LOST_AT).link).toEqual({ state: 'lost', at: BASE + LINK_LOST_AT * 1000, reason: 'box unreachable' })
+      expect(remote(35).link).toMatchObject({ state: 'lost', reason: 'box unreachable' })
+      expect(remote(44).link).toMatchObject({ state: 'lost' })
+      expect(remote(LINK_BACK_AT).link).toEqual({ state: 'live' })
+      expect(remote(DEMO_SECONDS).link).toEqual({ state: 'live' })
+    })
+
+    it('stays live after the scenario has ended, however long the page stays open', () => {
+      expect(demoCrew(BASE, BASE + 10 * 60_000).decks.find((d) => d.mate.id === 'mate-remote')!.link).toEqual({ state: 'live' })
+    })
+
+    it('shows the workers in their last state while the link is lost, and never as stopped', () => {
+      expect(remote(35).workers.map((w) => w.state)).toEqual(['working', 'working'])
+      for (const s of [0, 20, 35, 50, DEMO_SECONDS]) expect(remote(s).workers.map((w) => w.state), String(s)).not.toContain('stopped')
+      expect(remote(35).mate.state).toBe('working')
+    })
+
+    it('shows a worker that is done after the link comes back', () => {
+      expect(remote(DEMO_SECONDS).workers.map((w) => w.state)).toEqual(['working', 'idle'])
+    })
+  })
+
   it('uses invented names only', () => {
     const c = at(DEMO_SECONDS)
-    for (const s of [c.firstmate, ...c.decks.flatMap((d) => [d.mate, ...d.workers])]) expect(s.id).toMatch(/^(firstmate|mate-(data|web|docs)|worker-\d+)$/)
+    for (const s of [c.firstmate, ...c.decks.flatMap((d) => [d.mate, ...d.workers])]) expect(s.id).toMatch(/^(firstmate|mate-(data|web|docs|remote)|worker-\d+)$/)
   })
 
   it('makes the new messages fly on the map, so the demo shows flights and blinks', () => {

@@ -86,6 +86,18 @@ Values are strings and are never converted: `5` (a number) is refused where `"5"
 The only thing the server writes is its own database file. The reader takes a file system with `read` and `list` only, so it cannot write. It reads `data/secondmates.md`, and in `state/` the `.meta`, `.status`, `.busy-state` and `.inbox.attention` records and the `*.msg` files of each inbox and its `handled/` folder.
 To tell a gone agent from a live one it runs `tmux list-windows` with a fixed argument list and no shell. When that fails, no agent counts as gone.
 
+A second mate whose route in `data/secondmates.md` has `host:` runs on another machine. The reader never contacts that machine. It reads the mirror home `state/remote-crew/<id>/` of the main home, which a producer outside Bridge keeps up to date:
+
+- The same records as a local home, under the mirror's own `state/`: `<id>.meta`, `<id>.status`, `<id>.busy-state`, `<id>.inbox.attention`, and the `*.msg` files of each inbox and its `handled/` folder.
+- `.source`: one line, `<id> <host> <home>`. The reader believes the mirror only when this line equals the id, `host:` and `home:` of the route.
+- `.link`: `live <epoch>` or `lost <epoch> <reason>`. A `live` line older than 120 seconds counts as lost, and so does a missing file. While the link is lost, the crew map marks the deck and draws its workers dim, with their last state.
+- `windows`: the live agent windows on the remote machine, one for each line. A worker whose window is not listed is gone. Without this file, no worker of that deck counts as gone.
+- `.omitted`: the record paths that the producer did not copy because they were over a size limit. Each one is reported in `errors`, and its worker keeps the last state.
+
+The mate line of a remote deck shows a cloud icon and a tag with the `host:` of the route, as written. This stays while the link is lost.
+
+A route id that is `.`, `..` or does not match `^[A-Za-z0-9][A-Za-z0-9._-]*$` is skipped and reported as `<id>.route`. A repeated id keeps its first route and is reported as `<id>.duplicate`.
+
 ## Access
 
 - The server binds `127.0.0.1` only. The address is fixed in code.
