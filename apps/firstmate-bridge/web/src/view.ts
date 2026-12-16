@@ -1,6 +1,7 @@
 // What the crew map shows for a station. Pure: the same marks and groups as the Quarterdeck pane.
-import type { Crew, Station, State } from '../../server/crew/types'
+import type { Crew, Link, Station, State } from '../../server/crew/types'
 import type { Hue } from './theme'
+import { relativeText } from './time'
 
 export interface Mark {
   glyph: string
@@ -19,6 +20,11 @@ export const STATE_MARKS: Record<State, Mark> = {
   finished: { glyph: '✓', label: 'finished (done, gone)', tip: 'done, then gone', tone: 'idle' },
 }
 export const markOf = (s: Pick<Station, 'state'>): Mark => STATE_MARKS[s.state] ?? STATE_MARKS.idle
+
+// The mark and the text of a remote deck whose link is lost, or null while the link is live. A record with no time has no age to show.
+export const LINK_MARK = '⚠'
+export const linkText = (link: Link | undefined, now: number): string | null =>
+  !link || link.state === 'live' ? null : `link lost ${link.at === null ? '' : relativeText(link.at, now) + ' '}(${link.reason})`
 
 const QUIET: State[] = ['idle', 'finished']
 

@@ -9,7 +9,7 @@ import { blinkStyle, staticView, type MotionView } from './motion'
 import { MONO, identityOf, type Preset } from './theme'
 import { relativeText } from './time'
 import { useReducedMotion } from './useMotion'
-import { FIRSTMATE_MARK, STATE_MARKS, STATE_WORDS, groupWorkers, markOf, statsText, workerStats, workersWord, type Mark } from './view'
+import { FIRSTMATE_MARK, LINK_MARK, STATE_MARKS, STATE_WORDS, groupWorkers, linkText, markOf, statsText, workerStats, workersWord, type Mark } from './view'
 
 // Fixed line heights, so a changed report never changes the height of a row and the page does not jump.
 const LINE = 22
@@ -41,6 +41,10 @@ interface RowProps {
   // Replaces the activity line, so a collapsed second mate keeps the height of its row.
   summary?: ReactNode
   bold?: boolean
+  // The text of a lost link to a remote deck. It adds the link mark before the name and the text after the state word.
+  link?: string
+  // The row shows its last known state in a dim style, because the link to its deck is lost and the state may be old.
+  dim?: boolean
 }
 
 // How far a deck's worker list sits right of its mate row, so the lane and the worker names read clearly deeper than the mate.
@@ -54,7 +58,7 @@ export function washFrames(colour: string, boxed: boolean): Keyframe[] {
   return boxed ? [{ boxShadow: `inset 0 0 0 200px ${on}` }, { boxShadow: 'inset 0 0 0 200px transparent' }] : [{ background: on }, { background: 'transparent' }]
 }
 
-function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, summary, bold }: RowProps) {
+function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, summary, bold, link, dim }: RowProps) {
   const { token } = theme.useToken()
   const look = motion.look(s.id)
   const row = useRef<HTMLDivElement>(null)
@@ -70,7 +74,7 @@ function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, sum
   }, [s.state]) // eslint-disable-line react-hooks/exhaustive-deps -- only a changed state washes
   const loud = s.state === 'waiting' || s.state === 'stopped' // the captain must see these two
   return (
-    <div ref={row} data-station={s.id} data-state={s.state} data-box={box ? '' : undefined} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 8, ...(box ? { boxSizing: 'border-box', padding: `${BOX_PAD_Y}px 10px`, margin: '4px 0', border: `1px solid ${box.border}`, borderRadius: 10, background: box.background } : { padding: '4px 0' }) }}>
+    <div ref={row} data-station={s.id} data-state={s.state} data-box={box ? '' : undefined} data-dim={dim ? '' : undefined} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 8, opacity: dim ? 0.55 : undefined, ...(box ? { boxSizing: 'border-box', padding: `${BOX_PAD_Y}px 10px`, margin: '4px 0', border: `1px solid ${box.border}`, borderRadius: 10, background: box.background } : { padding: '4px 0' }) }}>
       {box && (box.last ? <span aria-hidden data-corner style={{ position: 'absolute', left: -LANE_GAP, top: -5, width: LANE_GAP + 1, height: BRANCH_Y + 6, boxSizing: 'border-box', borderLeft: `1px solid ${box.lane}`, borderBottom: `1px solid ${box.lane}`, borderBottomLeftRadius: 8, pointerEvents: 'none' }} /> : <span aria-hidden data-branch-line style={{ position: 'absolute', left: -LANE_GAP, top: BRANCH_Y, width: LANE_GAP, borderTop: `1px solid ${box.lane}`, pointerEvents: 'none' }} />)}
       {box?.through && <span aria-hidden data-lane-through style={{ position: 'absolute', left: -LANE_GAP, top: -5, bottom: -5, borderLeft: `1px solid ${box.lane}`, pointerEvents: 'none' }} />}
       {toggle ? (
@@ -85,10 +89,20 @@ function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, sum
       </Tooltip>
       <div style={{ flex: 1, minWidth: 0, fontFamily: MONO, fontSize: 13 }}>
         <div style={{ display: 'flex', gap: 8, lineHeight: `${LINE}px`, minWidth: 0 }}>
+          {link !== undefined && (
+            <span data-link-mark role="img" aria-label="link lost" style={{ flex: 'none', color: preset.hues.stopped }}>
+              {LINK_MARK}
+            </span>
+          )}
           <span style={{ ...cut, fontWeight: bold ? 700 : 600, color: nameColour, ...blinkStyle(look, preset, { colour: nameColour, surface: { background: box?.background ?? token.colorBgContainer, color: token.colorText } }) }} title={s.id} data-blink={look ? look.style : undefined}>
             {s.name}
           </span>
           <span style={{ flex: 'none', color: loud ? preset.hues[s.state === 'waiting' ? 'waiting' : 'stopped'] : token.colorTextSecondary, fontWeight: loud ? 600 : 400 }}>{STATE_WORDS[s.state]}</span>
+          {link !== undefined && (
+            <span data-link-text style={{ ...cut, color: preset.hues.stopped, fontWeight: 600 }} title={link}>
+              {link}
+            </span>
+          )}
         </div>
         <div style={{ ...cut, lineHeight: `${LINE}px`, color: token.colorTextSecondary }} title={summary ? undefined : s.last || undefined}>
           {summary ?? (s.last || ' ')}
@@ -134,17 +148,18 @@ export function CrewTree({ crew, now, collapse, preset, motion, closed, onToggle
             const identity = identityOf(preset, i) ?? preset.hues.lane
             const { shown, hidden } = groupWorkers(d.workers, collapse)
             const open = !closed.has(d.mate.id)
+            const lost = linkText(d.link, now) ?? undefined // a remote deck with no link shows its last state, dim
             const lastDeck = i === crew.decks.length - 1
             const mate: BoxStyle = { border: identity, background: `color-mix(in srgb, ${identity} 8%, ${panel})`, lane: preset.hues.lane, last: lastDeck, through: false }
             return (
               <li key={d.mate.id} data-deck={d.mate.id} style={{ position: 'relative', display: 'flow-root', paddingLeft: LANE_GAP - 1 }}>
                 {!lastDeck && <span aria-hidden data-lane-through style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderLeft: `1px solid ${preset.hues.lane}`, pointerEvents: 'none' }} />}
-                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} nameColour={identityOf(preset, i)} box={mate} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
+                <StationRow s={d.mate} mark={markOf(d.mate)} now={now} preset={preset} motion={view} nameColour={identityOf(preset, i)} box={mate} link={lost} toggle={{ open, onToggle: () => onToggle(d.mate.id) }} summary={open ? undefined : <WorkerStatsLine workers={d.workers} preset={preset} />} bold />
                 {open && (
                   <ul data-branch={d.mate.id} style={{ ...list, display: 'flow-root', margin: `0 0 6px ${WORKER_INDENT}px` }}>
                     {shown.map((w, j) => (
                       <li key={w.id} style={{ marginLeft: LANE_GAP - 1 }}>
-                        <StationRow s={w} mark={markOf(w)} now={now} preset={preset} motion={view} box={{ border: token.colorBorder, background: panel, lane: identity, last: j === shown.length - 1, through: j < shown.length - 1 }} />
+                        <StationRow s={w} mark={markOf(w)} now={now} preset={preset} motion={view} dim={lost !== undefined} box={{ border: token.colorBorder, background: panel, lane: identity, last: j === shown.length - 1, through: j < shown.length - 1 }} />
                       </li>
                     ))}
                     {hidden > 0 && (
