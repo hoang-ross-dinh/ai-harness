@@ -1,0 +1,4 @@
+window=fm-remote:w4
+kind=worker
+busy_gen=g1
+spawn_gen=s1789910011.1.2

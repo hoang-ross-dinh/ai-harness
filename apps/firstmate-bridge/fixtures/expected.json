@@ -56,6 +56,21 @@
       "home": "gamma",
       "role": "worker",
       "mark": "done"
+    },
+    "delta-mate": {
+      "home": "main",
+      "role": "secondmate",
+      "mark": "working"
+    },
+    "delta-worker-1": {
+      "home": "main/state/remote-crew/delta-mate",
+      "role": "worker",
+      "mark": "working"
+    },
+    "delta-worker-2": {
+      "home": "main/state/remote-crew/delta-mate",
+      "role": "worker",
+      "mark": "waiting"
     }
   },
   "ignoredPermissionMarker": [

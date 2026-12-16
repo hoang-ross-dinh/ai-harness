@@ -25,11 +25,15 @@ export interface Message {
   dir: 'down' | 'up'
   text: string
 }
+// The link to a remote deck, from the `.link` record of its mirror. `at` is the time of the last event or of the loss, in ms,
+// or null when no record says. The model carries no age text, for the same reason as `lastAt`.
+export type Link = { state: 'live' } | { state: 'lost'; at: number | null; reason: string }
 export interface Deck {
   mate: Station
   workers: Station[]
   lastAt: number | null
   remote?: true
+  link?: Link // only a remote deck has one
 }
 export interface Crew {
   firstmate: Station
@@ -42,6 +46,7 @@ export interface Route {
   summary: string
   home: string
   remote: boolean
+  host?: string // the `host:` of a remote route
 }
 export interface StatusLine {
   state: string
@@ -71,9 +76,15 @@ export interface HomeRecords {
   attention: Texts
   inbox: Record<string, Texts>
 }
+// What the reader takes from the mirror of a remote deck besides its home records. The `homes` entry of that deck holds the records.
+export interface RemoteRecords {
+  windows: string[] | null // the live windows on the remote host, or null when the mirror has no list, so no worker counts as gone
+  link?: string // the text of `.link`
+}
 // What buildCrew reads. A home or a part of a home may be missing when it was never readable.
 export interface CrewInput {
   secondmates?: string
   windows?: string[] | null
   homes?: Record<string, Partial<HomeRecords>>
+  remote?: Record<string, RemoteRecords> // by route id, for a remote route whose mirror passed the identity check
 }

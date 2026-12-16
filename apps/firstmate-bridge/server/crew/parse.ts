@@ -1,5 +1,5 @@
 // Parsers of the firstmate record formats: file text in, plain objects out. No I/O.
-import type { Attention, BusyRecord, InboxMessage, Route, StatusLine } from './types.js'
+import type { Attention, BusyRecord, InboxMessage, Link, Route, StatusLine } from './types.js'
 
 // `- <id> - <summary> (home: <path>; scope: ...; projects: ...; added YYYY-MM-DD)`
 // A remote route has `host: ...; root: ...;` before `home:`.
@@ -13,9 +13,38 @@ export function parseSecondmates(text: string): Route[] {
       const f = /^\s*([a-z]+):\s*(.*?)\s*$/.exec(part)
       if (f) fields[f[1]!] = f[2]!
     }
-    if (fields.home) out.push({ id: m[1]!, summary: m[2]!, home: fields.home, remote: 'host' in fields })
+    if (fields.home) out.push({ id: m[1]!, summary: m[2]!, home: fields.home, remote: 'host' in fields, host: fields.host })
   }
   return out
+}
+
+// An id names a folder under `state/remote-crew/`, so it must be one plain path part: not `.`, not `..`, no leading dot or dash.
+export const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+// The routes that the page shows, and the records that were refused, as `<id>.route` and `<id>.duplicate`. Both the reader and the model
+// call it, so the folder that is read and the deck that is drawn come from the same routes. The first route of an id wins.
+export function checkRoutes(routes: Route[]): { routes: Route[]; errors: string[] } {
+  const seen = new Set<string>()
+  const errors: string[] = []
+  const ok = routes.filter((r) => {
+    if (!SAFE_ID.test(r.id)) errors.push(r.id + '.route')
+    else if (seen.has(r.id)) errors.push(r.id + '.duplicate')
+    else return seen.add(r.id)
+    return false
+  })
+  return { routes: ok, errors }
+}
+
+// `.link` of a mirror: `live <epoch>` or `lost <epoch> <reason>`. A live record that is more than LINK_STALE_MS old is lost, because
+// the producer writes the epoch at every event and a silent link may mean a dead producer. No usable record is lost too.
+export const LINK_STALE_MS = 120_000
+const NO_LINK: Link = { state: 'lost', at: null, reason: 'no link record' }
+export function parseLink(text: string | undefined, now: number): Link {
+  const m = /^(live|lost) (\d+)(?: (.*))?$/.exec((text ?? '').split('\n')[0]!.trim())
+  if (!m || !Number.isSafeInteger(Number(m[2]) * 1000)) return NO_LINK
+  const at = Number(m[2]) * 1000
+  if (m[1] === 'live') return now - at > LINK_STALE_MS ? { state: 'lost', at, reason: 'no update' } : { state: 'live' }
+  return { state: 'lost', at, reason: (m[3] ?? '').slice(0, 80) || 'no reason given' }
 }
 
 // `key=value` lines, as in `state/<id>.meta`.

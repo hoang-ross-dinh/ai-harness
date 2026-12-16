@@ -4,10 +4,12 @@
 //   data/secondmates.md
 //   state/<id>.meta  state/<id>.status  state/<id>.busy-state  state/<id>.inbox.attention
 //   state/<id>.inbox/*.msg  state/<id>.inbox/handled/*.msg
+// A remote deck is read from its mirror on this machine, `state/remote-crew/<id>/` of the main home. The mirror holds the same records
+// under its own `state/`, plus `.source`, `.link`, `windows` and `.omitted`. The reader opens no connection, so the remote host is never asked.
 import { execFile } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
-import { parseSecondmates } from './parse.js'
-import type { CrewInput, HomeRecords, Route } from './types.js'
+import { checkRoutes, parseSecondmates } from './parse.js'
+import type { CrewInput, HomeRecords, RemoteRecords, Route } from './types.js'
 
 export interface Fs {
   read(path: string): Promise<string>
@@ -31,6 +33,8 @@ const STATUS = '.status'
 const BUSY = '.busy-state'
 const ATTENTION = '.inbox.attention'
 const MSG = '.msg'
+// The records a mirror may name in `.omitted` (a record that was over the size limit and was not copied), relative to the mirror.
+const RECORD = /^state\/[A-Za-z0-9][\w.-]*\.(?:meta|status|busy-state|inbox\.attention)$|^state\/[A-Za-z0-9][\w.-]*\.inbox\/(?:handled\/)?[\w.-]+\.msg$/
 
 export interface ReadResult {
   files: CrewInput | null // null while nothing can be shown yet
@@ -49,17 +53,21 @@ export function createReader(fs: Fs, windows: Windows) {
   const once = new Map<string, string>() // inbox messages never change, so one read each
   let routes: Route[] | null = null
   let errors = new Set<string>()
-  const fail = (path: string) => void errors.add(path.split('/').pop()!)
+  // The records that a mirror says it left out. They are absent from the copy, so a missing file there is not a deletion.
+  let omitted = new Set<string>()
+  // `name` is the error for a record whose own name says nothing, such as `.link`.
+  const fail = (path: string, name?: string) => void errors.add(name ?? path.split('/').pop()!)
 
   // `fresh`: the record is deleted on purpose (a retired agent's busy-state, a permission marker), so a missing file clears the
   // last text. `dropOnFail`: a failed read clears it too, because a stale permission marker misleads more than a missed one.
-  async function text(path: string, fresh = false, dropOnFail = false): Promise<string | undefined> {
+  async function text(path: string, fresh = false, dropOnFail = false, name?: string): Promise<string | undefined> {
+    if (omitted.has(path)) return last.get(path)
     try {
       const t = await fs.read(path)
       last.set(path, t)
       return t
     } catch (e) {
-      if (!missing(e)) fail(path)
+      if (!missing(e)) fail(path, name)
       if ((fresh && missing(e)) || (dropOnFail && !missing(e))) last.delete(path)
       return last.get(path)
     }
@@ -114,9 +122,32 @@ export function createReader(fs: Fs, windows: Windows) {
     return out
   }
 
+  // The mirror of a remote route: its home records, and the records that tell the link and the live windows. Null when the mirror is
+  // missing or is not the copy of this route, so nothing in it is believed. A deleted record clears its last text (`fresh`), because
+  // a mirror that lost its `.link` or `windows` must not keep looking alive.
+  async function readMirror(root: string, r: Route): Promise<{ home: HomeRecords | null; remote: RemoteRecords } | null> {
+    const dir = `${root}/state/remote-crew/${r.id}`
+    const name = r.id + '.remote-crew'
+    const source = await text(dir + '/.source', true, false, name)
+    // The copy must say that it was made from this route. A copy of another host or home must not show here.
+    if (source === undefined || source.replace(/\n$/, '') !== `${r.id} ${r.host} ${r.home}`) {
+      errors.add(name)
+      return null
+    }
+    const link = await text(dir + '/.link', true, false, r.id + '.link')
+    const windows = await text(dir + '/windows', true, false, r.id + '.windows')
+    const left = await text(dir + '/.omitted', true, false, r.id + '.omitted')
+    for (const rec of (left ?? '').split('\n').filter((l) => RECORD.test(l))) {
+      omitted.add(`${dir}/${rec}`)
+      errors.add(rec.split('/').pop()!)
+    }
+    return { home: await readHome(dir), remote: { windows: windows === undefined ? null : windows.split('\n').filter(Boolean), link } }
+  }
+
   // `root` is the main firstmate home. Its `data/secondmates.md` names the deck homes.
   return async function read(root: string): Promise<ReadResult> {
     errors = new Set()
+    omitted = new Set()
     const done = (files: CrewInput | null | void): ReadResult => ({ files: files ?? null, errors: [...errors].sort() })
     if (!safeHome(root)) return done(fail('home'))
     const secondmates = await text(root + '/data/secondmates.md')
@@ -125,19 +156,26 @@ export function createReader(fs: Fs, windows: Windows) {
     // A list whose `- ` lines all fail to parse keeps the last good list.
     const parsed = parseSecondmates(secondmates)
     routes = parsed.length === 0 && /^- /m.test(secondmates) && routes ? routes : parsed
-    const main = await readHome(root, new Set(routes.map((r) => r.id)))
+    const checked = checkRoutes(routes)
+    for (const e of checked.errors) errors.add(e)
+    const main = await readHome(root, new Set(checked.routes.map((r) => r.id)))
     if (!main) return done(null)
     main.busy.firstmate = (await text(`${root}/state/firstmate${BUSY}`, true)) ?? ''
     const homes: Record<string, HomeRecords> = Object.create(null)
     homes.firstmate = main
+    const remote: Record<string, RemoteRecords> = Object.create(null)
     await Promise.all(
-      routes
-        .filter((r) => !r.remote && safeHome(r.home))
-        .map(async (r) => {
+      checked.routes.map(async (r) => {
+        if (r.remote) {
+          const m = await readMirror(root, r)
+          if (m?.home) homes[r.id] = m.home
+          if (m) remote[r.id] = m.remote
+        } else if (safeHome(r.home)) {
           const h = await readHome(r.home)
           if (h) homes[r.id] = h
-        }),
+        }
+      }),
     )
-    return done({ secondmates, windows: await windows(), homes })
+    return done({ secondmates, windows: await windows(), homes, remote })
   }
 }

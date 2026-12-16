@@ -8,7 +8,7 @@ const kv = (t: string) => Object.fromEntries(lines(t).map((l) => [l.slice(0, l.i
 export const checkMeta: Check = (t) => {
   const m = kv(t)
   for (const k of ['window', 'kind', 'busy_gen', 'spawn_gen']) if (!m[k]) return `meta lacks ${k}`
-  return ['worker', 'secondmate'].includes(m.kind!) ? null : `meta kind ${m.kind}`
+  return ['worker', 'ship', 'scout', 'secondmate'].includes(m.kind!) ? null : `meta kind ${m.kind}`
 }
 
 export const checkStatus: Check = (t) => {
@@ -39,12 +39,22 @@ export const checkMessage: Check = (t) => {
   return ls.slice(cut + 1).join('\n').trim() ? null : 'message body is empty'
 }
 
+// A local route names a home under the fixture root. A remote route names a host and a root on that host, and its home is under that root.
+const LOCAL = /^- [\w.-]+ - .+ \(home: \/fixture-root\/homes\/[\w-]+; scope: [^;]+; projects: [^;]+; added \d{4}-\d{2}-\d{2}\)$/
+const REMOTE = /^- [\w.-]+ - .+ \(host: [\w-]+; root: \/srv\/fm; home: \/srv\/fm\/homes\/[\w-]+; scope: [^;]+; projects: [^;]+; added \d{4}-\d{2}-\d{2}\)$/
 export const checkSecondmates: Check = (t) => {
   const ls = lines(t)
   if (ls.length === 0) return 'secondmates list is empty'
-  for (const l of ls) if (!/^- [\w.-]+ - .+ \(home: \/fixture-root\/homes\/[\w-]+; scope: [^;]+; projects: [^;]+; added \d{4}-\d{2}-\d{2}\)$/.test(l)) return `secondmates line does not parse: ${l}`
+  for (const l of ls) if (!LOCAL.test(l) && !REMOTE.test(l)) return `secondmates line does not parse: ${l}`
   return null
 }
+
+// The records of a mirror. `.source` is `<id> <host> <home>`, `.link` is `live <epoch>` or `lost <epoch> <reason>`, and `windows` lists
+// one window name for each line. `.omitted` lists record paths and is absent when none was left out.
+export const checkSource: Check = (t) => (/^[\w.-]+ [\w-]+ \/srv\/fm\/homes\/[\w-]+\n?$/.test(t) ? null : `source does not parse: ${t}`)
+export const checkLink: Check = (t) => (/^(live \d+|lost \d+ .+)\n?$/.test(t) ? null : `link does not parse: ${t}`)
+export const checkWindows: Check = (t) => (lines(t).length > 0 && lines(t).every((l) => /^[\w.:-]+$/.test(l)) ? null : 'windows needs one window name for each line')
+export const checkOmitted: Check = (t) => (lines(t).length > 0 && lines(t).every((l) => /^state\/[\w./-]+$/.test(l)) ? null : 'omitted needs one record path for each line')
 
 export function checkFor(path: string): Check | null {
   if (path.endsWith('.meta')) return checkMeta
@@ -53,5 +63,10 @@ export function checkFor(path: string): Check | null {
   if (path.endsWith('.inbox.attention')) return checkAttention
   if (path.endsWith('.msg')) return checkMessage
   if (path.endsWith('secondmates.md')) return checkSecondmates
+  const name = path.split('/').pop()
+  if (name === '.source') return checkSource
+  if (name === '.link') return checkLink
+  if (name === 'windows') return checkWindows
+  if (name === '.omitted') return checkOmitted
   return null
 }
