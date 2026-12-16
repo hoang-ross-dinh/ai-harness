@@ -19,7 +19,7 @@ None.
 
 ### Modified Capabilities
 - `bridge-record-reader`: the requirements Read-only record reader and Crew structure change, because a remote route is now read from its mirror. The requirements Remote deck from the mirror home, Mirror identity, Safe route ids, Remote liveness, Omitted records, Remote link state and Link state carries no age are added.
-- `bridge-crew-view`: the requirement Remote deck look is added.
+- `bridge-crew-view`: the requirements Remote deck look and Link mark in the legend are added.
 - `bridge-demo-ui`: the requirement Remote deck in the demo is added.
 
 ## Impact
