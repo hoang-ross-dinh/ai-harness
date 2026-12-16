@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Crew } from '../server/crew/types'
 import { CrewTree } from '../web/src/CrewTree'
+import { demoCrew } from '../web/src/demo'
 import { PRESETS } from '../web/src/theme'
 import { LINK_MARK, linkText } from '../web/src/view'
 import { expected, fixtureCrew } from './helpers'
@@ -94,5 +95,19 @@ describe('link text', () => {
   })
   it('reads `now` for a loss under 10 seconds old', () => {
     expect(linkText({ state: 'lost', at: NOW - 3000, reason: 'x' }, NOW)).toBe('link lost now (x)')
+  })
+})
+
+describe('demo remote deck', () => {
+  const BASE = Date.UTC(2026, 0, 1, 12, 0, 0)
+  const at = (s: number) => renderToStaticMarkup(<CrewTree crew={demoCrew(BASE, BASE + s * 1000)} now={BASE + s * 1000} collapse={false} preset={PRESETS.default} closed={new Set()} onToggle={() => undefined} />)
+
+  it('shows the link mark and dim workers while the link is lost, and neither before 30 s or from 45 s', () => {
+    for (const s of [0, 29]) expect(at(s)).not.toContain('data-link-mark')
+    const lost = at(42)
+    expect(lost).toContain('link lost 12s (box unreachable)')
+    expect(rowOf(lost, 'worker-12')).toContain('data-dim')
+    expect(rowOf(lost, 'worker-13')).toContain('data-dim')
+    for (const s of [45, 64]) expect(at(s)).not.toContain('data-dim')
   })
 })
