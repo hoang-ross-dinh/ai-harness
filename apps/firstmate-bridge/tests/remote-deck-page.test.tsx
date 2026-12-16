@@ -49,6 +49,11 @@ describe('remote deck with a lost link', () => {
     expect(row).toContain('link lost 4m (box unreachable)')
   })
 
+  it('reads `⚠ delta-mate  link lost 4m (box unreachable)` on the name line, with no state word in between', async () => {
+    const text = rowOf(render(await lost()), 'delta-mate').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+    expect(text).toContain(`${LINK_MARK} delta-mate link lost 4m (box unreachable) `)
+  })
+
   it('draws every worker in the dim style, with its last state', async () => {
     const h = render(await lost())
     for (const [id, state] of [['delta-worker-1', 'working'], ['delta-worker-2', 'waiting']] as const) {

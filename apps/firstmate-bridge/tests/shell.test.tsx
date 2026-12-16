@@ -211,7 +211,7 @@ describe('legend popover', () => {
 
   it('lists every symbol, flight, junction and lane, and it is not in the Settings panel', () => {
     const h = renderToStaticMarkup(<Legend preset={PRESETS.default} />)
-    for (const g of ['⎈', '●', '○', '◆', '✖', '✓', '▼', '▲']) expect(h, g).toContain(`data-legend="${g}"`)
+    for (const g of ['⎈', '●', '○', '◆', '✖', '✓', '⚠', '▼', '▲']) expect(h, g).toContain(`data-legend="${g}"`)
     for (const k of ['flight-down', 'flight-up', 'junction', 'lane', 'name-colour']) expect(h, k).toContain(`data-legend="${k}"`)
     expect(wrap(<SettingsPanel open onClose={() => undefined} mode="light" onMode={() => undefined} top={56} tabs={[]} />)).not.toContain('data-legend')
   })

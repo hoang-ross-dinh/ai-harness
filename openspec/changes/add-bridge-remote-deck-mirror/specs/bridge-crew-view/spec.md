@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Remote deck look
-A remote deck with link state `live` SHALL look the same as a local deck. WHILE a remote deck has link state `lost`, the page SHALL draw a link mark, the text `link lost <age> (<reason>)` on the mate line, and every worker of the deck in the dim style, with its last state. IF the link has no time of loss, THEN the text SHALL be `link lost (<reason>)`. The page SHALL take the age from its own clock.
+A remote deck with link state `live` SHALL look the same as a local deck. WHILE a remote deck has link state `lost`, the page SHALL draw a link mark, the text `link lost <age> (<reason>)` on the mate line, and every worker of the deck in the dim style, with its last state. IF the link has no time of loss, THEN the text SHALL be `link lost (<reason>)`. The page SHALL take the age from its own clock. The link text SHALL take the place of the state word of the mate, and the legend SHALL list the link mark.
 
 #### Scenario: Lost link
 - **WHEN** delta-mate has link state `lost`, age 4m, reason `box unreachable`, and worker fix-login is working
 - **THEN** the mate line reads `⚠ delta-mate  link lost 4m (box unreachable)` and fix-login shows its working mark in the dim style
+
+#### Scenario: Legend lists the link mark
+- **WHEN** the legend is shown
+- **THEN** it lists `⚠` with the meaning `link to a remote deck lost`
 
 #### Scenario: Live link
 - **WHEN** delta-mate has link state `live`

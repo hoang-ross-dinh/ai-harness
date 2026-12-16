@@ -11,13 +11,15 @@ const NOW = expected.now
 const MIRROR = 'state/remote-crew/delta-mate'
 const enoent = () => Object.assign(new Error('gone'), { code: 'ENOENT' })
 
-// A text for a path under the main home, or null for a record that is not there. `tree` removes a whole folder.
+// A text for a path under the main home, or null for a record that is not there (it is not listed, either). `tree` removes a whole folder.
 type Edits = Record<string, string | null>
 const edited = (get: () => Edits, tree = () => ''): Fs => ({
   list: async (d) => {
     const t = tree()
     if (t && d.startsWith(`${MAIN}/${t}`)) throw enoent()
-    return nodeFs.list(d)
+    // A record that an edit deletes is not listed either, as in a copy that left it out.
+    const rel = d.slice(MAIN.length + 1)
+    return (await nodeFs.list(d)).filter((n) => get()[`${rel}/${n}`] !== null)
   },
   read: async (p) => {
     const rel = p.startsWith(MAIN + '/') ? p.slice(MAIN.length + 1) : ''
@@ -187,6 +189,27 @@ describe('omitted records', () => {
     // Once the record is not omitted any more, a missing busy-state clears as it does for a local deck.
     edits = { [`${MIRROR}/state/delta-worker-1.busy-state`]: null }
     expect((await read(MAIN)).errors).toEqual([])
+  })
+
+  it('keeps a worker on its deck when its meta record was omitted', async () => {
+    let edits: Edits = {}
+    const read = createReader(edited(() => edits), async () => windowList())
+    const good = buildCrew((await read(MAIN)).files!, NOW)
+    // The meta file is how the reader finds a worker, so an omitted one must not make the worker vanish.
+    edits = { [`${MIRROR}/state/delta-worker-2.meta`]: null, [`${MIRROR}/.omitted`]: 'state/delta-worker-2.meta\n' }
+    const r = await read(MAIN)
+    expect(r.errors).toEqual(['delta-worker-2.meta'])
+    expect(buildCrew(r.files!, NOW)).toEqual(good)
+    expect(stations(buildCrew(r.files!, NOW))['delta-worker-2']!.state).toBe('waiting')
+    // Once the producer stops omitting it and the meta is really gone, the worker leaves the deck.
+    edits = { [`${MIRROR}/state/delta-worker-2.meta`]: null }
+    expect(buildCrew((await read(MAIN)).files!, NOW).decks[3]!.workers.map((w) => w.id)).toEqual(['delta-worker-1'])
+  })
+
+  it('keeps the listing of an omitted inbox message from adding a message that was never read', async () => {
+    const { r, crew } = await readWith({ [`${MIRROR}/.omitted`]: 'state/delta-worker-1.inbox/009.msg\n' })
+    expect(r.errors).toEqual(['009.msg'])
+    expect(crew.messages.every((m) => !m.id.endsWith('009.msg'))).toBe(true)
   })
 
   it('reports every listed record and ignores a line that is no record path', async () => {

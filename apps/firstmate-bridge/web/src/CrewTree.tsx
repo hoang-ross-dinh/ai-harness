@@ -41,7 +41,7 @@ interface RowProps {
   // Replaces the activity line, so a collapsed second mate keeps the height of its row.
   summary?: ReactNode
   bold?: boolean
-  // The text of a lost link to a remote deck. It adds the link mark before the name and the text after the state word.
+  // The text of a lost link to a remote deck. It adds the link mark before the name and takes the place of the state word.
   link?: string
   // The row shows its last known state in a dim style, because the link to its deck is lost and the state may be old.
   dim?: boolean
@@ -97,8 +97,10 @@ function StationRow({ s, mark, now, preset, motion, nameColour, box, toggle, sum
           <span style={{ ...cut, fontWeight: bold ? 700 : 600, color: nameColour, ...blinkStyle(look, preset, { colour: nameColour, surface: { background: box?.background ?? token.colorBgContainer, color: token.colorText } }) }} title={s.id} data-blink={look ? look.style : undefined}>
             {s.name}
           </span>
-          <span style={{ flex: 'none', color: loud ? preset.hues[s.state === 'waiting' ? 'waiting' : 'stopped'] : token.colorTextSecondary, fontWeight: loud ? 600 : 400 }}>{STATE_WORDS[s.state]}</span>
-          {link !== undefined && (
+          {link === undefined ? (
+            <span style={{ flex: 'none', color: loud ? preset.hues[s.state === 'waiting' ? 'waiting' : 'stopped'] : token.colorTextSecondary, fontWeight: loud ? 600 : 400 }}>{STATE_WORDS[s.state]}</span>
+          ) : (
+            // The state word gives way to the link text, so the line reads `⚠ <name>  link lost <age> (<reason>)`. The mark in front of the name still shows the state.
             <span data-link-text style={{ ...cut, color: preset.hues.stopped, fontWeight: 600 }} title={link}>
               {link}
             </span>

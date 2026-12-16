@@ -75,6 +75,12 @@ export function createReader(fs: Fs, windows: Windows) {
   async function names(dir: string, suffix: string): Promise<string[] | null> {
     try {
       const l = (await fs.list(dir)).filter((n) => n.endsWith(suffix))
+      // An omitted record is not in the copy, so the listing misses it. Without it a worker whose meta was omitted would vanish
+      // instead of keeping its last state.
+      for (const p of omitted) {
+        const name = p.slice(dir.length + 1)
+        if (p.startsWith(dir + '/') && !name.includes('/') && name.endsWith(suffix) && !l.includes(name)) l.push(name)
+      }
       lists.set(dir, l)
       return l
     } catch (e) {
