@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkAttention, checkBusy, checkFor, checkLink, checkMessage, checkMeta, checkOmitted, checkSecondmates, checkSource, checkStatus, checkWindows } from './fixture-check.js'
+import { checkAttention, checkBacklog, checkBusy, checkFor, checkLink, checkMessage, checkMeta, checkOmitted, checkRecap, checkSecondmates, checkSource, checkStatus, checkWindows } from './fixture-check.js'
 
 const DIR = 'fixtures'
 const files = readdirSync(DIR, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name))
@@ -40,6 +40,8 @@ describe('record formats', () => {
     ['link', checkLink, 'live soon'],
     ['windows', checkWindows, 'two words'],
     ['omitted', checkOmitted, '../state/x.status'],
+    ['backlog', checkBacklog, '## Queued\nnot a bullet'],
+    ['recap', checkRecap, '{"schema":"fm-recap.v0","tasks":{}}'],
   ])('rejects a broken %s record', (_n, check, bad) => {
     expect(check(bad)).not.toBeNull()
   })

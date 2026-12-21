@@ -10,6 +10,8 @@ export interface BridgeConfig {
   homes: string[]
   // Set only for local viewing in a plain browser. Absent in a normal deployment.
   devLogin?: string
+  // The prefix of a Jira link, such as https://jira.example.test/browse/. It comes from this file only, never from a request.
+  jiraBase?: string
 }
 
 // `<box>`-style text is what the committed example holds. Refusing it makes a copied-but-unedited example fail loudly.
@@ -40,6 +42,11 @@ export function parseConfig(raw: unknown, from: Sources = {}): BridgeConfig {
     config.devLogin = str(r.devLogin, 'devLogin', from)
     // A login outside the allowlist would open the gate to someone the operator never named.
     if (!config.allowlist.includes(config.devLogin)) throw new Error(`config: ${where('devLogin', from)} must match an allowlist entry`)
+  }
+  if (r.jiraBase !== undefined) {
+    config.jiraBase = str(r.jiraBase, 'jiraBase', from)
+    // The Tasks page puts a key after this prefix and opens it in a new tab, so only a plain https prefix is taken.
+    if (!/^https:\/\/[^\s"'<>]+$/.test(config.jiraBase)) throw new Error(`config: ${where('jiraBase', from)} must be an https:// URL prefix`)
   }
   return config
 }
