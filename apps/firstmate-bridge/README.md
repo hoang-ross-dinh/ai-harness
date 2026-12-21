@@ -171,3 +171,54 @@ Then open `https://<box>:<port>` from a device on the same tailnet. The forward 
 - A request without a `Tailscale-User-Login` header that exactly matches an allowlist entry gets 403.
 - An empty or missing `allowlist` stops the server at start. It does not run open.
 - To let another person in, add their `<login>` to `allowlist` and restart the service: `systemctl --user restart firstmate-bridge.service`.
+
+## Run on macOS (launchd)
+
+A launchd user agent starts Bridge when the laptop user logs in. It runs the same command as the service above (`yarn start`) and binds `127.0.0.1` only. This section adds no forward: do not run `tailscale serve` or `tailscale funnel` for it, and bind no other address.
+
+| Placeholder | Meaning |
+|---|---|
+| `<repo-path>` | The checkout of this repository |
+| `<app-dir>` | `<repo-path>/apps/firstmate-bridge`, with `dist/` already built (`yarn build`) |
+| `<node-path>` | The folder that holds the `node` and `yarn` binaries |
+| `<home>` | The home folder of the logged-in user |
+
+`<app-dir>/bridge.config.yaml` must exist (see Local config). Its `homes` lists the main firstmate home first. The agent starts the server in `<app-dir>`, so the server finds the file there.
+
+### Install
+
+The template is `launchd/local.firstmate-bridge.plist.template`. It uses the tokens `__APP_DIR__`, `__NODE_PATH__` and `__HOME__`. launchd does not expand `~` or `$HOME`, so the install fills in absolute paths.
+
+```
+mkdir -p <home>/Library/LaunchAgents <home>/Library/Logs/firstmate-bridge
+sed -e 's|__APP_DIR__|<app-dir>|g' -e 's|__NODE_PATH__|<node-path>|g' -e 's|__HOME__|<home>|g' \
+  <app-dir>/launchd/local.firstmate-bridge.plist.template \
+  > <home>/Library/LaunchAgents/local.firstmate-bridge.plist
+plutil -lint <home>/Library/LaunchAgents/local.firstmate-bridge.plist
+launchctl bootstrap gui/$UID <home>/Library/LaunchAgents/local.firstmate-bridge.plist
+```
+
+`RunAtLoad` starts the server at once and at each later login. `KeepAlive` starts it again after an exit, at most once every 5 seconds (`ThrottleInterval`).
+
+### Status and logs
+
+```
+launchctl print gui/$UID/local.firstmate-bridge
+launchctl kickstart -k gui/$UID/local.firstmate-bridge   # restart now
+tail -f <home>/Library/Logs/firstmate-bridge/bridge.out.log <home>/Library/Logs/firstmate-bridge/bridge.err.log
+```
+
+The server prints its address and port to `bridge.out.log` at start. Startup errors, such as a bad config, go to `bridge.err.log`.
+
+### Open the page
+
+Every route returns 403 without a `Tailscale-User-Login` header that matches the allowlist. On this laptop, set `devLogin` in `bridge.config.yaml` to an allowlist entry and open `http://127.0.0.1:<port>`. Restart the agent with `kickstart -k` after each config change.
+
+### Uninstall
+
+```
+launchctl bootout gui/$UID/local.firstmate-bridge
+rm <home>/Library/LaunchAgents/local.firstmate-bridge.plist
+```
+
+The logs stay in `<home>/Library/Logs/firstmate-bridge/`. Remove that folder by hand if you want them gone.
