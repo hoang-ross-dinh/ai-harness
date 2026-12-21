@@ -40,6 +40,7 @@ Flags replace single values and are checked like file values. Example: `yarn sta
 | `port` | TCP port on `127.0.0.1` |
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
 | `homes` | Absolute paths of the firstmate homes. The first is the main home: its `data/secondmates.md` names the deck homes |
+| `jiraBase` | Optional. An `https://` prefix, such as `https://jira.example.test/browse/`. The Tasks page links a Jira key as this prefix plus the key. Without it the key shows as text. The page never calls Jira |
 | `devLogin` | Optional. For local viewing only. A request without `Tailscale-User-Login` is treated as this login. It must match an allowlist entry. Never set it on a shared box |
 
 The server refuses to start when the file cannot be read or is not valid YAML, when the allowlist is empty or missing, or when a value is empty, has the wrong type or is still a `<placeholder>`. The error names the key and says whether the value came from the file or from a flag.
@@ -57,6 +58,8 @@ Every payload carries `envId`, the id of this environment.
 | `GET /api/settings` | `{ envId, settings }` |
 | `PUT /api/settings` | Takes a partial object of settings. Answers 200 with all settings, or 400 and stores nothing when a key or a value is not one of the choices below |
 | `GET /api/settings/stream` | Server-sent events. The first `settings` event is the current state. One more follows each stored change |
+| `GET /api/tasks` | `{ envId, tasks, errors }`, the tasks of the backlogs, read again at each request |
+| `GET /api/tasks/<key>` | `{ envId, task }`, or 404 when no task has the key. The key is the task id in the main home and `<mate>:<id>` in a deck home. It is only compared with the keys of the list |
 
 `errors` lists the records that could not be read, as `<id>.<kind>`. Their agents keep the last known state.
 While a client is connected the server reads the records at the refresh interval (2 seconds by default). A changed refresh applies from the next poll.
@@ -85,6 +88,7 @@ Values are strings and are never converted: `5` (a number) is refused where `"5"
 ## Read-only boundary
 
 The only thing the server writes is its own database file. The reader takes a file system with `read` and `list` only, so it cannot write. It reads `data/secondmates.md`, and in `state/` the `.meta`, `.status`, `.busy-state` and `.inbox.attention` records and the `*.msg` files of each inbox and its `handled/` folder.
+The task reader of the Tasks page uses the same file system. It reads `data/backlog.md` of the main home and of each local deck home, `data/recap.json` of the main home, and `state/<id>.status` and the names in `state/` for each task id of a backlog. It skips remote decks. A home without `data/secondmates.md` is read as one deck named after its folder.
 To tell a gone agent from a live one it runs `tmux list-windows` with a fixed argument list and no shell. When that fails, no agent counts as gone.
 
 A second mate whose route in `data/secondmates.md` has `host:` runs on another machine. The reader never contacts that machine. It reads the mirror home `state/remote-crew/<id>/` of the main home, which a producer outside Bridge keeps up to date:
@@ -98,6 +102,16 @@ A second mate whose route in `data/secondmates.md` has `host:` runs on another m
 The mate line of a remote deck shows a cloud icon and a tag with the `host:` of the route, as written. This stays while the link is lost.
 
 A route id that is `.`, `..` or does not match `^[A-Za-z0-9][A-Za-z0-9._-]*$` is skipped and reported as `<id>.route`. A repeated id keeps its first route and is reported as `<id>.duplicate`.
+
+## Tasks page
+
+Open `http://127.0.0.1:<port>/#/tasks`. The page lists the backlog tasks by state and opens one task in a modal at `#/tasks/<key>`. It reads at the `refresh` interval and changes nothing.
+
+To review it locally:
+
+1. Copy `bridge.config.example.yaml` to `bridge.config.yaml` (gitignored). Set `port`, one `allowlist` entry, the same login as `devLogin`, and the firstmate home in `homes`.
+2. Run `yarn build`, then `yarn start`. The server binds `127.0.0.1` only.
+3. Open `http://127.0.0.1:<port>/#/tasks`. Click a row to open a task. Use Previous and Next or the Left and Right keys, and Esc to close.
 
 ## Access
 
