@@ -2,3 +2,4 @@
 export const SETTINGS_HASH = '#/settings'
 export const CREW_HASH = '#/'
 export const DEMO_HASH = '#/demo'
+export const TASKS_HASH = '#/tasks'

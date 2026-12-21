@@ -17,6 +17,7 @@ export const OVERLAY_BELOW_PX = 900
 export interface PageProps {
   demo: boolean
   mode: Mode
+  hash: string // the whole hash, for a page with routes below its own, such as `#/tasks/<key>`
 }
 
 // One entry of the page list: everything the shell needs to show a page.

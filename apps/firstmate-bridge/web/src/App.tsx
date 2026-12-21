@@ -21,8 +21,10 @@ const useHash = () => {
 // `#demo` is the short form of `#/demo`, to type by hand. `#/settings` and any unknown hash draw the first page live,
 // and `#/settings` also opens the panel.
 const short = (hash?: string) => hash?.replace('#/', '#')
+// A hash below a page route, such as `#/tasks/<key>`, draws that page. The prefix match comes second, because `#/` is the start
+// of every hash.
 export function routeOf(pages: readonly PageDef[], hash: string) {
-  const page = pages.find((p) => p.hash === hash || p.demoHash === hash || short(p.demoHash) === hash) ?? pages[0]!
+  const page = pages.find((p) => p.hash === hash || p.demoHash === hash || short(p.demoHash) === hash) ?? pages.find((p) => p.hash !== '#/' && hash.startsWith(p.hash + '/')) ?? pages[0]!
   return { page, demo: page.demoHash !== undefined && (page.demoHash === hash || short(page.demoHash) === hash) }
 }
 
@@ -36,7 +38,7 @@ export function AppPage({ hash, pages = PAGES }: { hash: string; pages?: readonl
   return (
     <ConfigProvider theme={themeFor(mode)}>
       <Shell pages={pages} pageKey={page.key} host={demo ? HOST_LABEL : host} mode={mode} onMode={setMode} settingsOpen={hash === SETTINGS_HASH}>
-        <page.Page demo={demo} mode={mode} />
+        <page.Page demo={demo} mode={mode} hash={hash} />
       </Shell>
     </ConfigProvider>
   )

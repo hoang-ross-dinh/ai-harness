@@ -46,7 +46,7 @@ describe('shell', () => {
 
   it('has a left menu with the Crew Map entry selected', () => {
     const h = shell()
-    expect(PAGES.map((p) => p.key)).toEqual(['crew'])
+    expect(PAGES.map((p) => p.key)).toEqual(['crew', 'tasks'])
     expect(h).toContain('aria-label="Main menu"')
     expect(h).toMatch(/ant-menu-item-selected[^>]*>(?:(?!<\/li>).)*Crew Map/s)
   })
