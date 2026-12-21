@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.firstmate-bridge</string>
+
+	<!-- Same command as the README: yarn start applies the migrations, then runs the compiled server.
+	     The server binds 127.0.0.1 in code. No key here can change that. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>__NODE_PATH__/yarn</string>
+		<string>start</string>
+	</array>
+
+	<!-- The server finds bridge.config.yaml in its working directory. -->
+	<key>WorkingDirectory</key>
+	<string>__APP_DIR__</string>
+
+	<!-- launchd gives a job a minimal PATH. yarn needs node on it. -->
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>__NODE_PATH__:/usr/local/bin:/usr/bin:/bin</string>
+	</dict>
+
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<!-- Slows a crash loop. Same value as RestartSec in the Linux unit. -->
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+
+	<!-- launchd does not create the log folder and does not expand ~ or $HOME. -->
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/firstmate-bridge/bridge.out.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/firstmate-bridge/bridge.err.log</string>
+</dict>
+</plist>
