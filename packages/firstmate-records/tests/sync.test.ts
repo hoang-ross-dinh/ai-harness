@@ -28,7 +28,7 @@ describe('scripts/sync.sh', () => {
     expect(readFileSync(join(root, 'plugins/firstmate-quarterdeck/hooks/model/record-crew.ts'), 'utf8')).toContain("from './record-parse.js'")
     const ok = check()
     expect(ok.status).toBe(0)
-    expect(ok.stdout).toContain('4 sources, both copies in step')
+    expect(ok.stdout).toContain('5 sources, both copies in step')
   })
 
   it('--check fails when a copy is edited by hand, and names it', () => {

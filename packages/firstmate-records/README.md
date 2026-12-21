@@ -6,6 +6,7 @@ The one reader of firstmate home records. The Bridge (`apps/firstmate-bridge`) a
 - `src/record-parse.ts`: pure parsers of each record kind.
 - `src/record-reader.ts`: the reader. It takes a file system with `read` and `list` only, so it cannot write.
 - `src/record-crew.ts`: the crew model, a pure function of the records and the time.
+- `src/record-tasks.ts`: the task model of the Bridge Tasks page. It parses the markdown backlog, the board recap file and the hold reason, and builds the task list. Pure, no I/O.
 
 Each option defaults to the Bridge behavior. The Quarterdeck passes its own options and keeps its own adapters (`hooks/data/reader.ts`, `hooks/model/crew.ts`).
 
