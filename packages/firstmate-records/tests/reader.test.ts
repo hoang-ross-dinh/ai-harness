@@ -107,4 +107,21 @@ describe('the reader, the screen choices', () => {
     expect(second.asked).toContain(`${MAIN}/state/alpha-mate.status`)
     expect(r.files!.homes.firstmate!.status['alpha-mate']).toContain('hello') // a file that disappears keeps its last text
   })
+
+  it('two reads that overlap each keep their own file system and errors', async () => {
+    const files = tree()
+    const read = createRecordReader({ mirrors: false })
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    const slow = memFs(files)
+    const hung: Fs = { read: async (p) => (await gate, slow.fs.read(p)), list: async (d) => (await gate, slow.fs.list(d)) }
+    const first = read(MAIN, hung, async () => null)
+    const broken = memFs(files, new Set([`${MAIN}/state/alpha-mate.meta`]))
+    const second = await read(MAIN, broken.fs, async () => null)
+    release()
+    const late = await first
+    expect(second.errors).toEqual(['alpha-mate.meta'])
+    expect(late.errors).toEqual([])
+    expect(slow.asked).toContain(`${MAIN}/state/alpha-mate.status`)
+  })
 })
