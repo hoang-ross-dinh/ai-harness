@@ -139,7 +139,14 @@ The page SHALL show a search box with the accessible name "Search tasks", state 
 - **THEN** the menu closes and the menu button takes focus
 
 ### Requirement: Task modal
-The modal SHALL show a main column and a Details bar. The main column SHALL show the breadcrumb, the title, Problem, Context, Options, References, Linked work items and History, in this order. The breadcrumb SHALL show the repo, the parent id when the task has a parent, and the task id. The Details bar SHALL show a read-only status chip with a word and an icon, then the Details rows Priority, Assignee, Type, Repo, Tags, Parent, Created, Updated, Hold until, Held reason and Jira, in this order. The Details bar SHALL show a row only when the task has a value for it.
+The modal SHALL show a main column and a Details bar. The main column SHALL show the breadcrumb, the title, Problem, Context, Options, References, Linked work items and History, in this order. The breadcrumb SHALL show the repo, the parent id when the task has a parent, and the task id.
+
+#### Scenario: Section order
+- **WHEN** the modal shows a task
+- **THEN** the sections appear in the order Problem, Context, Options, References, Linked work items, History
+
+### Requirement: Details bar
+The Details bar SHALL show a read-only status chip with a word and an icon, then the rows Priority, Assignee, Type, Repo, Tags, Parent, Created, Updated, Hold until, Held reason and Jira, in this order. The Details bar SHALL show a row only when the task has a value for it.
 
 #### Scenario: Row only with a value
 - **WHEN** a task has no second mate, no hold and no Jira key
