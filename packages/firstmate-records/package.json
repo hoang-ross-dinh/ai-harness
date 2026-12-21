@@ -1,0 +1,21 @@
+{
+  "name": "firstmate-records",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The one reader of firstmate home records, shared by the Bridge and the Quarterdeck: parsers, reader and crew model.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run && sh scripts/sync.sh --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "sync": "sh scripts/sync.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
