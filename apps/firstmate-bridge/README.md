@@ -6,6 +6,7 @@ This directory holds the server, the web part, the settings database and synthet
 ## Layout
 
 - `server/`: Hono server (Node, TypeScript). It serves the built web part and the API.
+- `server/crew/records/`: the generated copy of the shared records reader, `packages/firstmate-records`. Do not edit it here: edit the package and run `yarn sync` there. A test fails when the copy drifts.
 - `web/`: React, Ant Design and TanStack Query. Vite builds it into `dist/web/`.
 - `prisma/`: the settings schema and its migrations. The Prisma client is generated into `server/generated/` (gitignored) by `yarn install` and `yarn build`.
 - `fixtures/`: invented firstmate records, synthetic only. See `fixtures/README.md`.

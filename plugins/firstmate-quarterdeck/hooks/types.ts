@@ -8,25 +8,17 @@ export type Kind = 'secondmate' | 'ship' | 'scout'
 export type BlinkStyle = 'reverse' | 'pulse' | 'bold' | 'dim'
 type Rec = Record<string, string>
 
-// The crew view model, built by model/crew from the raw records.
+// The crew view model of the pane, shaped by model/crew from the shared crew model.
 export interface Station { id: string; kind?: Kind; name: string; state: State; open?: boolean; reason?: 'permission' | 'decision' | null; age: string; last: string }
 export interface Message { id: string; at: number; from: string; to: string; fromRole: Role; toRole: Role; dir: Dir; text: string }
 export type LogMessage = Pick<Message, 'at' | 'dir' | 'from' | 'to' | 'fromRole' | 'toRole' | 'text'> // what a log row reads of a message
 export interface Deck { mate: Station; workers: Station[]; lastAt?: number | null; remote?: true }
 export interface Crew { firstmate: Station; decks: Deck[]; messages: Message[] }
 
-// What the parsers of model/parse return.
-export interface Route { id: string; summary: string; home: string; remote: boolean }
-export interface StatusLine { state: string; key: string | null; at: number | null; text: string }
-export interface InboxMessage { schema: string; at: number | null; body: string; firstLine: string }
-export interface BusyRecord { state: 'busy' | 'idle' | 'unknown'; event: string; ts: number }
-export interface Attention { at: number; message: string }
-
-// The raw records a data source reads.
+// The raw records a data source reads. The parsed record shapes are in model/record-types.ts, the copy of the shared records
+// package. This file imports nothing, so these two are written out here, and the type gate checks that they still fit it.
 export interface HomeRecords { meta: Rec; status: Rec; busy: Rec; attention: Rec; inbox: Record<string, Rec> }
 export interface RawRecords { secondmates: string; windows: string[] | null; homes: Record<string, HomeRecords> }
-// What buildCrew reads: the raw records, where a home may lack a part (a record that was never read).
-export interface CrewInput { secondmates?: string; windows?: string[] | null; homes?: Record<string, Partial<HomeRecords>> }
 export interface DataSource { read(): Promise<RawRecords | null>; mode?: Mode }
 
 // The demo scenario: a roster and events by second. Which fields an event has says what it is (see data/scenario).
