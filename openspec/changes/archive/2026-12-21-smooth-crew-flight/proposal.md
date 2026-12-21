@@ -1,3 +1,5 @@
+> Superseded: this change was not applied here, because its work (PR 17) merged elsewhere.
+
 ## Why
 
 A message flight on the crew map moves one text row for each frame, at about 12 frames a second. A hop of a few rows ends in a fraction of a second, and the dot jumps from row to row. The static design mock of the map flies the message as one smooth move, and the captain asked for the same on the page.
