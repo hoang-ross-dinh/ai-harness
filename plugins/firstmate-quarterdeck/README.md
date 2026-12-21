@@ -48,6 +48,7 @@ The hook runs in the sessions of the workers, not only in the firstmate home, so
 The mod is TypeScript. `hooks/register.ts` is the entry that `hooks/hooks.json` names. The other files are in four layers:
 
 - `hooks/model/`: pure records, crew and refresh choices. No `$`, no I/O.
+- The `record-*.ts` files of `hooks/model/` and `hooks/data/` are the generated copy of the shared records reader, `packages/firstmate-records`, which the Bridge reads with too. Do not edit them here: edit the package and run `yarn sync` there. The plugin loads only its own folder, so it carries the copy.
 - `hooks/data/`: the reader of the firstmate home, the mock source and the demo scenario.
 - `hooks/view/`: drawing, plan, text, colours, blink and flights. Pure functions of their input.
 - `hooks/app/`: the one stateful layer: the session, the poll and frame timers, the blinkers, the commands and the settings handlers.
@@ -56,6 +57,6 @@ Imports point down: `app -> view -> model` and `app -> data -> model`. `types.ts
 
 ## Tests
 
-`npm test` in this directory runs `claude plugin test .` (the `.test.ts` files) and `sh tests/attention.test.sh` (the hook script, which the plugin test sandbox cannot spawn), `sh tests/layers.test.sh` (the import layers), `claude plugin validate .` (the host loads the entry named in `hooks.json`) and the type gate `tsc -p tsconfig.check.json`, and fails when any fails. The type gate extends the config that Claude Code writes to `.claude-plugin/types/` (it is not in git), so on a fresh clone run one mod load first: `claude --plugin-dir .`. Without that directory `npm test` prints a line that says so and fails.
+`npm test` in this directory runs `claude plugin test .` (the `.test.ts` files) and `sh tests/attention.test.sh` (the hook script, which the plugin test sandbox cannot spawn), `sh tests/layers.test.sh` (the import layers), `sh tests/records-copy.test.sh` (the shared records copy is in step with its package), `claude plugin validate .` (the host loads the entry named in `hooks.json`) and the type gate `tsc -p tsconfig.check.json`, and fails when any fails. The type gate extends the config that Claude Code writes to `.claude-plugin/types/` (it is not in git), so on a fresh clone run one mod load first: `claude --plugin-dir .`. Without that directory `npm test` prints a line that says so and fails.
 
 The mod only reads. Its one write is the saved settings in the Claude Code plugin store. The hook script writes only the marker file.
