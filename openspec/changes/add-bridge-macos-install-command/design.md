@@ -14,7 +14,7 @@ The plist template of `add-bridge-launchd-service` runs `<node-path>/yarn start`
 ## Verification
 
 - Vitest runs the command in a temp app folder with a temp `HOME` and stubbed `launchctl`, `plutil` and `yarn`. The real launchd is never touched.
-- A real install on a test label and port shows `Name: firstmate-bridge-macos` in `sfltool dumpbtm`.
+- A real install on a test label and port shows `Name: fm-bridge-macos` in `sfltool dumpbtm`.
 
 ## Out of scope
 

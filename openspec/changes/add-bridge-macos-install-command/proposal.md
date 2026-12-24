@@ -4,7 +4,7 @@ The macOS service of the Bridge installs with a manual list of shell steps. The 
 
 ## What Changes
 
-- Add one command, `apps/firstmate-bridge/bin/firstmate-bridge-macos`, with the actions `install`, `uninstall`, `status` and `start`. The plist starts this command, so macOS lists the service as `firstmate-bridge-macos`.
+- Add one command, `apps/firstmate-bridge/bin/fm-bridge-macos`, with the actions `install`, `uninstall`, `status` and `start`. The plist starts this command, so macOS lists the service as `fm-bridge-macos`.
 - Change the plist template: the program is the command, and the label, node folder, config path and log folder are tokens that `install` fills in. The `PATH` adds `/opt/homebrew/bin`.
 - Replace the manual macOS steps of the app README with the command. A Linux install command is a follow-up.
 - Add the capability `bridge-macos-install`. The requirement "Install and uninstall commands" of `add-bridge-launchd-service` moves here, and that change loses it.
@@ -27,6 +27,6 @@ None. The loopback bind of `bridge-runbook` is unchanged.
 
 ## Impact
 
-- Added: `apps/firstmate-bridge/bin/firstmate-bridge-macos`, `apps/firstmate-bridge/tests/service-script.test.ts`.
+- Added: `apps/firstmate-bridge/bin/fm-bridge-macos`, `apps/firstmate-bridge/tests/service-script.test.ts`.
 - Changed: the plist template, the app README, and `add-bridge-launchd-service` (two requirements reworded, one moved).
 - No server code changes. The files use synthetic paths and names only.

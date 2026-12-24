@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: One command named for macOS
-The app SHALL ship one command, `bin/firstmate-bridge-macos`, with the actions `install`, `uninstall`, `status` and `start`. The plist that `install` writes SHALL start this command with the argument `start` as the first program, and SHALL NOT start `yarn` directly.
+The app SHALL ship one command, `bin/fm-bridge-macos`, with the actions `install`, `uninstall`, `status` and `start`. The plist that `install` writes SHALL start this command with the argument `start` as the first program, and SHALL NOT start `yarn` directly.
 
 #### Scenario: Name in the background items list
 - **WHEN** the agent is installed and the user lists the macOS background items
-- **THEN** the item is named `firstmate-bridge-macos`
+- **THEN** the item is named `fm-bridge-macos`
 
 ### Requirement: Install
 WHEN the user runs `install`, the command SHALL write the agent plist for the label, load it, and print the address `http://127.0.0.1:<port>` with the `port` of the config. The command SHALL NOT create or change the config file, and SHALL stop with a message that names the example file WHEN the config is missing. The command SHALL stop with a message WHEN `dist/` is missing.
@@ -17,6 +17,10 @@ WHEN the user runs `install`, the command SHALL write the agent plist for the la
 #### Scenario: Repeated install
 - **WHEN** the agent is already loaded and the user runs `install` again
 - **THEN** the loaded job is replaced, the plist is rewritten, and the config file is unchanged
+
+#### Scenario: Old yarn registration
+- **WHEN** an agent with the same label was registered by the old manual steps and the background items list shows it as `yarn`
+- **THEN** `install` unloads it, rewrites the plist and loads it, and the list shows one item for the label, named `fm-bridge-macos`
 
 #### Scenario: Missing config
 - **WHEN** the config file does not exist

@@ -1,12 +1,12 @@
 #!/bin/bash
-# firstmate-bridge-macos: install, uninstall, status and start for the macOS launchd user agent.
+# fm-bridge-macos: install, uninstall, status and start for the macOS launchd user agent.
 #
-#   bin/firstmate-bridge-macos install     write the agent plist and load it
-#   bin/firstmate-bridge-macos uninstall   unload the agent and delete its plist
-#   bin/firstmate-bridge-macos status      show whether the agent is installed and running
-#   bin/firstmate-bridge-macos start       what launchd runs: check node, then `yarn start`
+#   bin/fm-bridge-macos install     write the agent plist and load it
+#   bin/fm-bridge-macos uninstall   unload the agent and delete its plist
+#   bin/fm-bridge-macos status      show whether the agent is installed and running
+#   bin/fm-bridge-macos start       what launchd runs: check node, then `yarn start`
 #
-# The plist runs THIS file instead of yarn, so the macOS background items list shows "firstmate-bridge-macos".
+# The plist runs THIS file instead of yarn, so the macOS background items list shows "fm-bridge-macos".
 # Overrides, for a second service on one machine (for example a test copy):
 #   FIRSTMATE_BRIDGE_LABEL   launchd label, default local.firstmate-bridge
 #   FIRSTMATE_BRIDGE_CONFIG  config file, default <app-dir>/bridge.config.yaml
@@ -20,7 +20,7 @@ plist=$HOME/Library/LaunchAgents/$label.plist
 log_dir=$HOME/Library/Logs/firstmate-bridge
 domain=gui/$(id -u)
 
-die() { echo "firstmate-bridge-macos: $*" >&2; exit 1; }
+die() { echo "fm-bridge-macos: $*" >&2; exit 1; }
 
 port_of_config() { sed -n 's/^port:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$config" | head -n 1; }
 
@@ -42,7 +42,7 @@ install_service() {
   template=$(cat "$app_dir/launchd/local.firstmate-bridge.plist.template")
   # Plain substitution, not sed: a path with & or | cannot break it.
   filled=${template//__LABEL__/$label}
-  filled=${filled//__SCRIPT__/$app_dir/bin/firstmate-bridge-macos}
+  filled=${filled//__SCRIPT__/$app_dir/bin/fm-bridge-macos}
   filled=${filled//__APP_DIR__/$app_dir}
   filled=${filled//__NODE_DIR__/$node_dir}
   filled=${filled//__CONFIG__/$config}

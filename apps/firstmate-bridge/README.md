@@ -228,7 +228,7 @@ Then open `https://<box>:<port>` from a device on the same tailnet. The forward 
 
 One command installs a launchd user agent that starts Bridge when you log in. The agent runs `yarn start` and binds `127.0.0.1` only. This section adds no forward: do not run `tailscale serve` or `tailscale funnel` for it, and bind no other address.
 
-The command is `bin/firstmate-bridge-macos`. The agent runs this file instead of `yarn`, so the macOS list of background items (System Settings, General, Login Items) shows `firstmate-bridge-macos`.
+The command is `bin/fm-bridge-macos`. The agent runs this file instead of `yarn`, so the macOS list of background items (System Settings, General, Login Items) shows `fm-bridge-macos`.
 
 Before the first install:
 
@@ -237,12 +237,12 @@ Before the first install:
 3. Have `node`, `yarn`, `bd`, `jq` and `tmux` installed. The agent gets `PATH` = the folder of the `node` found at install, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` and `/bin`. The install warns when `bd`, `jq` or `tmux` is not on that `PATH`.
 
 ```
-bin/firstmate-bridge-macos install     # write ~/Library/LaunchAgents/local.firstmate-bridge.plist, load it, print the address
-bin/firstmate-bridge-macos status      # plist, loaded or not, state and pid, address, log files. Exit 0 only when loaded
-bin/firstmate-bridge-macos uninstall   # unload the agent and delete its plist only
+bin/fm-bridge-macos install     # write ~/Library/LaunchAgents/local.firstmate-bridge.plist, load it, print the address
+bin/fm-bridge-macos status      # plist, loaded or not, state and pid, address, log files. Exit 0 only when loaded
+bin/fm-bridge-macos uninstall   # unload the agent and delete its plist only
 ```
 
-- `install` is safe to run again. It replaces the loaded agent with a fresh plist. Run it again after you move the checkout, change the node version, or rebuild with a new node.
+- `install` is safe to run again. It replaces the loaded agent with a fresh plist. This also upgrades an agent that the old manual steps registered: the macOS list showed it as `yarn`, and after `install` the same label shows as `fm-bridge-macos`, with no second item and no `sudo`. Run it again after you move the checkout, change the node version, or rebuild with a new node.
 - `install` prints the address, `http://127.0.0.1:<port>` with the `port` of the config.
 - `uninstall` leaves `bridge.config.yaml`, the `data/` folder and the logs. Remove the log folder by hand if you want it gone.
 - `start` is what launchd runs. It is not for manual use. `install` records the node folder in the plist. When that folder is gone, for example after an nvm cleanup, `start` writes `node not found at <path> (the path recorded at install). Run ... install again.` to the error log and exits. launchd then retries every 5 seconds until you run `install` again.

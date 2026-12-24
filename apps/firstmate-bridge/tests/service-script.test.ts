@@ -17,8 +17,8 @@ function sandbox() {
   const stubs = join(root, 'stubs')
   const home = join(root, 'home')
   for (const d of [join(app, 'bin'), join(app, 'launchd'), join(app, 'dist/server/server'), stubs, home]) mkdirSync(d, { recursive: true })
-  copyFileSync(join(appDir, 'bin/firstmate-bridge-macos'), join(app, 'bin/firstmate-bridge-macos'))
-  chmodSync(join(app, 'bin/firstmate-bridge-macos'), 0o755)
+  copyFileSync(join(appDir, 'bin/fm-bridge-macos'), join(app, 'bin/fm-bridge-macos'))
+  chmodSync(join(app, 'bin/fm-bridge-macos'), 0o755)
   copyFileSync(join(appDir, 'launchd/local.firstmate-bridge.plist.template'), join(app, 'launchd/local.firstmate-bridge.plist.template'))
   writeFileSync(join(app, 'dist/server/server/main.js'), '')
   const config = join(root, 'test.config.yaml')
@@ -38,7 +38,7 @@ esac`)
   stub('plutil', 'exit 0')
   stub('yarn', `echo "yarn $*" >> '${calls}'`)
   const run = (args: string[], env: Record<string, string> = {}) =>
-    spawnSync(join(app, 'bin/firstmate-bridge-macos'), args, {
+    spawnSync(join(app, 'bin/fm-bridge-macos'), args, {
       encoding: 'utf8',
       env: { PATH: `${stubs}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, FIRSTMATE_BRIDGE_LABEL: 'local.test-bridge', FIRSTMATE_BRIDGE_CONFIG: config, ...env },
     })
@@ -46,13 +46,13 @@ esac`)
   return { root, app, home, config, run, log, plist: join(home, 'Library/LaunchAgents/local.test-bridge.plist') }
 }
 
-describe('firstmate-bridge-macos install', () => {
+describe('fm-bridge-macos install', () => {
   it('writes a plist that runs the script, not yarn, then loads it and prints the loopback address', () => {
     const s = sandbox()
     const r = s.run(['install'])
     expect(r.status, r.stderr).toBe(0)
     const plist = readFileSync(s.plist, 'utf8')
-    expect(plist).toContain(`<string>${s.app}/bin/firstmate-bridge-macos</string>\n\t\t<string>start</string>`)
+    expect(plist).toContain(`<string>${s.app}/bin/fm-bridge-macos</string>\n\t\t<string>start</string>`)
     expect(plist).not.toMatch(/__[A-Z_]+__/)
     expect(plist).not.toContain('<string>yarn</string>')
     expect(plist).toContain('<string>local.test-bridge</string>')
@@ -92,7 +92,7 @@ describe('firstmate-bridge-macos install', () => {
   })
 })
 
-describe('firstmate-bridge-macos uninstall', () => {
+describe('fm-bridge-macos uninstall', () => {
   it('removes the agent and its plist only, never the config or the logs', () => {
     const s = sandbox()
     s.run(['install'])
@@ -111,7 +111,7 @@ describe('firstmate-bridge-macos uninstall', () => {
   })
 })
 
-describe('firstmate-bridge-macos status', () => {
+describe('fm-bridge-macos status', () => {
   it('exits 1 before install and 0 after', () => {
     const s = sandbox()
     expect(s.run(['status']).status).toBe(1)
@@ -123,7 +123,7 @@ describe('firstmate-bridge-macos status', () => {
   })
 })
 
-describe('firstmate-bridge-macos start', () => {
+describe('fm-bridge-macos start', () => {
   it('fails with a message that names the missing node path, and does not start yarn', () => {
     const s = sandbox()
     const r = s.run(['start'], { FIRSTMATE_BRIDGE_NODE_DIR: join(s.root, 'gone-node/bin') })
