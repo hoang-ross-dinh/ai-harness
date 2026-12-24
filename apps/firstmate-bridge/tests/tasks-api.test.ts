@@ -87,8 +87,8 @@ describe('task reader edge cases', () => {
 
   it('reads nothing for a home path that is not absolute or holds `..`', async () => {
     const fs = memFs({})
-    expect(await createTaskReader(fs)('relative/home')).toEqual({ tasks: [], errors: ['home'] })
-    expect(await createTaskReader(fs)('/a/../b')).toEqual({ tasks: [], errors: ['home'] })
+    expect(await createTaskReader(fs)('relative/home')).toEqual({ tasks: [], homes: [], errors: ['home'] })
+    expect(await createTaskReader(fs)('/a/../b')).toEqual({ tasks: [], homes: [], errors: ['home'] })
     expect(fs.reads).toEqual([])
   })
 
@@ -103,7 +103,7 @@ describe('task reader edge cases', () => {
   it('reads only the declared paths', async () => {
     const fs = memFs({ '/m/data/secondmates.md': '', '/m/data/backlog.md': backlog })
     await createTaskReader(fs)('/m')
-    expect(fs.reads.sort()).toEqual(['/m/data/backlog.md', '/m/data/recap.json', '/m/data/secondmates.md', '/m/state/t-one.status'])
+    expect(fs.reads.sort()).toEqual(['/m/.tasks.toml', '/m/data/backlog.md', '/m/data/recap.json', '/m/data/secondmates.md', '/m/state/t-one.status'])
   })
 })
 

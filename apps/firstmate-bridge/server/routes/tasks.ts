@@ -10,15 +10,16 @@ const safely = async (read: ReadTasks): Promise<TasksResult> => {
   try {
     return await read()
   } catch {
-    return { tasks: [], errors: ['read'] }
+    return { tasks: [], homes: [], errors: ['read'] }
   }
 }
 
 export const taskRoutes = (read: ReadTasks, { envId }: EnvInfo) =>
   new Hono()
     .get('/', async (c) => {
-      const { tasks, errors } = await safely(read)
-      return c.json({ envId, tasks, errors })
+      const { tasks, homes, errors } = await safely(read)
+      // The folder of a home stays on the server: the page names a home by its id.
+      return c.json({ envId, tasks, homes: homes.map(({ dir: _dir, ...home }) => home), errors })
     })
     // The key is only compared with the keys of the list. It never names a path.
     .get('/:key', async (c) => {
