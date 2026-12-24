@@ -145,7 +145,16 @@ function ThreadView({ t, actions }: { t: Thread; actions: Actions }) {
               {collapsed ? 'Show thread' : 'Hide thread'}
             </Button>
           )}
-          <Button type="text" size="small" disabled={actions.busy} onClick={() => void actions.onThread(t.id, resolved ? 'open' : 'resolved')}>
+          {/* A resolved thread folds and a reopened one unfolds, so the row follows the status the captain just chose. */}
+          <Button
+            type="text"
+            size="small"
+            disabled={actions.busy}
+            onClick={() => {
+              setExpanded(resolved)
+              void actions.onThread(t.id, resolved ? 'open' : 'resolved')
+            }}
+          >
             {resolved ? 'Reopen' : 'Mark resolved'}
           </Button>
         </Flex>

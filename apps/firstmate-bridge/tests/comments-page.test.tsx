@@ -178,6 +178,7 @@ describe('send controls', () => {
   it('lists the comments by task and asks before it sends', () => {
     const t = text(panel())
     expect(t).toContain('Send 2 comments to the reef mate?')
+    expect(t).toContain('The reef mate gets all of them as one message.')
     expect(t).toContain('t-one First task')
     expect(t).toContain('A question')
     expect(t).toContain('Reply: A follow-up')

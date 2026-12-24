@@ -75,12 +75,16 @@ export const sendHome = (home: string, fetchFn?: typeof fetch) => call<SendResul
 
 export const useThreads = (key: string, enabled: boolean) => useQuery({ queryKey: commentsKey(key), queryFn: () => fetchThreads(key), enabled })
 
-// After any write the stored comments are read again, and so is the task list, because its counts changed.
+// After any write the stored comments are read again, and so is the task list, because its counts changed. The write is done when
+// the comments are back. The task list read is slower (it runs bd and the comment command of every home), so it does not hold the form.
 export function useCommentWrite(key: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (job: () => Promise<unknown>) => job(),
-    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: commentsKey(key) }), qc.invalidateQueries({ queryKey: tasksKey })]),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: tasksKey })
+      return qc.invalidateQueries({ queryKey: commentsKey(key) })
+    },
   })
 }
 

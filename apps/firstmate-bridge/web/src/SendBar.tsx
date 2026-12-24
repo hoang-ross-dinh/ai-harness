@@ -60,6 +60,8 @@ export interface SendPanelViewProps {
   onSend: () => void
 }
 
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 // What the captain confirms: the comments the command would post, grouped by task.
 export function SendPanelView({ home, unsent, loading, loadError, sending, sendError, onCancel, onSend }: SendPanelViewProps) {
   const { token } = theme.useToken()
@@ -69,7 +71,7 @@ export function SendPanelView({ home, unsent, loading, loadError, sending, sendE
       <Typography.Title level={4} id="send-title" style={{ margin: 0 }}>
         Send {plural(count, 'comment')} to {mateWords(home)}?
       </Typography.Title>
-      <Typography.Text type="secondary">The second mate gets all of them as one message. A sent comment cannot be edited or deleted.</Typography.Text>
+      <Typography.Text type="secondary">{capital(mateWords(home))} gets all of them as one message. A sent comment cannot be edited or deleted.</Typography.Text>
       {loading && (
         <Flex role="status" gap={8} align="center">
           <Spin size="small" />
@@ -113,7 +115,8 @@ function SendDialog({ home, onClose, onResult }: { home: HomeInfo; onClose: () =
   const q = useQuery({ queryKey: unsentKey(home.id), queryFn: () => fetchUnsent(home.id), gcTime: 0, staleTime: 0 })
   const send = useMutation({
     mutationFn: () => sendHome(home.id),
-    onSettled: () => qc.invalidateQueries({ queryKey: tasksKey }),
+    // Not awaited: the task list read is slow, and the panel must show the answer of the Send at once.
+    onSettled: () => void qc.invalidateQueries({ queryKey: tasksKey }),
     onSuccess: (r) => {
       onResult(r)
       onClose()
