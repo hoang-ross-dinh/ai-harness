@@ -1,0 +1,116 @@
+#!/bin/bash
+# fm-bridge-macos: install, uninstall, status and start for the macOS launchd user agent.
+#
+#   bin/fm-bridge-macos install     write the agent plist and load it
+#   bin/fm-bridge-macos uninstall   unload the agent and delete its plist
+#   bin/fm-bridge-macos status      show whether the agent is installed and running
+#   bin/fm-bridge-macos start       what launchd runs: check node, then `yarn start`
+#
+# The plist runs bin/fm-bridge, a symlink to this file, instead of yarn. macOS lists a background item by the
+# file name of its program, so the list shows "fm-bridge". Run the symlink and this file the same way.
+# Overrides, for a second service on one machine (for example a test copy):
+#   FIRSTMATE_BRIDGE_LABEL   launchd label, default local.firstmate-bridge
+#   FIRSTMATE_BRIDGE_CONFIG  config file, default <app-dir>/bridge.config.yaml
+# Bash 3.2 compatible: that is the bash that macOS ships.
+set -euo pipefail
+
+app_dir=$(cd "$(dirname "$0")/.." && pwd -P)
+label=${FIRSTMATE_BRIDGE_LABEL:-local.firstmate-bridge}
+config=${FIRSTMATE_BRIDGE_CONFIG:-$app_dir/bridge.config.yaml}
+plist=$HOME/Library/LaunchAgents/$label.plist
+log_dir=$HOME/Library/Logs/firstmate-bridge
+domain=gui/$(id -u)
+
+die() { echo "fm-bridge-macos: $*" >&2; exit 1; }
+
+port_of_config() { sed -n 's/^port:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$config" | head -n 1; }
+
+install_service() {
+  [ -f "$config" ] || die "no config at $config. Copy bridge.config.example.yaml there and fill it in, then run install again."
+  [ -f "$app_dir/dist/server/server/main.js" ] || die "no build in $app_dir/dist. Run 'yarn build' there, then run install again."
+  local node_bin yarn_bin node_dir template filled tool tmp
+  node_bin=$(command -v node) || die "node is not on PATH."
+  yarn_bin=$(command -v yarn) || die "yarn is not on PATH."
+  node_dir=$(dirname "$node_bin")
+
+  # Keep in step with the PATH key of the template.
+  local svc_path=$node_dir:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+  for tool in bd jq tmux; do
+    PATH=$svc_path command -v "$tool" >/dev/null 2>&1 || echo "warning: $tool is not on the service PATH ($svc_path). The Tasks and crew pages need it." >&2
+  done
+
+  mkdir -p "$HOME/Library/LaunchAgents" "$log_dir"
+  template=$(cat "$app_dir/launchd/local.firstmate-bridge.plist.template")
+  # Plain substitution, not sed: a path with & or | cannot break it.
+  filled=${template//__LABEL__/$label}
+  filled=${filled//__SCRIPT__/$app_dir/bin/fm-bridge}
+  filled=${filled//__APP_DIR__/$app_dir}
+  filled=${filled//__NODE_DIR__/$node_dir}
+  filled=${filled//__CONFIG__/$config}
+  filled=${filled//__LOG_DIR__/$log_dir}
+  # Lint a temp file first, so a bad fill never replaces a working plist.
+  tmp=$(mktemp "${TMPDIR:-/tmp}/firstmate-bridge.XXXXXX")
+  printf '%s\n' "$filled" > "$tmp"
+  plutil -lint "$tmp" >/dev/null || { cat "$tmp" >&2; die "the filled plist is not valid."; }
+  mv "$tmp" "$plist"
+
+  # A repeated install replaces the loaded job. bootout is asynchronous, so wait until the label is gone.
+  if launchctl print "$domain/$label" >/dev/null 2>&1; then
+    launchctl bootout "$domain/$label" || true
+    local _
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      launchctl print "$domain/$label" >/dev/null 2>&1 || break
+      sleep 1
+    done
+  fi
+  launchctl bootstrap "$domain" "$plist"
+
+  local port
+  port=$(port_of_config)
+  echo "installed $label ($yarn_bin, node in $node_dir)"
+  echo "address: http://127.0.0.1:${port:-<port in $config>} (loopback only)"
+  echo "logs: $log_dir/$label.out.log and $label.err.log"
+}
+
+uninstall_service() {
+  # Only the agent goes. The config, the data folder and the logs stay.
+  launchctl bootout "$domain/$label" 2>/dev/null || true
+  rm -f "$plist"
+  echo "uninstalled $label. Config, data and logs are untouched."
+}
+
+status_service() {
+  if [ -f "$plist" ]; then echo "plist: $plist"; else echo "plist: none"; fi
+  local out
+  if out=$(launchctl print "$domain/$label" 2>/dev/null); then
+    echo "loaded: yes"
+    printf '%s\n' "$out" | grep -E '^[[:space:]]*(state|pid|last exit code) =' || true
+  else
+    echo "loaded: no"
+  fi
+  local port
+  port=$(port_of_config 2>/dev/null || true)
+  [ -z "$port" ] || echo "address: http://127.0.0.1:$port"
+  echo "logs: $log_dir/$label.out.log and $label.err.log"
+  # Exit 0 only for a loaded job, so a script can test it.
+  [ -n "$out" ]
+}
+
+start_service() {
+  # launchd calls this. The node folder was recorded at install. An nvm node can be removed later,
+  # and a plain "command not found" in the log would not say which path went stale.
+  local node_dir=${FIRSTMATE_BRIDGE_NODE_DIR:-}
+  [ -n "$node_dir" ] || die "FIRSTMATE_BRIDGE_NODE_DIR is not set. 'start' is for launchd: run '$0 install'."
+  [ -x "$node_dir/node" ] || die "node not found at $node_dir/node (the path recorded at install). Run '$0 install' again."
+  command -v yarn >/dev/null 2>&1 || die "yarn is not on PATH ($PATH). Run '$0 install' again."
+  cd "$app_dir"
+  exec yarn start --config "$config"
+}
+
+case "${1:-}" in
+  install) install_service ;;
+  uninstall) uninstall_service ;;
+  status) status_service ;;
+  start) start_service ;;
+  *) die "usage: $0 install|uninstall|status|start" ;;
+esac

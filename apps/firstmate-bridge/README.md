@@ -230,51 +230,46 @@ Set that name as `tailnetHost` in `bridge.config.yaml`, then restart the service
 
 ## Run on macOS (launchd)
 
-A launchd user agent starts Bridge when the laptop user logs in. It runs the same command as the service above (`yarn start`) and binds `127.0.0.1` only. This section adds no forward: do not run `tailscale serve` or `tailscale funnel` for it, and bind no other address.
+One command installs a launchd user agent that starts Bridge when you log in. The agent runs `yarn start` and binds `127.0.0.1` only. This section adds no forward: do not run `tailscale serve` or `tailscale funnel` for it, and bind no other address.
 
-| Placeholder | Meaning |
-|---|---|
-| `<repo-path>` | The checkout of this repository |
-| `<app-dir>` | `<repo-path>/apps/firstmate-bridge`, with `dist/` already built (`yarn build`) |
-| `<node-path>` | The folder that holds the `node` and `yarn` binaries |
-| `<home>` | The home folder of the logged-in user |
+The command is `bin/fm-bridge-macos`. The agent runs `bin/fm-bridge` instead of `yarn`. That file is a symlink to the command, and macOS lists a background item by the file name of its program, so the list shows `fm-bridge`.
 
-`<app-dir>/bridge.config.yaml` must exist (see Local config). Its `homes` lists the main firstmate home first. The agent starts the server in `<app-dir>`, so the server finds the file there.
+Before the first install:
 
-### Install
-
-The template is `launchd/local.firstmate-bridge.plist.template`. It uses the tokens `__APP_DIR__`, `__NODE_PATH__` and `__HOME__`. launchd does not expand `~` or `$HOME`, so the install fills in absolute paths.
+1. Run `yarn install` and `yarn build` in this directory.
+2. Copy `bridge.config.example.yaml` to `bridge.config.yaml` and fill it in (see Local config). Its `homes` lists the main firstmate home first. The install never creates or changes this file. It stops with a message when the file is missing.
+3. Have `node`, `yarn`, `bd`, `jq` and `tmux` installed. The agent gets `PATH` = the folder of the `node` found at install, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` and `/bin`. The install warns when `bd`, `jq` or `tmux` is not on that `PATH`.
 
 ```
-mkdir -p <home>/Library/LaunchAgents <home>/Library/Logs/firstmate-bridge
-sed -e 's|__APP_DIR__|<app-dir>|g' -e 's|__NODE_PATH__|<node-path>|g' -e 's|__HOME__|<home>|g' \
-  <app-dir>/launchd/local.firstmate-bridge.plist.template \
-  > <home>/Library/LaunchAgents/local.firstmate-bridge.plist
-plutil -lint <home>/Library/LaunchAgents/local.firstmate-bridge.plist
-launchctl bootstrap gui/$UID <home>/Library/LaunchAgents/local.firstmate-bridge.plist
+bin/fm-bridge-macos install     # write ~/Library/LaunchAgents/local.firstmate-bridge.plist, load it, print the address
+bin/fm-bridge-macos status      # plist, loaded or not, state and pid, address, log files. Exit 0 only when loaded
+bin/fm-bridge-macos uninstall   # unload the agent and delete its plist only
 ```
+
+- `install` is safe to run again. It replaces the loaded agent with a fresh plist. This also upgrades an agent that the old manual steps registered: the macOS list showed it as `yarn`, and after `install` the same label shows as `fm-bridge`, with no second item and no `sudo`. Run it again after you move the checkout, change the node version, or rebuild with a new node.
+- `install` prints the address, `http://127.0.0.1:<port>` with the `port` of the config.
+- `uninstall` leaves `bridge.config.yaml`, the `data/` folder and the logs. Remove the log folder by hand if you want it gone.
+- `start` is what launchd runs. It is not for manual use. `install` records the node folder in the plist. When that folder is gone, for example after an nvm cleanup, `start` writes `node not found at <path> (the path recorded at install). Run ... install again.` to the error log and exits. launchd then retries every 5 seconds until you run `install` again.
 
 `RunAtLoad` starts the server at once and at each later login. `KeepAlive` starts it again after an exit, at most once every 5 seconds (`ThrottleInterval`).
 
-### Status and logs
+### Logs
 
 ```
-launchctl print gui/$UID/local.firstmate-bridge
-launchctl kickstart -k gui/$UID/local.firstmate-bridge   # restart now
-tail -f <home>/Library/Logs/firstmate-bridge/bridge.out.log <home>/Library/Logs/firstmate-bridge/bridge.err.log
+tail -f ~/Library/Logs/firstmate-bridge/local.firstmate-bridge.out.log ~/Library/Logs/firstmate-bridge/local.firstmate-bridge.err.log
+launchctl kickstart -k gui/$UID/local.firstmate-bridge   # restart now, for example after a config change
 ```
 
-The server prints its address and port to `bridge.out.log` at start. Startup errors, such as a bad config, go to `bridge.err.log`.
+The server prints its address and port to the `.out.log` file at start. Startup errors, such as a bad config, go to the `.err.log` file.
 
 ### Open the page
 
-Every route returns 403 without a `Tailscale-User-Login` header that matches the allowlist. On this laptop, set `devLogin` in `bridge.config.yaml` to an allowlist entry and open `http://127.0.0.1:<port>`. Restart the agent with `kickstart -k` after each config change.
+Every route returns 403 without a `Tailscale-User-Login` header that matches the allowlist. On this laptop, set `devLogin` in `bridge.config.yaml` to an allowlist entry and open the address that `install` printed. Restart the agent with `kickstart -k` after each config change.
 
-### Uninstall
+### Second service on one machine
 
-```
-launchctl bootout gui/$UID/local.firstmate-bridge
-rm <home>/Library/LaunchAgents/local.firstmate-bridge.plist
-```
+Two environment variables let a test copy run next to the real one. `FIRSTMATE_BRIDGE_LABEL` sets the launchd label (default `local.firstmate-bridge`), and `FIRSTMATE_BRIDGE_CONFIG` sets the config file (default `bridge.config.yaml` in this directory). Set the same values for `install`, `status` and `uninstall`. Give the copy its own `port` and its own `homes`.
 
-The logs stay in `<home>/Library/Logs/firstmate-bridge/`. Remove that folder by hand if you want them gone.
+### Linux
+
+The Linux systemd unit above is still written by hand. A matching install command for Linux is a follow-up.

@@ -1,7 +1,7 @@
 ## 1. Service
 
 - [x] 1.1 The plist template with `RunAtLoad`, `KeepAlive`, `WorkingDirectory`, log paths and the `yarn start` command (`bridge-launchd-service`).
-- [x] 1.2 The macOS runbook section: install, status, logs and uninstall (`bridge-launchd-service`).
+- [x] 1.2 The macOS runbook section (the install commands move to `add-bridge-macos-install-command`) (`bridge-launchd-service`).
 
 ## 2. Delivery
 
