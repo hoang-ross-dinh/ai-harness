@@ -85,6 +85,9 @@ describe('markdown safety', () => {
       expect(h, bad).not.toContain('href=')
       expect(h, bad).toContain('label')
     }
+    expect(md('[x](javascript:alert(1)) end')).not.toMatch(/\)\s*\)/)
+    expect(parseInline('[x](javascript:alert(1)) end')).toEqual(['x', ' end'])
+    expect(md('[w](https://x.test/A_(b))')).toContain('href="https://x.test/A_(b)"')
     expect(md('[ok](https://x.test/a)')).toContain('href="https://x.test/a"')
     expect(md('[mail](mailto:a@x.test)')).toContain('href="mailto:a@x.test"')
     expect([safeHref('https://x.test'), safeHref('javascript:x'), safeHref('https://x.test/"onclick=')]).toEqual(['https://x.test', undefined, undefined])

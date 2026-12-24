@@ -55,10 +55,10 @@ export function parseInline(text: string, depth = 0): Inline[] {
       i += m[0].length
       continue
     }
-    if (ch === '[' && depth < MAX_DEPTH && (m = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(rest))) {
+    if (ch === '[' && depth < MAX_DEPTH && (m = /^\[([^\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/.exec(rest))) {
       flush()
       const href = safeHref(m[2]!)
-      // An unsafe target keeps its label as text and drops the target.
+      // The target may hold one level of parentheses, as in an address or in `javascript:alert(1)`. An unsafe target keeps its label as text.
       if (href) out.push({ t: 'a', href, c: parseInline(m[1]!, depth + 1) })
       else out.push(...parseInline(m[1]!, depth + 1))
       i += m[0].length
