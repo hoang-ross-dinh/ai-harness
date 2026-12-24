@@ -25,6 +25,7 @@ export interface BacklogTask {
   created?: string
   closed?: string
   hold?: Hold
+  description?: string // the body of a ticket kept outside the backlog, such as a beads issue. Markdown text, shown as it is stored.
   deps: Dep[]
 }
 
@@ -230,6 +231,7 @@ export interface Task {
   holdUntil?: string
   holdReason?: string
   jira?: { key: string; url?: string }
+  description?: string
   problem?: string
   context?: string
   options: BoardOption[]
@@ -345,6 +347,7 @@ export function buildTasks(homes: TaskHome[], recapText: unknown, opts: TaskOpti
       if (r.hold?.until) task.holdUntil = r.hold.until
       if (r.hold) task.holdReason = decodeHoldReason(r.hold.reason)
       if (ticket) task.jira = { key: ticket.code, ...(opts.jiraBase ? { url: opts.jiraBase + ticket.code } : {}) }
+      if (r.description) task.description = r.description
       if (item?.problem) task.problem = item.problem
       if (item?.context) task.context = item.context
       out.push(task)

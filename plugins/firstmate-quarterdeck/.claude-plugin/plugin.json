@@ -1,6 +1,6 @@
 {
   "name": "firstmate-quarterdeck",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Live read-only quarterdeck view of firstmate, second mates and workers",
   "author": { "name": "Hoang (Ross) Dinh" }
 }

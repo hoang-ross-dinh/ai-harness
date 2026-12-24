@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Fs } from '../server/crew/reader.js'
 import { childEnv } from '../server/proc.js'
-import { mapIssues, parseIssues, readBeads, runBd, type BdCall, type RunBd } from '../server/tasks/beads.js'
+import { DESCRIPTION_MAX, mapIssues, parseIssues, readBeads, runBd, type BdCall, type RunBd } from '../server/tasks/beads.js'
 import { createTaskReader } from '../server/tasks/reader.js'
 import { parseTasksToml } from '../server/tasks/toml.js'
 
@@ -108,6 +108,18 @@ describe('mapIssues', () => {
   it('never copies the comment store of an issue', () => {
     const marked = issue('t-c', { metadata: { tasks_axi: {}, bridge_comments: { secret: 'comment text' } } })
     expect(JSON.stringify(mapIssues([marked]))).not.toContain('comment text')
+  })
+
+  it('keeps the description as stored and leaves out notes and design', () => {
+    const [row] = mapIssues([issue('t-d', { description: '# Heading\n\nSome **bold** <b>text</b>', notes: 'private note', design: 'private design' })])
+    expect(row!.description).toBe('# Heading\n\nSome **bold** <b>text</b>')
+    expect(JSON.stringify(row)).not.toMatch(/private/)
+    expect('description' in mapIssues([issue('t-e')])[0]!).toBe(false)
+  })
+
+  it('cuts a very long description at the fixed size', () => {
+    const [row] = mapIssues([issue('t-l', { description: 'x'.repeat(DESCRIPTION_MAX + 50) })])
+    expect(row!.description).toHaveLength(DESCRIPTION_MAX)
   })
 })
 

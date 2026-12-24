@@ -25,6 +25,7 @@ export const runBd: RunBd = ({ binary, graph, home }) =>
     child.stdin?.end()
   })
 
+export const DESCRIPTION_MAX = 20_000
 const EDGE: Record<string, Dep['type']> = { blocks: 'blocked-by', 'parent-child': 'parent', 'discovered-from': 'discovered-from' }
 const STATE: Record<string, Section> = { closed: 'done', in_progress: 'in_flight' }
 const ORDER: Section[] = ['in_flight', 'queued', 'done']
@@ -64,6 +65,9 @@ function mapIssue(issue: unknown): Mapped | undefined {
     const to = str(obj(e).depends_on_id) ?? str(obj(e).id)
     if (type && to && SAFE_ID.test(to)) row.deps.push({ type, id: to })
   }
+  // The description is the ticket text the page shows as markdown. It is cut at a fixed size, because every poll carries it for each task.
+  // `notes`, `design` and the metadata of the comment store are left out on purpose.
+  if (str(i.description)) row.description = (i.description as string).slice(0, DESCRIPTION_MAX)
   if (str(m.kind)) row.kind = str(m.kind)
   if (str(m.repo)) row.repo = str(m.repo)
   // A row made outside tasks-axi has no flag: its own priority is the captain's. For a row of tasks-axi only a set priority counts.

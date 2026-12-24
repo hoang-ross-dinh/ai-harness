@@ -221,4 +221,11 @@ describe('buildTasks with parsed rows', () => {
     expect(two!.linked.blocks.map((t) => t.id)).toEqual(['r-one'])
     expect([one, two].some((t) => t!.id === 'ignored')).toBe(false)
   })
+
+  it('carries the description of a row and leaves it out when the row has none', () => {
+    const rows = [{ ...parseBacklog('## Queued\n- [ ] r-one - First row\n')[0]!, description: 'Some **bold** text' }, ...parseBacklog('## Queued\n- [ ] r-two - Second row\n')]
+    const [one, two] = buildTasks([{ rows, backlog: '', workers: [], status: {} }], undefined)
+    expect(one!.description).toBe('Some **bold** text')
+    expect('description' in two!).toBe(false)
+  })
 })
