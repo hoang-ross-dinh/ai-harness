@@ -32,7 +32,8 @@ describe('identity gate', () => {
 
 describe('identity gate with devLogin', () => {
   const app = createApp({ ...config, allowlist: ['captain-login', 'viewer-a'], devLogin: 'viewer-a' })
-  const get = (headers?: Record<string, string>) => app.request('/api/ping', { headers })
+  // The test request sets no Host header from the URL, so each request names its host.
+  const get = (headers?: Record<string, string>) => app.request('/api/ping', { headers: { Host: 'localhost:4000', ...headers } })
 
   it('serves a request that has no header', async () => {
     expect((await get()).status).toBe(200)
@@ -46,6 +47,35 @@ describe('identity gate with devLogin', () => {
   })
   it('keeps answering 403 without the header when devLogin is unset', async () => {
     expect((await createApp(config).request('/api/ping')).status).toBe(403)
+  })
+})
+
+// With devLogin a request without the header is served, so a page of another origin could read through DNS rebinding:
+// its own host name resolves to 127.0.0.1, and the browser sends that name in `Host`.
+describe('host check without the identity header', () => {
+  const app = createApp({ ...config, devLogin: 'captain-login' })
+  const REBIND = 'rebind.example.test:4000'
+  const paths = ['/api/ping', '/api/env', '/api/tasks', '/api/crew', '/api/crew/stream', '/api/settings/stream', '/', '/index.html', '/assets/x.js']
+  const req = (path: string, headers: Record<string, string>, method = 'GET') => app.request(path, { method, headers })
+
+  it.each(paths)('refuses a GET to %s with a host that is not loopback', async (p) => {
+    expect((await req(p, { Host: REBIND })).status).toBe(403)
+  })
+  it('refuses a HEAD with a host that is not loopback', async () => {
+    expect((await req('/api/ping', { Host: REBIND }, 'HEAD')).status).toBe(403)
+  })
+  it('refuses a request that has no Host header', async () => {
+    expect((await req('/api/ping', {})).status).toBe(403)
+  })
+  it.each(['localhost:4000', 'LOCALHOST:4000', '127.0.0.1:4000', '[::1]:4000', 'localhost'])('serves the loopback host %s', async (host) => {
+    expect((await req('/api/ping', { Host: host })).status).toBe(200)
+  })
+  it.each(['localhost.example.test:4000', '127.0.0.1.example.test:4000', '127.0.0.2:4000'])('refuses the look-alike host %s', async (host) => {
+    expect((await req('/api/ping', { Host: host })).status).toBe(403)
+  })
+  it('keeps serving a request with the identity header on any host', async () => {
+    expect((await req('/api/ping', { Host: 'box.example.test', [LOGIN]: 'captain-login' })).status).toBe(200)
+    expect((await req('/api/ping', { Host: 'box.example.test', [LOGIN]: 'other-login' })).status).toBe(403)
   })
 })
 

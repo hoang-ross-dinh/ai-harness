@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 
 // The identity gate and the loopback bind do not stop a web page of another origin from posting to 127.0.0.1 when `devLogin` stands in
 // for the Tailscale header. This guard covers every request that changes something. A request passes only when all five checks hold:
@@ -8,9 +8,17 @@ import type { MiddlewareHandler } from 'hono'
 //  4. The request has `X-Bridge-Write: 1`. A page of another origin cannot add a custom header without a preflight, and the server
 //     answers no preflight with a CORS header, so this check alone stops a cross-origin fetch.
 //  5. Without the Tailscale header, the host is a loopback name. This stops DNS rebinding, where the page origin and host match.
+//     `hostGuard` applies this check alone to every other request.
 export const WRITE_HEADER = 'X-Bridge-Write'
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 const hostName = (host: string) => host.replace(/:\d+$/, '').toLowerCase()
+const loopbackOk = (c: Context) => c.req.header('Tailscale-User-Login') !== undefined || LOOPBACK.has(hostName(c.req.header('Host') ?? ''))
+
+// The same check for every request, reads included. Without it a page of another origin could read the task list through DNS
+// rebinding while `devLogin` is set: the read passes the gate and the write guard never sees a GET.
+export function hostGuard(): MiddlewareHandler {
+  return async (c, next) => (loopbackOk(c) ? next() : c.text('Forbidden', 403))
+}
 
 export function writeGuard(): MiddlewareHandler {
   return async (c, next) => {
@@ -31,8 +39,7 @@ export function writeGuard(): MiddlewareHandler {
     const length = h('Content-Length')
     const hasBody = (length !== undefined && length !== '0') || h('Transfer-Encoding') !== undefined
     const jsonOk = !(type !== undefined || hasBody) || /^application\/json\s*(;|$)/i.test(type ?? '')
-    const loopbackOk = h('Tailscale-User-Login') !== undefined || LOOPBACK.has(hostName(host))
-    const ok = sameOrigin && (site === undefined || site === 'same-origin' || site === 'none') && jsonOk && h(WRITE_HEADER) === '1' && loopbackOk
+    const ok = sameOrigin && (site === undefined || site === 'same-origin' || site === 'none') && jsonOk && h(WRITE_HEADER) === '1' && loopbackOk(c)
     return ok ? next() : c.json({ error: { code: 'forbidden', message: 'The request does not come from the Bridge page.' } }, 403)
   }
 }

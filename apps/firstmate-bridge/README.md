@@ -148,12 +148,13 @@ The Bridge never writes a beads store or a firstmate queue. Each write runs the 
 
 The command exit codes map to HTTP codes: 2 to 400, 3 and 5 to 409, 4 to 404, and a failure, a timeout or an unreadable answer to 502 with a fixed message. The page polls `GET /api/tasks`, which runs one `list` call of the command for each home with comments.
 
-Every write route (any request other than GET or HEAD under `/api`) also passes a write guard. The guard refuses with 403 unless all of these hold: the `Origin` header, when present, matches `Host`. `Sec-Fetch-Site` is `same-origin` or `none`. A request body is `application/json`. The header `X-Bridge-Write: 1` is present. A request without `Tailscale-User-Login` comes to a loopback `Host`. A page of another origin can therefore not add a comment or Send.
+Every write route (any request other than GET or HEAD under `/api`) also passes a write guard. The guard refuses with 403 unless all of these hold: the `Origin` header, when present, matches `Host`. `Sec-Fetch-Site` is `same-origin` or `none`. A request body is `application/json`. The header `X-Bridge-Write: 1` is present. A request without `Tailscale-User-Login` comes to a loopback `Host` (the Access section applies the same check to reads). A page of another origin can therefore not add a comment or Send.
 
 ## Access
 
 - The server binds `127.0.0.1` only. The address is fixed in code.
 - Every route returns 403 unless `Tailscale-User-Login` exactly matches an allowlist entry.
+- A request without `Tailscale-User-Login` also gets 403 unless its `Host` is `localhost`, `127.0.0.1` or `[::1]`. This applies to every method (GET and HEAD too), the event streams and the static files. Without it, a web page that the operator visits could read the task list through DNS rebinding while `devLogin` is set. A request with the header is not affected, so the box behind `tailscale serve` works as before.
 - `devLogin` (or `--dev-login`) is for local viewing in a plain browser only. A request without the header is then treated as that login, and the server prints a warning at start. A request with the header still uses the header value. Do not set it on a shared box.
 - The server makes no network request, and the web part loads nothing from a third-party host. It starts `tmux`, `bd` and the comment command as local child processes with a fixed environment.
 
