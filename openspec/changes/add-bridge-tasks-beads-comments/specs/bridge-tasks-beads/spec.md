@@ -1,0 +1,100 @@
+## ADDED Requirements
+
+### Requirement: Home backend
+The server SHALL read the backend of a home from the root `backend` key of `<home>/.tasks.toml` and from no other source. The server SHALL treat a home as a beads home only WHEN that key is `beads`.
+
+#### Scenario: Beads home
+- **WHEN** `<home>/.tasks.toml` has the root key `backend = "beads"`
+- **THEN** the server reads the tasks of that home from its beads graph
+
+#### Scenario: Markdown home
+- **WHEN** the file is missing, or its root `backend` key is another value
+- **THEN** the server reads `data/backlog.md` of that home, as before
+
+#### Scenario: Backend set elsewhere
+- **WHEN** the environment or a user config names the beads backend and `<home>/.tasks.toml` does not
+- **THEN** the server reads the home as a markdown home
+
+### Requirement: Beads read
+WHEN a home is a beads home, the server SHALL read its tasks with `bd --readonly list --all --json -n 0`, run in the home folder, with `BEADS_DIR` set to the graph of `[beads] path` (a relative path resolves against the home folder). The server SHALL build the child environment itself and SHALL NOT pass its own `BEADS_DIR`. The server SHALL NOT write the graph.
+
+#### Scenario: Ambient graph variable
+- **WHEN** the server process has `BEADS_DIR` set to another graph
+- **THEN** the `bd` child receives the graph of the home
+
+#### Scenario: Warning before the JSON
+- **WHEN** `bd` prints text before the first `[` of its output
+- **THEN** the server ignores that text and parses the JSON
+
+#### Scenario: Failed read
+- **WHEN** `bd` is missing, exits with an error, times out, or prints text that is not JSON
+- **THEN** the home has no task and `errors` names `<home>.beads`
+
+#### Scenario: No fallback
+- **WHEN** a beads home fails to read and `data/backlog.md` exists in it
+- **THEN** the list does not show tasks from that file
+
+### Requirement: Issue mapping
+The server SHALL map each beads issue to the task model with these rules. A `closed` status is Done, `in_progress` is In flight and any other status is Queued. The kind, repo, hold and links come from `metadata.tasks_axi`. The priority comes from `priority` only WHEN `tasks_axi.priority_set` is true or the issue has no `tasks_axi` metadata. Each `blocks` edge is a `blocked-by` dependency, each `parent-child` edge is a `parent` dependency and each `discovered-from` edge is itself. The server SHALL drop an issue whose `tasks_axi.archived` is true. The payload SHALL NOT hold the issue body or the `bridge_comments` metadata.
+
+#### Scenario: State
+- **WHEN** issues have the statuses `open`, `in_progress` and `closed`
+- **THEN** their tasks are Queued, In flight and Done
+
+#### Scenario: Captain hold
+- **WHEN** an open issue has the hold kind `captain`
+- **THEN** its task is held for the captain, with the hold reason and the hold-until date
+
+#### Scenario: Priority set by a person
+- **WHEN** an issue has `tasks_axi` metadata without `priority_set`
+- **THEN** its task has no priority
+
+#### Scenario: Priority of a foreign issue
+- **WHEN** an issue has no `tasks_axi` metadata and `priority` 1
+- **THEN** its task has priority 1
+
+#### Scenario: Pull request link
+- **WHEN** an issue has a `tasks_axi` link of kind `pr`
+- **THEN** its task lists that URL as an MR reference
+
+#### Scenario: Dependency
+- **WHEN** issue B has a `blocks` edge to issue A
+- **THEN** task B is blocked by task A and task A blocks task B
+
+#### Scenario: Archived issue
+- **WHEN** an issue has `tasks_axi.archived` true
+- **THEN** the list does not hold it
+
+#### Scenario: Group order
+- **WHEN** the list holds several tasks in one group
+- **THEN** In flight and Done tasks are newest first and Queued tasks are oldest first
+
+### Requirement: Comment capability
+The server SHALL report for each home whether comments work there. Comments SHALL be on WHEN the home is a beads home and `<home>/bin/fm-bridge-comments.sh` is an executable regular file. Otherwise comments SHALL be off, with the reason `not-beads` or `no-script`.
+
+#### Scenario: Script missing
+- **WHEN** a beads home has no `bin/fm-bridge-comments.sh`
+- **THEN** its tasks list, its comments are off with the reason `no-script`, and no comment route runs for it
+
+#### Scenario: Script not executable
+- **WHEN** the file exists without the execute bit
+- **THEN** its comments are off with the reason `no-script`
+
+#### Scenario: Markdown home
+- **WHEN** a home is a markdown home
+- **THEN** its comments are off with the reason `not-beads`
+
+### Requirement: Tasks payload
+`GET /api/tasks` SHALL answer `{ envId, tasks, homes, errors }`. Each task SHALL name its home. For a home with comments on, each of its tasks SHALL carry `comments` with the count of open threads and the count of unsent comments. Each entry of `homes` SHALL hold the home id, its label, `comments` as on or off with the reason, and WHEN comments are on the count of unsent comments.
+
+#### Scenario: Counts
+- **WHEN** a task has two open threads and one saved comment
+- **THEN** its `comments` is `{ open: 2, unsent: 1 }` and its home counts one unsent comment
+
+#### Scenario: Main home id
+- **WHEN** the main home has a second-mate list
+- **THEN** its tasks have the home id `_main`
+
+#### Scenario: Comment read fails
+- **WHEN** the script fails for one home
+- **THEN** that home shows no counts, its tasks still list, and `errors` names `<home>.comments`
