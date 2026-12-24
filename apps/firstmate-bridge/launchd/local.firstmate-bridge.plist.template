@@ -3,25 +3,31 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>local.firstmate-bridge</string>
+	<string>__LABEL__</string>
 
-	<!-- Same command as the README: yarn start applies the migrations, then runs the compiled server.
+	<!-- The start script, not yarn: macOS lists a background item by the name of this program.
+	     The script runs `yarn start`, which applies the migrations and then runs the compiled server.
 	     The server binds 127.0.0.1 in code. No key here can change that. -->
 	<key>ProgramArguments</key>
 	<array>
-		<string>__NODE_PATH__/yarn</string>
+		<string>__SCRIPT__</string>
 		<string>start</string>
 	</array>
 
-	<!-- The server finds bridge.config.yaml in its working directory. -->
+	<!-- The server finds its files relative to the app directory. -->
 	<key>WorkingDirectory</key>
 	<string>__APP_DIR__</string>
 
-	<!-- launchd gives a job a minimal PATH. yarn needs node on it. -->
+	<!-- launchd gives a job a minimal PATH. The install records the node folder it found.
+	     bd, jq and tmux are Homebrew tools that the server starts as child processes. -->
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>__NODE_PATH__:/usr/local/bin:/usr/bin:/bin</string>
+		<string>__NODE_DIR__:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+		<key>FIRSTMATE_BRIDGE_NODE_DIR</key>
+		<string>__NODE_DIR__</string>
+		<key>FIRSTMATE_BRIDGE_CONFIG</key>
+		<string>__CONFIG__</string>
 	</dict>
 
 	<key>RunAtLoad</key>
@@ -34,8 +40,8 @@
 
 	<!-- launchd does not create the log folder and does not expand ~ or $HOME. -->
 	<key>StandardOutPath</key>
-	<string>__HOME__/Library/Logs/firstmate-bridge/bridge.out.log</string>
+	<string>__LOG_DIR__/__LABEL__.out.log</string>
 	<key>StandardErrorPath</key>
-	<string>__HOME__/Library/Logs/firstmate-bridge/bridge.err.log</string>
+	<string>__LOG_DIR__/__LABEL__.err.log</string>
 </dict>
 </plist>
