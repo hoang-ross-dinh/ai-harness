@@ -4,7 +4,7 @@ import { parseConfig } from '../server/config.js'
 import { envInfo } from '../server/env.js'
 
 const config = (over: Record<string, unknown> = {}) => parseConfig({ hostLabel: 'box-a', port: 0, allowlist: ['captain-login'], homes: ['/h/main', '/h/other'], ...over })
-const login = { 'Tailscale-User-Login': 'captain-login' }
+const login = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login' }
 
 describe('GET /api/env', () => {
   it('returns the environment id, the host label and the home list', async () => {

@@ -41,6 +41,7 @@ Flags replace single values and are checked like file values. Example: `yarn sta
 | `port` | TCP port on `127.0.0.1` |
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
 | `homes` | Absolute paths of the firstmate homes. The first is the main home: its `data/secondmates.md` names the deck homes |
+| `tailnetHost` | Optional. The host name that `tailscale serve` forwards in the `Host` header, such as `box.tailnet.example.test`, without scheme, port or path. Set it on a box behind the forward. Without it only a loopback `Host` is served |
 | `jiraBase` | Optional. An `https://` prefix, such as `https://jira.example.test/browse/`. The Tasks page links a Jira key as this prefix plus the key. Without it the key shows as text. The page never calls Jira |
 | `devLogin` | Optional. For local viewing only. A request without `Tailscale-User-Login` is treated as this login. It must match an allowlist entry. Never set it on a shared box |
 
@@ -148,12 +149,13 @@ The Bridge never writes a beads store or a firstmate queue. Each write runs the 
 
 The command exit codes map to HTTP codes: 2 to 400, 3 and 5 to 409, 4 to 404, and a failure, a timeout or an unreadable answer to 502 with a fixed message. The page polls `GET /api/tasks`, which runs one `list` call of the command for each home with comments.
 
-Every write route (any request other than GET or HEAD under `/api`) also passes a write guard. The guard refuses with 403 unless all of these hold: the `Origin` header, when present, matches `Host`. `Sec-Fetch-Site` is `same-origin` or `none`. A request body is `application/json`. The header `X-Bridge-Write: 1` is present. A request without `Tailscale-User-Login` comes to a loopback `Host`. A page of another origin can therefore not add a comment or Send.
+Every write route (any request other than GET or HEAD under `/api`) also passes a write guard. The guard refuses with 403 unless all of these hold: the `Origin` header, when present, matches `Host`. `Sec-Fetch-Site` is `same-origin` or `none`. A request body is `application/json`. The header `X-Bridge-Write: 1` is present. The `Host` check of the Access section applies to every request, writes included. A page of another origin can therefore not add a comment or Send.
 
 ## Access
 
 - The server binds `127.0.0.1` only. The address is fixed in code.
 - Every route returns 403 unless `Tailscale-User-Login` exactly matches an allowlist entry.
+- Every request gets 403 unless its `Host` is `localhost`, `127.0.0.1` or `[::1]`, or equals `tailnetHost`. This applies with or without `Tailscale-User-Login`, to every method (GET and HEAD too), the event streams and the static files. A web page that the operator visits can rebind its own host name to `127.0.0.1`. Its script is then same-origin, so it can read the task list and can set `Tailscale-User-Login` itself. Only the `Host` check stops it. Without `tailnetHost`, only a loopback `Host` is served.
 - `devLogin` (or `--dev-login`) is for local viewing in a plain browser only. A request without the header is then treated as that login, and the server prints a warning at start. A request with the header still uses the header value. Do not set it on a shared box.
 - The server makes no network request, and the web part loads nothing from a third-party host. It starts `tmux`, `bd` and the comment command as local child processes with a fixed environment.
 
@@ -216,7 +218,9 @@ The server binds `127.0.0.1` only. No other address can reach it. The Tailscale 
 tailscale serve --bg --https=<port>
 ```
 
-Then open `https://<box>:<port>` from a device on the same tailnet. The forward adds the `Tailscale-User-Login` header that the server checks.
+Then open `https://<box>:<port>` from a device on the same tailnet. The forward adds the `Tailscale-User-Login` header that the server checks. It also passes the tailnet name of `<box>` in the `Host` header.
+
+Set that name as `tailnetHost` in `bridge.config.yaml`, then restart the service. Use the full name, for example `box.tailnet.example.test`. Without `tailnetHost`, the server answers 403 to every request that comes through the forward, because only a loopback `Host` is served. The header does not replace this check: a web page that uses DNS rebinding can set the header itself.
 
 ### Allowlist
 

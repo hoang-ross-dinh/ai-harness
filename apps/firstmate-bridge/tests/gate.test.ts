@@ -10,7 +10,8 @@ const LOGIN = 'Tailscale-User-Login'
 
 describe('identity gate', () => {
   const app = createApp(config)
-  const get = (path: string, headers?: Record<string, string>) => app.request(path, { headers })
+  // The test request sets no Host header from the URL, and the host check refuses a missing one.
+  const get = (path: string, headers?: Record<string, string>) => app.request(path, { headers: { Host: 'localhost:4000', ...headers } })
 
   it('answers 403 without the header', async () => {
     expect((await get('/api/ping')).status).toBe(403)
@@ -32,7 +33,8 @@ describe('identity gate', () => {
 
 describe('identity gate with devLogin', () => {
   const app = createApp({ ...config, allowlist: ['captain-login', 'viewer-a'], devLogin: 'viewer-a' })
-  const get = (headers?: Record<string, string>) => app.request('/api/ping', { headers })
+  // The test request sets no Host header from the URL, so each request names its host.
+  const get = (headers?: Record<string, string>) => app.request('/api/ping', { headers: { Host: 'localhost:4000', ...headers } })
 
   it('serves a request that has no header', async () => {
     expect((await get()).status).toBe(200)
@@ -46,6 +48,74 @@ describe('identity gate with devLogin', () => {
   })
   it('keeps answering 403 without the header when devLogin is unset', async () => {
     expect((await createApp(config).request('/api/ping')).status).toBe(403)
+  })
+})
+
+// With devLogin a request without the header is served, so a page of another origin could read through DNS rebinding:
+// its own host name resolves to 127.0.0.1, and the browser sends that name in `Host`.
+describe('host check without the identity header', () => {
+  const app = createApp({ ...config, devLogin: 'captain-login' })
+  const REBIND = 'rebind.example.test:4000'
+  const paths = ['/api/ping', '/api/env', '/api/tasks', '/api/crew', '/api/crew/stream', '/api/settings/stream', '/', '/index.html', '/assets/x.js']
+  const req = (path: string, headers: Record<string, string>, method = 'GET') => app.request(path, { method, headers })
+
+  it.each(paths)('refuses a GET to %s with a host that is not loopback', async (p) => {
+    expect((await req(p, { Host: REBIND })).status).toBe(403)
+  })
+  it('refuses a HEAD with a host that is not loopback', async () => {
+    expect((await req('/api/ping', { Host: REBIND }, 'HEAD')).status).toBe(403)
+  })
+  it('refuses a request that has no Host header', async () => {
+    expect((await req('/api/ping', {})).status).toBe(403)
+  })
+  it.each(['localhost:4000', 'LOCALHOST:4000', '127.0.0.1:4000', '[::1]:4000', 'localhost'])('serves the loopback host %s', async (host) => {
+    expect((await req('/api/ping', { Host: host })).status).toBe(200)
+  })
+  it.each(['localhost.example.test:4000', '127.0.0.1.example.test:4000', '127.0.0.2:4000'])('refuses the look-alike host %s', async (host) => {
+    expect((await req('/api/ping', { Host: host })).status).toBe(403)
+  })
+})
+
+// A rebound page is same-origin with the Bridge, so its script can set `Tailscale-User-Login` itself. The header proves nothing about
+// the Host, so a request with the header needs the same host check.
+describe('host check with the identity header', () => {
+  const REBIND = 'rebind.example.test:4000'
+  const TAILNET = 'box.tailnet.example.test'
+  const req = (a: ReturnType<typeof createApp>, path: string, headers: Record<string, string>, method = 'GET') => a.request(path, { method, headers: { [LOGIN]: 'captain-login', ...headers } })
+
+  describe.each([['devLogin set', { devLogin: 'captain-login' }], ['devLogin unset', {}]])('%s, no tailnetHost', (_n, extra) => {
+    const app = createApp({ ...config, ...extra })
+    it.each(['/api/ping', '/api/tasks', '/api/crew/stream', '/'])('refuses a GET to %s with a rebound host and the header', async (p) => {
+      expect((await req(app, p, { Host: REBIND })).status).toBe(403)
+    })
+    it('refuses a rebound host that forges the write headers', async () => {
+      const headers = { Host: REBIND, Origin: `http://${REBIND}`, 'X-Bridge-Write': '1', 'content-type': 'application/json' }
+      expect((await app.request('/api/settings', { method: 'PUT', headers: { [LOGIN]: 'captain-login', ...headers }, body: '{}' })).status).toBe(403)
+    })
+    it('refuses the tailnet name, because none is configured', async () => {
+      expect((await req(app, '/api/ping', { Host: TAILNET })).status).toBe(403)
+    })
+    it('serves the loopback host with the header', async () => {
+      expect((await req(app, '/api/ping', { Host: 'localhost:4000' })).status).toBe(200)
+    })
+    it('still refuses an identity outside the allowlist on a loopback host', async () => {
+      expect((await req(app, '/api/ping', { Host: 'localhost:4000', [LOGIN]: 'other-login' })).status).toBe(403)
+    })
+  })
+
+  describe('with tailnetHost', () => {
+    const app = createApp({ ...config, devLogin: 'captain-login', tailnetHost: TAILNET })
+    it.each([TAILNET, `${TAILNET}:4000`, TAILNET.toUpperCase()])('serves the tailnet host %s, with or without the header', async (host) => {
+      expect((await req(app, '/api/ping', { Host: host })).status).toBe(200)
+      expect((await app.request('/api/ping', { headers: { Host: host } })).status).toBe(200)
+    })
+    it.each([REBIND, `evil.${TAILNET}`, `${TAILNET}.example.test`, 'tailnet.example.test'])('refuses %s', async (host) => {
+      expect((await req(app, '/api/ping', { Host: host })).status).toBe(403)
+      expect((await app.request('/api/ping', { headers: { Host: host } })).status).toBe(403)
+    })
+    it('still serves the loopback host', async () => {
+      expect((await req(app, '/api/ping', { Host: '127.0.0.1:4000' })).status).toBe(200)
+    })
   })
 })
 

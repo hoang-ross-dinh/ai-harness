@@ -5,6 +5,9 @@ allowlist:
   - <login>
 homes:
   - <home-path>
+# Optional. The host name that `tailscale serve` forwards in the Host header, such as box.tailnet.example.test.
+# Without it the server serves only localhost, 127.0.0.1 and [::1], so a request through the forward gets 403.
+# tailnetHost: <tailnet-host>
 # Optional, for local viewing in a plain browser only. A request without Tailscale-User-Login is treated as this login.
 # It must match an allowlist entry. Never set it on a shared machine.
 # devLogin: <login>
