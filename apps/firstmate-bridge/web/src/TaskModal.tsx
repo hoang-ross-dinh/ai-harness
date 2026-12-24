@@ -5,6 +5,7 @@
 import { Button, Flex, Modal, Tag, Tooltip, Typography, theme } from 'antd'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CommentsPanel } from './CommentsSection'
+import { Markdown } from './Markdown'
 import { ChevronIcon, CloseIcon } from './icons'
 import { atText, isWebUrl, priorityWord, STATE_LOOK, STATE_WORDS, taskHash, TYPE_HINT, type HomeInfo, type Task } from './tasks'
 import { MONO } from './theme'
@@ -26,7 +27,8 @@ export function useSheet(): boolean {
   return sheet
 }
 
-// Text from the records goes through React text only, never through HTML, so markup in a field shows as characters.
+// Text from the records goes through React text only, never through HTML, so markup in a field shows as characters. The ticket text
+// is drawn as markdown by `Markdown`, which keeps that rule.
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title} style={{ marginTop: 20 }}>
     <Typography.Title level={5} style={{ margin: '0 0 8px', fontSize: 12, letterSpacing: '.06em', textTransform: 'uppercase' }}>
@@ -36,7 +38,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 )
 const None = ({ children }: { children: ReactNode }) => <Typography.Text type="secondary">{children}</Typography.Text>
-const Prose = ({ text }: { text: string }) => <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Typography.Paragraph>
+const Prose = ({ text }: { text: string }) => <Markdown text={text} />
 
 const External = ({ href, children }: { href: string; children: ReactNode }) => (
   <a href={href} target="_blank" rel="noopener noreferrer">
@@ -188,6 +190,7 @@ export function TaskDetail({ task, place, sheet, onClose, onLinked, comments, ti
   )
   const sections = (
     <>
+      {task.description && <Section title="Description"><Prose text={task.description} /></Section>}
       <Section title="Problem">{task.problem ? <Prose text={task.problem} /> : <None>No problem statement yet.</None>}</Section>
       <Section title="Context">{task.context ? <Prose text={task.context} /> : <None>No context yet.</None>}</Section>
       <Section title="Options">

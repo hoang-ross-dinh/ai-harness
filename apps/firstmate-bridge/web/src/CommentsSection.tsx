@@ -5,6 +5,7 @@ import { Alert, Button, Flex, Input, Spin, Tag, Typography, theme } from 'antd'
 import { useRef, useState } from 'react'
 import { addComment, canDelete, canEdit, clock, countThreads, deleteComment, editComment, OFF_WORDS, plural, setThreadStatus, useCommentWrite, useThreads, type Comment, type Thread } from './comments'
 import { DiskIcon, PlaneIcon } from './icons'
+import { Markdown } from './Markdown'
 import type { HomeInfo } from './tasks'
 
 export const NO_COMMENTS = 'No comments yet.'
@@ -96,7 +97,9 @@ function CommentItem({ c, replies, actions }: { c: Comment; replies: number; act
           />
         </div>
       ) : (
-        <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0', overflowWrap: 'anywhere' }}>{c.text}</Typography.Paragraph>
+        <div style={{ margin: '6px 0 0' }}>
+          <Markdown text={c.text} gap={6} />
+        </div>
       )}
       {!editing && (canEdit(c) || canDelete(c, replies)) && (
         <Flex gap={4} style={{ marginTop: 4 }}>

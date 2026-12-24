@@ -6,6 +6,7 @@ import { Alert, Button, Flex, Modal, Spin, Typography, theme } from 'antd'
 import { useState } from 'react'
 import { fetchUnsent, mateWords, NOTHING_UNSENT, plural, sendHome, sendHomes, sendLabel, sentLine, unsentKey, type SendResult, type Unsent } from './comments'
 import { PlaneIcon } from './icons'
+import { Markdown } from './Markdown'
 import { tasksKey, type HomeInfo } from './tasks'
 import { MONO } from './theme'
 
@@ -87,10 +88,10 @@ export function SendPanelView({ home, unsent, loading, loadError, sending, sendE
           </Typography.Text>
           <ul style={{ margin: '4px 0 0', paddingInlineStart: 20 }}>
             {t.comments.map((c) => (
-              <li key={c.id} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              <li key={c.id} style={{ overflowWrap: 'anywhere' }}>
                 {c.kind === 'reply' ? 'Reply: ' : ''}
                 {sending ? <Typography.Text type="secondary">Sending · </Typography.Text> : null}
-                {c.text}
+                <Markdown text={c.text} gap={4} inline />
               </li>
             ))}
           </ul>
