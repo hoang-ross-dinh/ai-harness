@@ -1,10 +1,12 @@
 // The task modal: a header bar (position, previous, next, Close), a main column and the Details bar. Under 900 px it fills the window
-// as a sheet, and the Details bar moves below the title as a block that starts closed. Everything is read-only.
+// as a sheet, and the Details bar moves below the title as a block that starts closed. The task data is read-only. The Comments
+// section is the one place where the page writes, and only through the comment routes of the server.
 // `TaskDetail` is pure on its props, so a test renders it without the antd portal.
 import { Button, Flex, Modal, Tag, Tooltip, Typography, theme } from 'antd'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { CommentsPanel } from './CommentsSection'
 import { ChevronIcon, CloseIcon } from './icons'
-import { atText, isWebUrl, priorityWord, STATE_LOOK, STATE_WORDS, taskHash, TYPE_HINT, type Task } from './tasks'
+import { atText, isWebUrl, priorityWord, STATE_LOOK, STATE_WORDS, taskHash, TYPE_HINT, type HomeInfo, type Task } from './tasks'
 import { MONO } from './theme'
 import type { Ref as TaskLink, TaskRef } from '../../server/crew/records/record-tasks'
 
@@ -155,11 +157,13 @@ export interface TaskDetailProps {
   sheet: boolean
   onClose: () => void
   onLinked: OnLinked
+  // The Comments section, drawn between Linked work items and History. Left out when a caller passes none.
+  comments?: ReactNode
   titleRef?: RefObject<HTMLHeadingElement | null>
   bodyRef?: RefObject<HTMLDivElement | null>
 }
 
-export function TaskDetail({ task, place, sheet, onClose, onLinked, titleRef, bodyRef }: TaskDetailProps) {
+export function TaskDetail({ task, place, sheet, onClose, onLinked, comments, titleRef, bodyRef }: TaskDetailProps) {
   const { token } = theme.useToken()
   const linkedCount = task.linked.blockedBy.length + task.linked.blocks.length + task.linked.subItems.length
   const head = (
@@ -259,6 +263,7 @@ export function TaskDetail({ task, place, sheet, onClose, onLinked, titleRef, bo
           <None>This task has no linked work items.</None>
         )}
       </Section>
+      {comments !== undefined && <Section title="Comments">{comments}</Section>}
       <Section title="History">
         {task.history.length ? (
           <ol style={{ margin: 0, paddingInlineStart: 20 }}>
@@ -307,14 +312,15 @@ export function TaskDetail({ task, place, sheet, onClose, onLinked, titleRef, bo
   )
 }
 
-export interface TaskModalProps extends Omit<TaskDetailProps, 'sheet' | 'task' | 'titleRef' | 'bodyRef' | 'onLinked'> {
+export interface TaskModalProps extends Omit<TaskDetailProps, 'sheet' | 'task' | 'titleRef' | 'bodyRef' | 'onLinked' | 'comments'> {
   task?: Task
+  homes?: readonly HomeInfo[]
   afterClose: () => void
 }
 
 // The antd modal gives the focus trap, Esc and the body scroll lock. The hash is the source of truth: Esc and Close only ask the
 // page to set `#/tasks`, and the modal closes when the page drops the task.
-export function TaskModal({ task, place, onClose, afterClose }: TaskModalProps) {
+export function TaskModal({ task, homes = [], place, onClose, afterClose }: TaskModalProps) {
   const sheet = useSheet()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -349,6 +355,7 @@ export function TaskModal({ task, place, onClose, afterClose }: TaskModalProps) 
           onClose={onClose}
           // The link itself sets the hash. The title takes focus after the page draws the new task.
           onLinked={() => requestAnimationFrame(() => titleRef.current?.focus())}
+          comments={<CommentsPanel key={shown.key} taskKey={shown.key} home={homes.find((h) => h.id === shown.home)} />}
           titleRef={titleRef}
           bodyRef={bodyRef}
         />

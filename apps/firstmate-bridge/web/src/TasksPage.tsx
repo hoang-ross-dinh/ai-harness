@@ -1,15 +1,20 @@
-// The Tasks page: a read-only list of the backlog tasks, grouped by state, with search and filters, and the task modal.
+// The Tasks page: a list of the tasks, grouped by state, with search and filters, the task modal and the Send bar of the comments.
+// The task data is read-only. Only comments are written, through the routes of the server.
 // The hash is the source of truth for the open task: `#/tasks/<key>` opens it and `#/tasks` closes it, so a link and the back
 // button work the same as a click.
 import { Alert, Button, Card, Divider, Empty, Flex, Input, Select, Spin, Tag, Typography, theme } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { CommentIcon, DiskIcon } from './icons'
 import { PageStatus, type Connection } from './PageToolbar'
+import { SendBar } from './SendBar'
 import { PageBody } from './Shell'
 import { TaskModal } from './TaskModal'
 import { countBy, groupTasks, isFiltered, keyOfHash, matches, matesOf, NO_FILTERS, placeOf, STATE_LOOK, STATE_ORDER, STATE_WORDS, tagsOf, taskHash, TASKS_HASH, useTasks, visibleTasks, type Filters, type Task, type TasksPayload } from './tasks'
 import { MONO } from './theme'
 
 export const READ_ONLY_NOTE = 'Bridge reads the task data from the home records and changes nothing.'
+// Shown instead when a home has comments: they are the one thing that the page saves.
+export const COMMENT_NOTE = 'Comments are saved with the task. You send them to the second mate in one message.'
 const ALL_MATES = '' // the Select value of "All second mates"
 
 const isTextField = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
@@ -48,6 +53,18 @@ export function TaskRow({ task }: { task: Task }) {
           {task.holdUntil && task.state === 'held' && <Typography.Text type="secondary">until {task.holdUntil}</Typography.Text>}
         </Flex>
       </Flex>
+      {task.comments && (
+        <Flex vertical gap={4} align="flex-end" justify="center" style={{ flex: 'none' }} data-row-comments>
+          <Typography.Text type="secondary">
+            <CommentIcon /> {task.comments.open} open
+          </Typography.Text>
+          {task.comments.unsent > 0 && (
+            <Typography.Text type="secondary">
+              <DiskIcon /> {task.comments.unsent} unsent
+            </Typography.Text>
+          )}
+        </Flex>
+      )}
       {task.waiting && (
         <Tag color="gold" style={{ margin: 0, alignSelf: 'center' }}>
           Waiting for you
@@ -147,6 +164,7 @@ export interface TasksViewProps {
 export function TasksView({ hash, payload, loading, error, updated, onRetry }: TasksViewProps) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const tasks = useMemo(() => payload?.tasks ?? [], [payload])
+  const commentHomes = payload?.homes.some((h) => h.comments === 'on') ?? false
   const visible = useMemo(() => visibleTasks(tasks, filters), [tasks, filters])
   const key = keyOfHash(hash)
   const open = key === undefined ? undefined : tasks.find((t) => t.key === key)
@@ -224,12 +242,13 @@ export function TasksView({ hash, payload, loading, error, updated, onRetry }: T
             Tasks
           </Typography.Title>
           {(payload || error) && <PageStatus connection={connection} updated={updated} paused={false} />}
-          <Alert type="info" showIcon title="Task data is read-only." description={READ_ONLY_NOTE} />
+          <Alert type="info" showIcon title="Task data is read-only." description={commentHomes ? COMMENT_NOTE : READ_ONLY_NOTE} />
+          {commentHomes && payload && <SendBar homes={payload.homes} />}
         </Flex>
         <Divider style={{ margin: 0 }} />
         {body}
       </Card>
-      <TaskModal task={open} place={place} onClose={() => (window.location.hash = TASKS_HASH)} afterClose={afterClose} />
+      <TaskModal task={open} homes={payload?.homes} place={place} onClose={() => (window.location.hash = TASKS_HASH)} afterClose={afterClose} />
     </PageBody>
   )
 }

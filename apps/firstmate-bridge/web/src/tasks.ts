@@ -2,13 +2,29 @@
 // The page only draws what these return, so the logic is tested without a browser.
 import { useQuery } from '@tanstack/react-query'
 import { REFRESH_MS } from '../../server/settings/choices'
-import type { Task, TaskState } from '../../server/crew/records/record-tasks'
+import type { Task as RecordTask, TaskState } from '../../server/crew/records/record-tasks'
 import { TASKS_HASH } from './routes'
 import { useSettings } from './settings'
 
 export { TASKS_HASH }
 
-export type { Task, TaskState }
+export type { TaskState }
+
+// The counts of a task of a home with comments: the open threads and the comments that a Send has not posted.
+export interface TaskCounts {
+  open: number
+  unsent: number
+}
+// A task as the server lists it: the record model, the id of its home and, for a comment home, its counts.
+export type Task = RecordTask & { home?: string; comments?: TaskCounts }
+// A home of the list. `unsent` is there only for a home with comments on.
+export interface HomeInfo {
+  id: string
+  label: string
+  comments: 'on' | 'off'
+  reason?: 'not-beads' | 'no-script'
+  unsent?: number
+}
 
 export const taskHash = (key: string) => `${TASKS_HASH}/${key}`
 // The key of the open task, or undefined on the list. A key never names a path: the page only compares it with the keys of the list.
@@ -24,6 +40,7 @@ export function keyOfHash(hash: string): string | undefined {
 export interface TasksPayload {
   envId: string
   tasks: Task[]
+  homes: HomeInfo[]
   errors: string[]
 }
 export const tasksKey = ['tasks'] as const

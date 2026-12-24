@@ -108,7 +108,7 @@ describe('search and filters', () => {
 
 describe('task list', () => {
   const view = (p: Partial<TasksViewProps>) => wrap(<TasksView hash="#/tasks" loading={false} updated={0} onRetry={() => undefined} {...p} />)
-  const payload = () => ({ envId: 'e', tasks: fixture, errors: [] })
+  const payload = () => ({ envId: 'e', tasks: fixture, homes: [], errors: [] })
 
   it('groups the tasks in the order In flight, Held for the captain, Queued, Done, each with its count', () => {
     const h = view({ payload: payload() })
@@ -133,7 +133,7 @@ describe('task list', () => {
   })
 
   it('draws the Tags filter when a task has a tag', () => {
-    expect(view({ payload: { envId: 'e', tasks: SET, errors: [] } })).toContain('aria-label="Tags"')
+    expect(view({ payload: { envId: 'e', tasks: SET, homes: [], errors: [] } })).toContain('aria-label="Tags"')
   })
 
   it('shows a loading state with a status role and no row', () => {
@@ -144,13 +144,13 @@ describe('task list', () => {
 
   it('shows an error with a Retry button when the read fails, and the record names of a partial read', () => {
     expect(text(view({ error: new Error('tasks request failed: 500') }))).toMatch(/could not be loaded.*tasks request failed: 500.*Retry/)
-    const h = view({ payload: { envId: 'e', tasks: fixture, errors: ['alpha-mate.backlog.md', 'recap.json'] } })
+    const h = view({ payload: { envId: 'e', tasks: fixture, homes: [], errors: ['alpha-mate.backlog.md', 'recap.json'] } })
     expect(text(h)).toMatch(/Some records could not be read.*alpha-mate\.backlog\.md, recap\.json.*Retry/)
     expect(h).toContain('data-task-row') // the tasks that were read still show
   })
 
   it('says that no task exists when the home has none', () => {
-    expect(text(view({ payload: { envId: 'e', tasks: [], errors: [] } }))).toContain('No task exists in this home yet.')
+    expect(text(view({ payload: { envId: 'e', tasks: [], homes: [], errors: [] } }))).toContain('No task exists in this home yet.')
   })
 
   it('says that nothing matches, with the query, and offers to clear', () => {
