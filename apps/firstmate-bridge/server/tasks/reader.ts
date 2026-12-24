@@ -4,16 +4,15 @@
 // The declared record paths, relative to a home:
 //   data/backlog.md  data/recap.json (main home only)  data/secondmates.md (main home only)
 //   state/<id>.status  and the names of state/*.meta, for each task id of the backlog
-import { SAFE_ID, checkRoutes, parseSecondmates } from '../crew/parse.js'
+import { SAFE_ID } from '../crew/parse.js'
 import { safeHome, type Fs } from '../crew/reader.js'
 import { buildTasks, parseBacklog, type Task, type TaskHome } from '../crew/records/record-tasks.js'
+import { discoverHomes, missing } from './homes.js'
 
 export interface TasksResult {
   tasks: Task[]
   errors: string[] // the records that could not be read, sorted
 }
-
-const missing = (e: unknown) => (e as { code?: unknown } | null)?.code === 'ENOENT'
 
 export function createTaskReader(fs: Fs, jiraBase?: string) {
   return async function read(root: unknown): Promise<TasksResult> {
@@ -29,22 +28,7 @@ export function createTaskReader(fs: Fs, jiraBase?: string) {
     }
     if (!safeHome(root)) return { tasks: [], errors: ['home'] }
 
-    let failedList = false
-    let list: string | undefined
-    try {
-      list = await fs.read(root + '/data/secondmates.md')
-    } catch (e) {
-      failedList = !missing(e)
-      if (failedList) errors.add('secondmates.md')
-    }
-    // Without a second-mate list the home is one second-mate home named after its folder: the `selfHome` rule of the crew reader.
-    // A list that exists but cannot be read gives the main home alone, because guessing its owner would put the wrong name on every row.
-    const homes: { mate?: string; dir: string }[] =
-      list !== undefined
-        ? [{ dir: root }, ...checkRoutes(parseSecondmates(list)).routes.filter((r) => !r.remote && safeHome(r.home)).map((r) => ({ mate: r.id, dir: r.home }))]
-        : failedList
-          ? [{ dir: root }]
-          : [{ mate: root.split('/').filter(Boolean).pop()?.replace(/[^A-Za-z0-9._-]/g, '-') || 'home', dir: root }]
+    const homes = await discoverHomes(fs, root, errors)
 
     const taskHomes: TaskHome[] = []
     for (const h of homes) {
