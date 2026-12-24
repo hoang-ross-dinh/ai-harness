@@ -56,7 +56,27 @@ export const checkLink: Check = (t) => (/^(live \d+|lost \d+ .+)\n?$/.test(t) ? 
 export const checkWindows: Check = (t) => (lines(t).length > 0 && lines(t).every((l) => /^[\w.:-]+$/.test(l)) ? null : 'windows needs one window name for each line')
 export const checkOmitted: Check = (t) => (lines(t).length > 0 && lines(t).every((l) => /^state\/[\w./-]+$/.test(l)) ? null : 'omitted needs one record path for each line')
 
+// The tasks-axi markdown backlog: `## ` section headings, task bullets, and indented body lines below a bullet.
+const BULLET = /^- \[[ x]\] [A-Za-z0-9][\w.-]* - .+$/
+export const checkBacklog: Check = (t) => {
+  const ls = lines(t)
+  if (!ls.some((l) => BULLET.test(l))) return 'backlog has no task bullet'
+  for (const l of ls) if (!/^(# |## )/.test(l) && !BULLET.test(l) && !l.startsWith('  ')) return `backlog line does not parse: ${l}`
+  return null
+}
+// The board recap file: schema fm-recap.v1 and a `tasks` object.
+export const checkRecap: Check = (t) => {
+  try {
+    const doc = JSON.parse(t) as { schema?: unknown; tasks?: unknown }
+    return doc.schema === 'fm-recap.v1' && typeof doc.tasks === 'object' && doc.tasks !== null ? null : 'recap is not fm-recap.v1 with tasks'
+  } catch {
+    return 'recap is not JSON'
+  }
+}
+
 export function checkFor(path: string): Check | null {
+  if (path.endsWith('backlog.md')) return checkBacklog
+  if (path.endsWith('recap.json')) return checkRecap
   if (path.endsWith('.meta')) return checkMeta
   if (path.endsWith('.status')) return checkStatus
   if (path.endsWith('.busy-state')) return checkBusy

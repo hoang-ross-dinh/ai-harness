@@ -54,11 +54,31 @@ export const CloseIcon = () => (
     <path d="M18 6 6 18M6 6l12 12" />
   </Svg>
 )
+export const TasksIcon = () => (
+  <Svg size={18}>
+    <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+  </Svg>
+)
 export const CrewIcon = () => (
   <Svg size={18}>
     <circle cx="12" cy="5" r="2.5" />
     <circle cx="5" cy="19" r="2.5" />
     <circle cx="19" cy="19" r="2.5" />
     <path d="M12 7.5v4M12 11.5H5v5M12 11.5h7v5" />
+  </Svg>
+)
+export const DiskIcon = () => (
+  <Svg size={14}>
+    <path d="M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7" />
+  </Svg>
+)
+export const PlaneIcon = () => (
+  <Svg size={14}>
+    <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />
+  </Svg>
+)
+export const CommentIcon = () => (
+  <Svg size={14}>
+    <path d="M4 5h16v11H9l-5 4z" />
   </Svg>
 )

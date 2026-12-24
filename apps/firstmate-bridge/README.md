@@ -1,6 +1,7 @@
 # firstmate-bridge
 
-A read-only web dashboard that shows, in a browser, what the Quarterdeck pane shows for one firstmate environment.
+A web dashboard that shows, in a browser, what the Quarterdeck pane shows for one firstmate environment.
+It reads the crew and the tasks. The only thing it writes is comments on tasks, and it writes them through one firstmate command (see [Task comments](#task-comments)).
 This directory holds the server, the web part, the settings database and synthetic fixtures.
 
 ## Layout
@@ -40,6 +41,7 @@ Flags replace single values and are checked like file values. Example: `yarn sta
 | `port` | TCP port on `127.0.0.1` |
 | `allowlist` | Logins allowed in. Matched exactly against `Tailscale-User-Login` |
 | `homes` | Absolute paths of the firstmate homes. The first is the main home: its `data/secondmates.md` names the deck homes |
+| `jiraBase` | Optional. An `https://` prefix, such as `https://jira.example.test/browse/`. The Tasks page links a Jira key as this prefix plus the key. Without it the key shows as text. The page never calls Jira |
 | `devLogin` | Optional. For local viewing only. A request without `Tailscale-User-Login` is treated as this login. It must match an allowlist entry. Never set it on a shared box |
 
 The server refuses to start when the file cannot be read or is not valid YAML, when the allowlist is empty or missing, or when a value is empty, has the wrong type or is still a `<placeholder>`. The error names the key and says whether the value came from the file or from a flag.
@@ -57,6 +59,10 @@ Every payload carries `envId`, the id of this environment.
 | `GET /api/settings` | `{ envId, settings }` |
 | `PUT /api/settings` | Takes a partial object of settings. Answers 200 with all settings, or 400 and stores nothing when a key or a value is not one of the choices below |
 | `GET /api/settings/stream` | Server-sent events. The first `settings` event is the current state. One more follows each stored change |
+| `GET /api/tasks` | `{ envId, tasks, homes, errors }`, the tasks of all homes, read again at each request. Each task has `home` and, in a home with comments, `comments: { open, unsent }`. `homes` lists each home with `comments: 'on' \| 'off'`, a `reason` and a `note` when off (`not-beads` or `no-script`) and `unsent` when on |
+| `GET /api/tasks/<key>` | `{ envId, task }`, or 404 when no task has the key. The key is the task id in the main home and `<mate>:<id>` in a deck home. It is only compared with the keys of the list |
+
+The comment routes are in [Task comments](#task-comments).
 
 `errors` lists the records that could not be read, as `<id>.<kind>`. Their agents keep the last known state.
 While a client is connected the server reads the records at the refresh interval (2 seconds by default). A changed refresh applies from the next poll.
@@ -82,9 +88,16 @@ Open `http://127.0.0.1:<port>/#/demo` (the short form `#demo` also works) to see
 
 Values are strings and are never converted: `5` (a number) is refused where `"5"` is the choice.
 
-## Read-only boundary
+## Read boundary
 
-The only thing the server writes is its own database file. The reader takes a file system with `read` and `list` only, so it cannot write. It reads `data/secondmates.md`, and in `state/` the `.meta`, `.status`, `.busy-state` and `.inbox.attention` records and the `*.msg` files of each inbox and its `handled/` folder.
+The server writes its own database file and nothing else. The reader takes a file system with `read` and `list` only, so it cannot write. It reads `data/secondmates.md`, and in `state/` the `.meta`, `.status`, `.busy-state` and `.inbox.attention` records and the `*.msg` files of each inbox and its `handled/` folder.
+The task reader of the Tasks page uses the same file system. It reads `data/recap.json` of the main home, and `state/<id>.status` and the names in `state/` for each task id. It skips remote decks. A home without `data/secondmates.md` is read as one deck named after its folder.
+The tasks of a home come from one of two sources:
+
+- A home with `backend = "beads"` as a root key in `.tasks.toml` is read through `bd --readonly list --all --json`. The server sets `BEADS_DIR` itself to the `[beads] path` of that file (default `.beads` in the home). It never passes on the `BEADS_DIR` of its own environment. The `bridge_comments` metadata of an issue is the comment store and is never copied into a task.
+- Any other home keeps the reader of `data/backlog.md`.
+
+A beads home whose read fails shows the error `<id>.beads` and no tasks. It does not fall back to its backlog file.
 To tell a gone agent from a live one it runs `tmux list-windows` with a fixed argument list and no shell. When that fails, no agent counts as gone.
 
 A second mate whose route in `data/secondmates.md` has `host:` runs on another machine. The reader never contacts that machine. It reads the mirror home `state/remote-crew/<id>/` of the main home, which a producer outside Bridge keeps up to date:
@@ -99,12 +112,50 @@ The mate line of a remote deck shows a cloud icon and a tag with the `host:` of 
 
 A route id that is `.`, `..` or does not match `^[A-Za-z0-9][A-Za-z0-9._-]*$` is skipped and reported as `<id>.route`. A repeated id keeps its first route and is reported as `<id>.duplicate`.
 
+## Tasks page
+
+Open `http://127.0.0.1:<port>/#/tasks`. The page lists the tasks by state and opens one task in a modal at `#/tasks/<key>`. It reads at the `refresh` interval. The task data is read-only. Only comments can be written.
+
+The description, problem and context of a task and every comment are drawn as markdown. The page reads headings, lists, quotes, fenced code, rules, emphasis, inline code and links. Raw HTML shows as characters, and a link must be `http`, `https` or `mailto`. The edit and compose boxes hold the raw text, and the stored text stays raw. For a beads home the description is the `description` of the issue, cut at 20000 characters, and it has no edit.
+
+To review it locally:
+
+1. Copy `bridge.config.example.yaml` to `bridge.config.yaml` (gitignored). Set `port`, one `allowlist` entry, the same login as `devLogin`, and the firstmate home in `homes`.
+2. Run `yarn build`, then `yarn start`. The server binds `127.0.0.1` only.
+3. Open `http://127.0.0.1:<port>/#/tasks`. Click a row to open a task. Use Previous and Next or the Left and Right keys, and Esc to close.
+
+## Task comments
+
+A comment is a note of the captain on one task. It is saved with the task and goes to the firstmate only when the captain presses Send, so a comment does not wake the firstmate.
+
+The Bridge never writes a beads store or a firstmate queue. Each write runs the command `bin/fm-bridge-comments.sh` of the firstmate home, with the comment text on stdin and never in the arguments. The command contract is in the header of that script.
+
+- A home has comments `on` when it is a beads home on this machine and the home holds an executable `bin/fm-bridge-comments.sh`.
+- A beads home without the script shows `no-script`. A markdown home shows `not-beads`. Neither shows a comment box. The page shows a `note` that names the home and says what to do, for example "Comments are off for reef-mate. Its copy of firstmate is too old: bin/fm-bridge-comments.sh is missing or not executable. Update that home, then reload this page." Remote homes are not read at all.
+- The task modal has a Comments section with add, reply, edit, delete, Mark resolved and Reopen. A comment that was sent is locked.
+- A write shows in the same tick as the click, and the call runs in the background. A new comment shows a Saving mark and has no Edit, Delete or Reply until it is saved. If the Bridge refuses a write, the page removes it, puts the text back in its box and shows the reason. Send for a home waits for its saving comments.
+- The header shows one Send button for each home with unsent comments. The dialog lists the comments by task and asks before it sends. One Send posts all unsent comments of the home as one message.
+
+| Route | Answer |
+|---|---|
+| `GET /api/tasks/<key>/comments` | The threads of the task |
+| `POST /api/tasks/<key>/comments` | `{ text, replyTo? }` adds a comment or a reply |
+| `PUT /api/tasks/<key>/comments/<id>` | `{ text }` edits an unsent comment |
+| `DELETE /api/tasks/<key>/comments/<id>` | Deletes an unsent comment |
+| `PUT /api/tasks/<key>/threads/<id>` | `{ status: 'open' \| 'resolved' }` |
+| `GET /api/homes/<home>/unsent` | The unsent comments of the home, grouped by task |
+| `POST /api/homes/<home>/send` | Sends them as one message |
+
+The command exit codes map to HTTP codes: 2 to 400, 3 and 5 to 409, 4 to 404, and a failure, a timeout or an unreadable answer to 502 with a fixed message. The page polls `GET /api/tasks`, which runs one `list` call of the command for each home with comments.
+
+Every write route (any request other than GET or HEAD under `/api`) also passes a write guard. The guard refuses with 403 unless all of these hold: the `Origin` header, when present, matches `Host`. `Sec-Fetch-Site` is `same-origin` or `none`. A request body is `application/json`. The header `X-Bridge-Write: 1` is present. A request without `Tailscale-User-Login` comes to a loopback `Host`. A page of another origin can therefore not add a comment or Send.
+
 ## Access
 
 - The server binds `127.0.0.1` only. The address is fixed in code.
 - Every route returns 403 unless `Tailscale-User-Login` exactly matches an allowlist entry.
 - `devLogin` (or `--dev-login`) is for local viewing in a plain browser only. A request without the header is then treated as that login, and the server prints a warning at start. A request with the header still uses the header value. Do not set it on a shared box.
-- The server makes no outbound request, and the web part loads nothing from a third-party host.
+- The server makes no network request, and the web part loads nothing from a third-party host. It starts `tmux`, `bd` and the comment command as local child processes with a fixed environment.
 
 ## Run on the box
 

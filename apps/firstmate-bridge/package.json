@@ -2,7 +2,7 @@
   "name": "firstmate-bridge",
   "version": "0.1.0",
   "private": true,
-  "description": "Read-only web dashboard for one firstmate environment.",
+  "description": "Web dashboard for one firstmate environment. Reads the crew and the tasks and writes task comments through one firstmate command.",
   "type": "module",
   "engines": {
     "node": ">=20"

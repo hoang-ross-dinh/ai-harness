@@ -6,6 +6,8 @@ They also serve as the demo crew in a later phase.
 - `homes/main/`: the firstmate home. `data/secondmates.md` lists four decks, and `state/` holds the records of the four second mates and the firstmate's own busy-state.
 - `homes/main/state/remote-crew/delta-mate/`: the mirror of the remote deck delta-mate (host `example-box`). It holds `.source`, a live `.link`, `windows` and the records of two workers under its own `state/`. Its reports are 3 days old, so they sort below the 15 messages that the page keeps.
 - `homes/alpha/`, `homes/beta/`, `homes/gamma/`: one home per deck, with the records of its workers.
+- `homes/main/data/backlog.md` and `homes/alpha/data/backlog.md`: invented backlogs in the tasks-axi markdown grammar, for the Tasks page. The main home has a task held for the captain, an in-flight task with a body line, a queued task blocked by it, a sub-item of it and a Done task. The alpha deck has a task run by `alpha-worker-1` and a Done task.
+- `homes/main/data/recap.json`: an invented board recap file (`fm-recap.v1`) with a problem, context, options and links (no ticket key, which the fixture guard refuses) for `t-dune-04`, and a problem for `alpha-mate:alpha-worker-1`.
 - `windows.txt`: the live windows. An agent with no line here is gone.
 - `expected.json`: the clock (`now`, in ms) and the state mark that each agent must show. A reader test compares its output with it.
 

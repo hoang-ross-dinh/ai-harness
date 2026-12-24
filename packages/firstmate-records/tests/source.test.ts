@@ -9,8 +9,8 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.ts'))
 const text = (f: string) => readFileSync(join(dir, f), 'utf8')
 
 describe('the source', () => {
-  it('has the four record files, each named record-*.ts, so the copies never meet a screen file of the same name', () => {
-    expect(files.sort()).toEqual(['record-crew.ts', 'record-parse.ts', 'record-reader.ts', 'record-types.ts'])
+  it('has the five record files, each named record-*.ts, so the copies never meet a screen file of the same name', () => {
+    expect(files.sort()).toEqual(['record-crew.ts', 'record-parse.ts', 'record-reader.ts', 'record-tasks.ts', 'record-types.ts'])
   })
 
   it('imports only its own files, with a .js specifier, and imports types with `import type`', () => {
