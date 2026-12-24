@@ -8,8 +8,8 @@ import { createApp } from '../server/app.js'
 import { parseConfig } from '../server/config.js'
 import { createRunComments, mapExit } from '../server/tasks/comments.js'
 
-const GUARD = { 'Tailscale-User-Login': 'captain-login', 'X-Bridge-Write': '1', 'content-type': 'application/json' }
-const login = { 'Tailscale-User-Login': 'captain-login' }
+const GUARD = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login', 'X-Bridge-Write': '1', 'content-type': 'application/json' }
+const login = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login' }
 
 const FAKE_COMMENTS = `#!/bin/sh
 d=$(dirname "$0")/..
@@ -213,7 +213,7 @@ describe('write guard', () => {
     await refused({ ...GUARD, 'content-type': 'application/x-www-form-urlencoded' })
     await refused({ ...GUARD, 'content-type': 'text/plain' })
   })
-  it('refuses a request with no write header', () => refused({ 'Tailscale-User-Login': 'captain-login', 'content-type': 'application/json' }))
+  it('refuses a request with no write header', () => refused({ Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login', 'content-type': 'application/json' }))
   it('refuses a request with no identity header and a host that is not loopback', async () => {
     const dev = createApp(parseConfig({ hostLabel: 'box', port: 0, allowlist: ['captain-login'], homes: [h.dir], devLogin: 'captain-login' }))
     const headers = { 'X-Bridge-Write': '1', 'content-type': 'application/json' }

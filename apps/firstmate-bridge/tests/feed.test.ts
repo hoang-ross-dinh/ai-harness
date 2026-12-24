@@ -149,7 +149,7 @@ describe('feed', () => {
 })
 
 describe('GET /api/crew/stream over HTTP', () => {
-  const login = { 'Tailscale-User-Login': 'captain-login' }
+  const login = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login' }
   const config = { hostLabel: 'box', port: 0, allowlist: ['captain-login'], homes: [MAIN] }
   let server: Server | undefined
   // Idle keep-alive sockets would hold close() open for seconds.

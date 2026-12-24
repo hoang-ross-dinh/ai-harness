@@ -8,7 +8,7 @@ import { startServer } from '../server/server.js'
 import { tempData } from './db.js'
 import { MAIN } from './helpers.js'
 
-const login = { 'Tailscale-User-Login': 'captain-login', 'content-type': 'application/json', 'X-Bridge-Write': '1' }
+const login = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login', 'content-type': 'application/json', 'X-Bridge-Write': '1' }
 const config = { hostLabel: 'box', port: 0, allowlist: ['captain-login'], homes: [MAIN] }
 const put = (app: ReturnType<typeof createApp>, body: unknown, raw = false) =>
   app.request('/api/settings', { method: 'PUT', headers: login, body: raw ? (body as string) : JSON.stringify(body) })

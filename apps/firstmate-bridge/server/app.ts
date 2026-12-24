@@ -24,8 +24,8 @@ export function createApp(config: BridgeConfig, feed?: Feed, hub: SettingsHub = 
   const commentDeps: CommentDeps = comments ?? { homes: () => readTasks.homes(config.homes[0]), run: runComments }
   return new Hono()
     .use('*', gate(config.allowlist, config.devLogin))
-    // Also on `*`, so reads, event streams and static files get the host check too.
-    .use('*', hostGuard())
+    // Also on `*`, so reads, event streams and static files get the host check too, and a request with the identity header does not skip it.
+    .use('*', hostGuard(config.tailnetHost))
     // After the gate, so a request without an identity gets the plain 403 of the gate.
     .use('/api/*', writeGuard())
     .route('/api', envRoutes(env))

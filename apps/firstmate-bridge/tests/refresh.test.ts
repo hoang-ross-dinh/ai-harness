@@ -5,7 +5,7 @@ import { DEFAULTS, REFRESH_MS, CHOICES } from '../server/settings/choices.js'
 import { memoryHub } from '../server/settings/hub.js'
 import { MAIN } from './helpers.js'
 
-const login = { 'Tailscale-User-Login': 'captain-login', 'content-type': 'application/json' }
+const login = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login', 'content-type': 'application/json' }
 const config = { hostLabel: 'box', port: 0, allowlist: ['captain-login'], homes: [MAIN] }
 
 describe('refresh drives the poll', () => {

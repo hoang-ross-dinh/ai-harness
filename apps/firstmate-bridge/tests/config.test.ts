@@ -43,6 +43,21 @@ describe('parseConfig', () => {
   })
 })
 
+describe('tailnetHost', () => {
+  it('leaves tailnetHost unset by default', () => {
+    expect(parseConfig(good)).not.toHaveProperty('tailnetHost')
+  })
+  it('accepts a host name and lowercases it', () => {
+    expect(parseConfig({ ...good, tailnetHost: 'Box.Tailnet.Example.test' }).tailnetHost).toBe('box.tailnet.example.test')
+  })
+  it('reads tailnetHost from the file', () => {
+    expect(loadConfig(['--config', write(goodYaml + 'tailnetHost: box.tailnet.example.test\n')]).tailnetHost).toBe('box.tailnet.example.test')
+  })
+  it.each([['empty', ''], ['placeholder', '<tailnet-host>'], ['number', 4], ['URL', 'https://box.tailnet.example.test'], ['name with port', 'box.example.test:4000'], ['name with path', 'box.example.test/x'], ['wildcard', '*.example.test']])('rejects a %s tailnetHost', (_name, v) => {
+    expect(() => parseConfig({ ...good, tailnetHost: v })).toThrow(/"tailnetHost" \(config file\) must be/)
+  })
+})
+
 describe('devLogin', () => {
   it('accepts a devLogin that matches an allowlist entry', () => {
     expect(parseConfig({ ...good, devLogin: 'captain-login' }).devLogin).toBe('captain-login')

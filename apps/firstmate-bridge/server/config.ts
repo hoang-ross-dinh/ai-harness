@@ -10,6 +10,8 @@ export interface BridgeConfig {
   homes: string[]
   // Set only for local viewing in a plain browser. Absent in a normal deployment.
   devLogin?: string
+  // The host name that Tailscale Serve forwards in `Host`, such as box.tailnet.example.test. Lowercase. Without it only a loopback Host is served.
+  tailnetHost?: string
   // The prefix of a Jira link, such as https://jira.example.test/browse/. It comes from this file only, never from a request.
   jiraBase?: string
 }
@@ -42,6 +44,11 @@ export function parseConfig(raw: unknown, from: Sources = {}): BridgeConfig {
     config.devLogin = str(r.devLogin, 'devLogin', from)
     // A login outside the allowlist would open the gate to someone the operator never named.
     if (!config.allowlist.includes(config.devLogin)) throw new Error(`config: ${where('devLogin', from)} must match an allowlist entry`)
+  }
+  if (r.tailnetHost !== undefined) {
+    // A bare name only: a scheme, port, path or wildcard would never equal the `Host` name and would silently lock the proxy out.
+    config.tailnetHost = str(r.tailnetHost, 'tailnetHost', from).toLowerCase()
+    if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(config.tailnetHost)) throw new Error(`config: ${where('tailnetHost', from)} must be a host name without scheme, port or path`)
   }
   if (r.jiraBase !== undefined) {
     config.jiraBase = str(r.jiraBase, 'jiraBase', from)

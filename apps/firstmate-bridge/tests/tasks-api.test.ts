@@ -6,7 +6,7 @@ import type { Fs } from '../server/crew/reader.js'
 import { createTaskReader } from '../server/tasks/reader.js'
 import { fixtureFs, MAIN } from './helpers.js'
 
-const login = { 'Tailscale-User-Login': 'captain-login' }
+const login = { Host: 'localhost:4000', 'Tailscale-User-Login': 'captain-login' }
 const config = parseConfig({ hostLabel: 'box', port: 0, allowlist: ['captain-login'], homes: [MAIN], jiraBase: 'https://jira.example.test/browse/' })
 const readFixtureTasks = () => createTaskReader(fixtureFs(), config.jiraBase)(MAIN)
 
