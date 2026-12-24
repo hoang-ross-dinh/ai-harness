@@ -23,6 +23,7 @@ export interface Back {
 export interface QueueError {
   id: string
   key: string
+  scope: string
   title: string
   message: string
 }
@@ -75,7 +76,7 @@ export function savingByHome(s: QueueState): Record<string, number> {
 // A box that gets a failed text back keeps what the captain typed since: the failed text goes first, a blank line apart.
 export const mergeBack = (typed: string, back: readonly string[]) => [...back, typed].filter((t) => t.trim() !== '').join('\n\n')
 
-const scopeOf = (w: Write) => (w.kind === 'add' ? (w.replyTo ? replyScope(w.replyTo) : NEW_SCOPE) : w.kind === 'edit' ? editScope(w.target) : '')
+const scopeOf = (w: Write) => (w.kind === 'add' ? (w.replyTo ? replyScope(w.replyTo) : NEW_SCOPE) : `${w.kind}:${w.target}`)
 const TITLES: Record<string, string> = {
   new: 'The comment was not saved. Your text is back in the New comment box.',
   reply: 'The reply was not saved. Your text is back in the Reply box.',
@@ -127,7 +128,7 @@ export function createCommentQueue(qc: QueryClient, fetchFn?: typeof fetch): Com
   }
 
   const fail = (op: Op, e: unknown) => {
-    const err: QueueError = { id: op.id, key: op.key, title: titleOf(op), message: e instanceof Error ? e.message : 'The request failed.' }
+    const err: QueueError = { id: op.id, key: op.key, scope: scopeOf(op), title: titleOf(op), message: e instanceof Error ? e.message : 'The request failed.' }
     const text = op.kind === 'add' || op.kind === 'edit' ? op.text : undefined
     set({
       ops: state.ops.filter((o) => o.id !== op.id),
@@ -144,7 +145,8 @@ export function createCommentQueue(qc: QueryClient, fetchFn?: typeof fetch): Com
     },
     write: (w) => {
       const op = { ...w, id: `p-${++n}`, at: new Date().toISOString(), phase: 'saving' } as Op
-      set({ ops: [...state.ops, op] })
+      // A new write of the same place replaces the error of the failed one, so no old error stays next to a saved comment.
+      set({ ops: [...state.ops, op], errors: state.errors.filter((e) => !(e.key === op.key && e.scope === scopeOf(op))) })
       const run = (tails.get(op.home) ?? Promise.resolve()).then(() => call(op).then((r) => land(op, r), (e) => fail(op, e)))
       tails.set(op.home, run)
     },

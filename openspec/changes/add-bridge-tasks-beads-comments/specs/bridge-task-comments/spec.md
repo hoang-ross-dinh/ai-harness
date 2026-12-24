@@ -168,6 +168,10 @@ WHEN the captain adds, replies, edits, deletes, resolves or reopens, the page SH
 - **WHEN** a save fails after the captain closed the task or opened another task
 - **THEN** the text is in the box and the reason shows when the captain opens that task again
 
+#### Scenario: Old error
+- **WHEN** the captain writes to a box again after a failed write of that box
+- **THEN** the page drops the old error of that box
+
 #### Scenario: Failed edit, delete or status change
 - **WHEN** the Bridge refuses an edit, a delete or a status change
 - **THEN** the page restores the old state and shows the reason, and a failed edit gives the new text back in the edit box

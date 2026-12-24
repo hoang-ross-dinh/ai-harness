@@ -131,6 +131,26 @@ describe('a new comment', () => {
     expect(errorsOf(queue.getSnapshot(), KEY)).toEqual([])
   })
 
+  it('drops the error of a failed write when the captain writes to the same box again', async () => {
+    const { queue, calls } = setup()
+    queue.write({ ...w, kind: 'add', text: 'Try one' })
+    await tick()
+    calls[0]?.fail('Offline.')
+    await tick()
+    expect(errorsOf(queue.getSnapshot(), KEY)).toHaveLength(1)
+    queue.write({ ...w, kind: 'add', text: 'Try two' })
+    expect(errorsOf(queue.getSnapshot(), KEY)).toEqual([])
+    await tick()
+    calls[1]?.ok(added('c-2', 'Try two'))
+    queue.write({ ...w, kind: 'add', text: 'A reply', replyTo: 'c-1' })
+    await tick()
+    calls[2]?.fail('Offline again.')
+    await tick()
+    // The error of the reply box stays when the new-comment box writes again.
+    queue.write({ ...w, kind: 'add', text: 'Try three' })
+    expect(errorsOf(queue.getSnapshot(), KEY)).toHaveLength(1)
+  })
+
   it('lets two homes save at the same time', async () => {
     const { queue, calls } = setup()
     queue.write({ ...w, kind: 'add', text: 'A' })
