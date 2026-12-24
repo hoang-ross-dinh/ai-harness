@@ -228,7 +228,7 @@ Then open `https://<box>:<port>` from a device on the same tailnet. The forward 
 
 One command installs a launchd user agent that starts Bridge when you log in. The agent runs `yarn start` and binds `127.0.0.1` only. This section adds no forward: do not run `tailscale serve` or `tailscale funnel` for it, and bind no other address.
 
-The command is `bin/fm-bridge-macos`. The agent runs this file instead of `yarn`, so the macOS list of background items (System Settings, General, Login Items) shows `fm-bridge-macos`.
+The command is `bin/fm-bridge-macos`. The agent runs `bin/fm-bridge` instead of `yarn`. That file is a symlink to the command, and macOS lists a background item by the file name of its program, so the list shows `fm-bridge`.
 
 Before the first install:
 
@@ -242,7 +242,7 @@ bin/fm-bridge-macos status      # plist, loaded or not, state and pid, address, 
 bin/fm-bridge-macos uninstall   # unload the agent and delete its plist only
 ```
 
-- `install` is safe to run again. It replaces the loaded agent with a fresh plist. This also upgrades an agent that the old manual steps registered: the macOS list showed it as `yarn`, and after `install` the same label shows as `fm-bridge-macos`, with no second item and no `sudo`. Run it again after you move the checkout, change the node version, or rebuild with a new node.
+- `install` is safe to run again. It replaces the loaded agent with a fresh plist. This also upgrades an agent that the old manual steps registered: the macOS list showed it as `yarn`, and after `install` the same label shows as `fm-bridge`, with no second item and no `sudo`. Run it again after you move the checkout, change the node version, or rebuild with a new node.
 - `install` prints the address, `http://127.0.0.1:<port>` with the `port` of the config.
 - `uninstall` leaves `bridge.config.yaml`, the `data/` folder and the logs. Remove the log folder by hand if you want it gone.
 - `start` is what launchd runs. It is not for manual use. `install` records the node folder in the plist. When that folder is gone, for example after an nvm cleanup, `start` writes `node not found at <path> (the path recorded at install). Run ... install again.` to the error log and exits. launchd then retries every 5 seconds until you run `install` again.

@@ -5,7 +5,8 @@
 	<key>Label</key>
 	<string>__LABEL__</string>
 
-	<!-- The start script, not yarn: macOS lists a background item by the name of this program.
+	<!-- The start script (bin/fm-bridge, a symlink to bin/fm-bridge-macos), not yarn: macOS lists a background item
+	     by the file name of this program, so the list shows "fm-bridge".
 	     The script runs `yarn start`, which applies the migrations and then runs the compiled server.
 	     The server binds 127.0.0.1 in code. No key here can change that. -->
 	<key>ProgramArguments</key>

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,6 +19,8 @@ function sandbox() {
   for (const d of [join(app, 'bin'), join(app, 'launchd'), join(app, 'dist/server/server'), stubs, home]) mkdirSync(d, { recursive: true })
   copyFileSync(join(appDir, 'bin/fm-bridge-macos'), join(app, 'bin/fm-bridge-macos'))
   chmodSync(join(app, 'bin/fm-bridge-macos'), 0o755)
+  // The shipped symlink: the plist runs it, so macOS lists the item as fm-bridge.
+  symlinkSync('fm-bridge-macos', join(app, 'bin/fm-bridge'))
   copyFileSync(join(appDir, 'launchd/local.firstmate-bridge.plist.template'), join(app, 'launchd/local.firstmate-bridge.plist.template'))
   writeFileSync(join(app, 'dist/server/server/main.js'), '')
   const config = join(root, 'test.config.yaml')
@@ -52,7 +54,7 @@ describe('fm-bridge-macos install', () => {
     const r = s.run(['install'])
     expect(r.status, r.stderr).toBe(0)
     const plist = readFileSync(s.plist, 'utf8')
-    expect(plist).toContain(`<string>${s.app}/bin/fm-bridge-macos</string>\n\t\t<string>start</string>`)
+    expect(plist).toContain(`<string>${s.app}/bin/fm-bridge</string>\n\t\t<string>start</string>`)
     expect(plist).not.toMatch(/__[A-Z_]+__/)
     expect(plist).not.toContain('<string>yarn</string>')
     expect(plist).toContain('<string>local.test-bridge</string>')

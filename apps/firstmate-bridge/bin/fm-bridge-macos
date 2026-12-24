@@ -6,7 +6,8 @@
 #   bin/fm-bridge-macos status      show whether the agent is installed and running
 #   bin/fm-bridge-macos start       what launchd runs: check node, then `yarn start`
 #
-# The plist runs THIS file instead of yarn, so the macOS background items list shows "fm-bridge-macos".
+# The plist runs bin/fm-bridge, a symlink to this file, instead of yarn. macOS lists a background item by the
+# file name of its program, so the list shows "fm-bridge". Run the symlink and this file the same way.
 # Overrides, for a second service on one machine (for example a test copy):
 #   FIRSTMATE_BRIDGE_LABEL   launchd label, default local.firstmate-bridge
 #   FIRSTMATE_BRIDGE_CONFIG  config file, default <app-dir>/bridge.config.yaml
@@ -42,7 +43,7 @@ install_service() {
   template=$(cat "$app_dir/launchd/local.firstmate-bridge.plist.template")
   # Plain substitution, not sed: a path with & or | cannot break it.
   filled=${template//__LABEL__/$label}
-  filled=${filled//__SCRIPT__/$app_dir/bin/fm-bridge-macos}
+  filled=${filled//__SCRIPT__/$app_dir/bin/fm-bridge}
   filled=${filled//__APP_DIR__/$app_dir}
   filled=${filled//__NODE_DIR__/$node_dir}
   filled=${filled//__CONFIG__/$config}
