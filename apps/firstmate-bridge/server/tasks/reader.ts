@@ -53,7 +53,9 @@ export function createTaskReader(fs: Fs, jiraBase?: string, { bd = runBd, canRun
       const toml = parseTasksToml((await opt(`${ref.dir}/.tasks.toml`, `${prefix}tasks.toml`)) ?? '')
       const beads = toml.backend === 'beads'
       const on = beads && (await canRun(commentScript(ref.dir)))
-      const entry: HomeEntry = { id: ref.id, label: ref.id === MAIN_HOME ? 'first mate' : ref.id, dir: ref.dir, comments: on ? 'on' : 'off', ...(on ? {} : { reason: beads ? 'no-script' : 'not-beads' }) }
+      // The page words a Send as "the <label> mate", so a trailing `-mate` of the id is left out of the label.
+      const label = ref.id === MAIN_HOME ? 'first mate' : ref.id.replace(/-mate$/, '') || ref.id
+      const entry: HomeEntry = { id: ref.id, label, dir: ref.dir, comments: on ? 'on' : 'off', ...(on ? {} : { reason: beads ? 'no-script' : 'not-beads' }) }
       out.push({ ref, entry, toml })
     }
     return out

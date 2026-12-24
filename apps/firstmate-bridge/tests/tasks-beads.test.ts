@@ -202,7 +202,7 @@ describe('task reader on a beads home', () => {
       '/r/.tasks.toml': toml,
     })
     const { tasks, homes } = await createTaskReader(fs, undefined, { bd, canRun })('/m')
-    expect(homes.map((h) => h.id)).toEqual(['_main', 'reef-mate'])
+    expect(homes.map((h) => [h.id, h.label])).toEqual([['_main', 'first mate'], ['reef-mate', 'reef']])
     expect(tasks.map((t) => [t.key, t.home])).toEqual([['t-bead', '_main'], ['reef-mate:t-bead', 'reef-mate']])
   })
 })
