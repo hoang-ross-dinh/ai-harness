@@ -210,3 +210,15 @@ describe('buildTasks', () => {
     expect(twice.map((t) => t.title)).toEqual(['first'])
   })
 })
+
+describe('buildTasks with parsed rows', () => {
+  it('builds from the rows of a home and ignores its backlog text', () => {
+    const rows = parseBacklog('## Queued\n- [ ] r-one - First row (kind: ship) blocked-by: r-two\n- [ ] r-two - Second row\n')
+    const backlog = '## Queued\n- [ ] ignored - Not read\n'
+    const [one, two] = buildTasks([{ mate: 'reef', rows, backlog, workers: [], status: {} }], undefined)
+    expect(one).toMatchObject({ key: 'reef:r-one', title: 'First row', type: 'ship', mate: 'reef' })
+    expect(one!.linked.blockedBy).toEqual([{ key: 'reef:r-two', id: 'r-two', title: 'Second row' }])
+    expect(two!.linked.blocks.map((t) => t.id)).toEqual(['r-one'])
+    expect([one, two].some((t) => t!.id === 'ignored')).toBe(false)
+  })
+})

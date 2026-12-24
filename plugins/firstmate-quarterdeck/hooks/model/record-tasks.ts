@@ -242,6 +242,8 @@ export interface Task {
 // One home of the list. `mate` is the owning second mate, absent for the main home. `workers` holds the ids with a meta record.
 export interface TaskHome {
   mate?: string
+  // The rows of a home that keeps its tasks outside a markdown backlog, such as a beads graph. When it is set, `backlog` is not parsed.
+  rows?: BacklogTask[]
   backlog: string
   workers: string[]
   status: Record<string, string>
@@ -287,7 +289,7 @@ export function buildTasks(homes: TaskHome[], recapText: unknown, opts: TaskOpti
   const board = parseRecap(recapText)
   const out: Task[] = []
   for (const home of homes) {
-    const rows = parseBacklog(home.backlog)
+    const rows = home.rows ?? parseBacklog(home.backlog)
     const keyOf = (id: string) => (home.mate ? `${home.mate}:${id}` : id)
     const titles = new Map<string, string>()
     for (const r of rows) if (!titles.has(r.id)) titles.set(r.id, titleLinks(r.title).clean)
