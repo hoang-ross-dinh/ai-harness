@@ -149,8 +149,31 @@ Each task row of a home with comments on SHALL show the count of open threads. W
 - **WHEN** a task has no comment and its home has comments on
 - **THEN** its row shows "0 open"
 
+### Requirement: Immediate writes
+WHEN the captain adds, replies, edits, deletes, resolves or reopens, the page SHALL show the result in the same tick, and the call to the Bridge SHALL run in the background. The page SHALL NOT hold the form, the list or the visible result until the call or a read of the comments ends. A new comment or reply SHALL show a Saving mark until the call ends. A comment that is saving SHALL have no Edit, Delete or Reply. The page SHALL run one write at a time for each home, in the order of the clicks.
+
+#### Scenario: New comment
+- **WHEN** the captain presses Add comment
+- **THEN** the comment shows at once with a Saving mark, the box is empty, and the mark goes when the Bridge answers
+
+#### Scenario: Failed save
+- **WHEN** the Bridge refuses a new comment or a reply
+- **THEN** the page removes the comment, puts the text back in its box, and shows the reason
+
+#### Scenario: Text typed meanwhile
+- **WHEN** a save fails and the box holds new text
+- **THEN** the failed text goes before the new text in the box, and no text is lost
+
+#### Scenario: Drawer closed
+- **WHEN** a save fails after the captain closed the task or opened another task
+- **THEN** the text is in the box and the reason shows when the captain opens that task again
+
+#### Scenario: Failed edit, delete or status change
+- **WHEN** the Bridge refuses an edit, a delete or a status change
+- **THEN** the page restores the old state and shows the reason, and a failed edit gives the new text back in the edit box
+
 ### Requirement: Send group
-The page SHALL show one group in its header for each home that has comments on and at least one unsent comment. The group SHALL show the home name, its place, and a button labelled "Send N comments to the <home> mate". WHEN no home has an unsent comment, the page SHALL show one disabled button "No unsent comments". The page SHALL offer no Send on a single comment.
+The page SHALL show one group in its header for each home that has comments on and at least one unsent or saving comment. WHILE a home has a saving comment, its Send button SHALL be off and a note SHALL say that Send waits for the comment. The group SHALL show the home name, its place, and a button labelled "Send N comments to the <home> mate". WHEN no home has an unsent comment, the page SHALL show one disabled button "No unsent comments". The page SHALL offer no Send on a single comment.
 
 #### Scenario: Group label
 - **WHEN** the home `harbor` has 5 unsent comments
@@ -167,6 +190,14 @@ The page SHALL show one group in its header for each home that has comments on a
 #### Scenario: Nothing unsent
 - **WHEN** no home has an unsent comment
 - **THEN** the header shows only the disabled "No unsent comments" button
+
+#### Scenario: Comment still saving
+- **WHEN** the home `harbor` has a comment that is saving and none that is unsent
+- **THEN** the header shows its group with Send off and the text "Waiting for 1 comment to finish saving."
+
+#### Scenario: Send panel while saving
+- **WHEN** a comment of the home starts saving while the Send panel is open
+- **THEN** the panel turns Send off and says that it waits, and it reads the list again when the saving ends
 
 ### Requirement: Confirm panel and send
 WHEN the captain presses a Send button, the page SHALL open a panel with the unsent comments of that home read from the script, grouped by task, and SHALL send nothing yet. WHEN the captain presses Send in the panel, the page SHALL call the send route once. WHILE the call runs, the page SHALL ignore Cancel and Escape and show each comment as "Sending".

@@ -1,9 +1,12 @@
 // The Comments section of the task modal. A comment is the captain's own text, saved with the task by the comment command of the
 // home. `CommentsView` is pure on its props, so a test renders it as static markup. `CommentsPanel` adds the calls.
 // Comment text goes through React text only, never through HTML, so markup in a comment shows as characters.
+// A write shows at once with a Saving mark and the call runs in the background (see commentQueue.ts). `CommentsView` gets the
+// threads with the running writes already laid over them.
 import { Alert, Button, Flex, Input, Spin, Tag, Typography, theme } from 'antd'
-import { useRef, useState } from 'react'
-import { addComment, canDelete, canEdit, clock, countThreads, deleteComment, editComment, OFF_FALLBACK, plural, setThreadStatus, useCommentWrite, useThreads, type Comment, type Thread } from './comments'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { applyOps, backOf, editScope, errorsOf, mergeBack, NEW_SCOPE, opsOf, replyScope, useCommentQueue, type QueueError } from './commentQueue'
+import { canDelete, canEdit, clock, countThreads, OFF_FALLBACK, plural, useThreads, type Comment, type Thread } from './comments'
 import { DiskIcon, PlaneIcon } from './icons'
 import { Markdown } from './Markdown'
 import type { HomeInfo } from './tasks'
@@ -13,6 +16,12 @@ export const COMPOSER_HINT = 'Plain text. Saved with the task. Nothing goes to t
 
 // The state as a word and an icon, so it reads without colour. The Open or Resolved chip of a thread stays separate.
 export function StateTag({ c }: { c: Comment }) {
+  if (c.saving)
+    return (
+      <Tag style={{ margin: 0 }} data-comment-state="saving">
+        <Spin size="small" /> Saving…
+      </Tag>
+    )
   return c.state === 'sent' ? (
     <Tag color="blue" style={{ margin: 0 }} data-comment-state="sent">
       <PlaneIcon /> Sent{clock(c.sent_at) ? ` ${clock(c.sent_at)}` : ''}
@@ -24,44 +33,60 @@ export function StateTag({ c }: { c: Comment }) {
   )
 }
 
-interface ComposerProps {
+// What a box needs to take a failed text back: the texts that wait for it, and the call that tells the queue they are in the box.
+interface BackProps {
+  back: (scope: string) => string[]
+  take: (scope: string) => void
+}
+interface ComposerProps extends BackProps {
   label: string
   submitText: string
+  scope: string
   initial?: string
-  busy: boolean
+  // An edit box takes the failed text in place of the old text. A new or reply box keeps what the captain typed since.
+  replace?: boolean
   hint?: string
-  onSubmit: (text: string) => Promise<boolean>
+  onSubmit: (text: string) => void
   onCancel?: () => void
 }
-function Composer({ label, submitText, initial = '', busy, hint, onSubmit, onCancel }: ComposerProps) {
+// The box never waits for the save: the text leaves the box when the captain presses the button, and the queue gives it back if
+// the save fails.
+function Composer({ label, submitText, scope, initial = '', replace, hint, back, take, onSubmit, onCancel }: ComposerProps) {
   const [text, setText] = useState(initial)
-  const go = async () => {
-    if (await onSubmit(text)) setText(initial)
-  }
+  const returned = back(scope)
+  useEffect(() => {
+    if (returned.length === 0) return
+    setText((typed) => (replace ? (returned.at(-1) ?? typed) : mergeBack(typed, returned)))
+    take(scope)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the number of waiting texts is the trigger
+  }, [returned.length])
   return (
     <Flex vertical gap={8}>
-      <Input.TextArea aria-label={label} value={text} onChange={(e) => setText(e.target.value)} autoSize={{ minRows: 2, maxRows: 8 }} disabled={busy} />
+      <Input.TextArea aria-label={label} value={text} onChange={(e) => setText(e.target.value)} autoSize={{ minRows: 2, maxRows: 8 }} />
       {hint && <Typography.Text type="secondary">{hint}</Typography.Text>}
       <Flex gap={8}>
-        <Button type="primary" disabled={busy || text.trim() === ''} onClick={() => void go()}>
+        <Button
+          type="primary"
+          disabled={text.trim() === ''}
+          onClick={() => {
+            const sent = text
+            setText(initial)
+            onSubmit(sent)
+          }}
+        >
           {submitText}
         </Button>
-        {onCancel && (
-          <Button disabled={busy} onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
       </Flex>
     </Flex>
   )
 }
 
-interface Actions {
-  busy: boolean
-  onAdd: (text: string, replyTo?: string) => Promise<boolean>
-  onEdit: (id: string, text: string) => Promise<boolean>
-  onDelete: (id: string) => Promise<boolean>
-  onThread: (id: string, status: 'open' | 'resolved') => Promise<boolean>
+interface Actions extends BackProps {
+  onAdd: (text: string, replyTo?: string) => void
+  onEdit: (id: string, text: string) => void
+  onDelete: (id: string) => void
+  onThread: (id: string, status: 'open' | 'resolved') => void
 }
 
 function CommentItem({ c, replies, actions }: { c: Comment; replies: number; actions: Actions }) {
@@ -69,13 +94,24 @@ function CommentItem({ c, replies, actions }: { c: Comment; replies: number; act
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false)
   const editRef = useRef<HTMLButtonElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  // A failed edit reopens its box with the text of the captain.
+  const editBack = actions.back(editScope(c.id)).length > 0
+  useEffect(() => {
+    if (editBack) setEditing(true)
+  }, [editBack])
+  // A new comment can land below the fold of a long thread list. The page brings it into view once.
+  useEffect(() => {
+    if (c.saving) rootRef.current?.scrollIntoView?.({ block: 'nearest' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the comment first shows
+  }, [])
   const stop = () => {
     setEditing(false)
     // The Edit button is drawn again after the form closes, so the focus goes there on the next frame.
     requestAnimationFrame(() => editRef.current?.focus())
   }
   return (
-    <div data-comment={c.id} style={{ padding: '8px 0' }}>
+    <div data-comment={c.id} ref={rootRef} style={{ padding: '8px 0' }}>
       <Flex wrap gap={8} align="center">
         <StateTag c={c} />
         {clock(c.created_at) && <Typography.Text type="secondary">{clock(c.created_at)}</Typography.Text>}
@@ -87,11 +123,13 @@ function CommentItem({ c, replies, actions }: { c: Comment; replies: number; act
             label="Edit the comment"
             submitText="Save"
             initial={c.text}
-            busy={actions.busy}
-            onSubmit={async (t) => {
-              const ok = await actions.onEdit(c.id, t)
-              if (ok) stop()
-              return false // the form closes on success, so no reset of the field is needed
+            scope={editScope(c.id)}
+            replace
+            back={actions.back}
+            take={actions.take}
+            onSubmit={(t) => {
+              actions.onEdit(c.id, t)
+              stop()
             }}
             onCancel={stop}
           />
@@ -118,7 +156,14 @@ function CommentItem({ c, replies, actions }: { c: Comment; replies: number; act
       {asking && (
         <Flex align="center" gap={8} wrap style={{ marginTop: 4, padding: '6px 8px', border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 6 }} role="group" aria-label="Delete this comment?">
           <Typography.Text>Delete this comment?</Typography.Text>
-          <Button size="small" danger disabled={actions.busy} onClick={() => void actions.onDelete(c.id).then((ok) => ok && setAsking(false))}>
+          <Button
+            size="small"
+            danger
+            onClick={() => {
+              actions.onDelete(c.id)
+              setAsking(false)
+            }}
+          >
             Delete
           </Button>
           <Button size="small" onClick={() => setAsking(false)}>
@@ -134,6 +179,14 @@ function ThreadView({ t, actions }: { t: Thread; actions: Actions }) {
   const { token } = theme.useToken()
   const [expanded, setExpanded] = useState(t.status === 'open')
   const [replying, setReplying] = useState(false)
+  // A failed reply reopens its box with the text of the captain, also in a thread that was folded meanwhile.
+  const replyBack = actions.back(replyScope(t.id)).length > 0
+  useEffect(() => {
+    if (replyBack) {
+      setReplying(true)
+      setExpanded(true)
+    }
+  }, [replyBack])
   const resolved = t.status === 'resolved'
   const collapsed = resolved && !expanded
   return (
@@ -152,7 +205,7 @@ function ThreadView({ t, actions }: { t: Thread; actions: Actions }) {
           <Button
             type="text"
             size="small"
-            disabled={actions.busy}
+            disabled={t.saving || t.statusSaving}
             onClick={() => {
               setExpanded(resolved)
               void actions.onThread(t.id, resolved ? 'open' : 'resolved')
@@ -179,19 +232,23 @@ function ThreadView({ t, actions }: { t: Thread; actions: Actions }) {
               <Composer
                 label="Reply"
                 submitText="Reply"
-                busy={actions.busy}
-                onSubmit={async (text) => {
-                  const ok = await actions.onAdd(text, t.id)
-                  if (ok) setReplying(false)
-                  return ok
+                scope={replyScope(t.id)}
+                back={actions.back}
+                take={actions.take}
+                onSubmit={(text) => {
+                  actions.onAdd(text, t.id)
+                  setReplying(false)
                 }}
                 onCancel={() => setReplying(false)}
               />
             </div>
           ) : (
-            <Button type="text" size="small" onClick={() => setReplying(true)} style={{ marginBottom: 4 }}>
-              Reply
-            </Button>
+            // A reply needs the stored id of the thread, so a thread that still saves has no Reply yet.
+            !t.saving && (
+              <Button type="text" size="small" onClick={() => setReplying(true)} style={{ marginBottom: 4 }}>
+                Reply
+              </Button>
+            )
           )}
         </>
       )}
@@ -201,18 +258,21 @@ function ThreadView({ t, actions }: { t: Thread; actions: Actions }) {
 
 export interface CommentsViewProps extends Actions {
   threads: readonly Thread[]
-  error?: string
+  errors?: readonly Pick<QueueError, 'id' | 'title' | 'message'>[]
+  onDismiss?: (id: string) => void
 }
 
-export function CommentsView({ threads, error, ...actions }: CommentsViewProps) {
+export function CommentsView({ threads, errors = [], onDismiss, ...actions }: CommentsViewProps) {
   const n = countThreads(threads)
   return (
     <Flex vertical gap={12} data-comments>
       <Typography.Text type="secondary" data-comment-counts>
         {plural(n.threads, 'thread')} · {n.open} open · {n.unsent} unsent
       </Typography.Text>
-      {error && <Alert type="error" showIcon title="The comment was not saved." description={error} data-comment-error />}
-      <Composer label="New comment" submitText="Add comment" busy={actions.busy} hint={COMPOSER_HINT} onSubmit={(text) => actions.onAdd(text)} />
+      {errors.map((e) => (
+        <Alert key={e.id} type="error" showIcon closable={{ onClose: () => onDismiss?.(e.id) }} title={e.title} description={e.message} data-comment-error />
+      ))}
+      <Composer label="New comment" submitText="Add comment" scope={NEW_SCOPE} hint={COMPOSER_HINT} back={actions.back} take={actions.take} onSubmit={(text) => actions.onAdd(text)} />
       {threads.length === 0 ? <Typography.Text type="secondary">{NO_COMMENTS}</Typography.Text> : threads.map((t) => <ThreadView key={t.id} t={t} actions={actions} />)}
     </Flex>
   )
@@ -222,30 +282,23 @@ export function CommentsView({ threads, error, ...actions }: CommentsViewProps) 
 export function CommentsPanel({ taskKey, home }: { taskKey: string; home?: HomeInfo }) {
   const on = home?.comments === 'on'
   const q = useThreads(taskKey, on)
-  const write = useCommentWrite(taskKey)
-  const [error, setError] = useState<string>()
+  const { queue, state } = useCommentQueue()
+  const threads = useMemo(() => applyOps(q.data ?? [], opsOf(state, taskKey)), [q.data, state, taskKey])
   if (!on) return <Typography.Text type="secondary">{home?.note ?? OFF_FALLBACK}</Typography.Text>
-  const run = async (job: () => Promise<unknown>) => {
-    setError(undefined)
-    try {
-      await write.mutateAsync(job)
-      return true
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'The request failed.')
-      return false
-    }
-  }
   if (q.isPending) return <Spin size="small" />
   if (q.error) return <Alert type="error" showIcon title="The comments could not be read." description={q.error.message} action={<Button onClick={() => void q.refetch()}>Retry</Button>} />
+  const w = { key: taskKey, home: home.id }
   return (
     <CommentsView
-      threads={q.data ?? []}
-      error={error}
-      busy={write.isPending}
-      onAdd={(text, replyTo) => run(() => addComment(taskKey, text, replyTo))}
-      onEdit={(id, text) => run(() => editComment(taskKey, id, text))}
-      onDelete={(id) => run(() => deleteComment(taskKey, id))}
-      onThread={(id, status) => run(() => setThreadStatus(taskKey, id, status))}
+      threads={threads}
+      errors={errorsOf(state, taskKey)}
+      onDismiss={queue.dismiss}
+      back={(scope) => backOf(state, taskKey, scope)}
+      take={(scope) => queue.take(taskKey, scope)}
+      onAdd={(text, replyTo) => queue.write({ ...w, kind: 'add', text, replyTo })}
+      onEdit={(target, text) => queue.write({ ...w, kind: 'edit', target, text })}
+      onDelete={(target) => queue.write({ ...w, kind: 'delete', target })}
+      onThread={(target, status) => queue.write({ ...w, kind: 'status', target, status })}
     />
   )
 }

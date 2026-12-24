@@ -3,8 +3,9 @@
 // until the captain confirms in the panel. `SendBarView` and `SendPanelView` are pure on their props, so a test renders every state.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Flex, Modal, Spin, Typography, theme } from 'antd'
-import { useState } from 'react'
-import { fetchUnsent, mateWords, NOTHING_UNSENT, plural, sendHome, sendHomes, sendLabel, sentLine, unsentKey, type SendResult, type Unsent } from './comments'
+import { useEffect, useRef, useState } from 'react'
+import { savingByHome, useCommentQueue } from './commentQueue'
+import { fetchUnsent, mateWords, NOTHING_UNSENT, plural, savingNote, sendHome, sendHomes, sendLabel, sentLine, unsentKey, type SendResult, type Unsent } from './comments'
 import { PlaneIcon } from './icons'
 import { Markdown } from './Markdown'
 import { tasksKey, type HomeInfo } from './tasks'
@@ -15,12 +16,14 @@ export const FAILED_NOTE = 'The last send failed. The comments are still Saved.'
 export interface SendBarViewProps {
   homes: readonly HomeInfo[]
   failed: readonly string[]
+  // The comments that still wait for a save, for each home. Send is off for that home until they are saved.
+  saving?: Readonly<Record<string, number>>
   line?: string
   onOpen: (home: HomeInfo) => void
 }
 
-export function SendBarView({ homes, failed, line, onOpen }: SendBarViewProps) {
-  const groups = sendHomes(homes)
+export function SendBarView({ homes, failed, saving = {}, line, onOpen }: SendBarViewProps) {
+  const groups = sendHomes(homes, saving)
   return (
     <Flex vertical gap={8} data-send-bar>
       {line && <Alert type="success" showIcon title={line} data-send-line role="status" />}
@@ -35,9 +38,14 @@ export function SendBarView({ homes, failed, line, onOpen }: SendBarViewProps) {
           <Flex key={h.id} wrap gap={8} align="center" data-send-group={h.id}>
             <Typography.Text strong>{h.id === '_main' ? 'First mate' : h.label}</Typography.Text>
             <Typography.Text type="secondary">this machine</Typography.Text>
-            <Button type="primary" icon={<PlaneIcon />} onClick={() => onOpen(h)}>
+            <Button type="primary" icon={<PlaneIcon />} disabled={(saving[h.id] ?? 0) > 0} onClick={() => onOpen(h)}>
               {sendLabel(h)}
             </Button>
+            {(saving[h.id] ?? 0) > 0 && (
+              <Typography.Text type="secondary" data-send-saving>
+                {savingNote(saving[h.id] ?? 0)}
+              </Typography.Text>
+            )}
             {failed.includes(h.id) && (
               <Typography.Text type="danger" data-send-failed>
                 {FAILED_NOTE}
@@ -55,6 +63,7 @@ export interface SendPanelViewProps {
   unsent?: Unsent
   loading: boolean
   loadError?: string
+  saving?: number
   sending: boolean
   sendError?: string
   onCancel: () => void
@@ -64,7 +73,7 @@ export interface SendPanelViewProps {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 // What the captain confirms: the comments the command would post, grouped by task.
-export function SendPanelView({ home, unsent, loading, loadError, sending, sendError, onCancel, onSend }: SendPanelViewProps) {
+export function SendPanelView({ home, unsent, loading, loadError, saving = 0, sending, sendError, onCancel, onSend }: SendPanelViewProps) {
   const { token } = theme.useToken()
   const count = unsent?.count ?? 0
   return (
@@ -80,6 +89,7 @@ export function SendPanelView({ home, unsent, loading, loadError, sending, sendE
         </Flex>
       )}
       {loadError && <Alert type="error" showIcon title="The unsent comments could not be read." description={loadError} />}
+      {saving > 0 && <Alert type="info" showIcon title={savingNote(saving)} description="Send is off until they are saved." data-send-saving />}
       {unsent?.pending && <Alert type="info" showIcon title="An earlier Send did not finish. This Send finishes it first." data-send-pending />}
       {unsent?.tasks.map((t) => (
         <div key={t.task} data-send-task={t.task} style={{ border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 8, padding: '8px 12px' }}>
@@ -102,7 +112,7 @@ export function SendPanelView({ home, unsent, loading, loadError, sending, sendE
         <Button disabled={sending} onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="primary" loading={sending} disabled={loading || !!loadError || count === 0} onClick={onSend}>
+        <Button type="primary" loading={sending} disabled={loading || !!loadError || count === 0 || saving > 0} onClick={onSend}>
           {sendError ? 'Try again' : 'Send'}
         </Button>
       </Flex>
@@ -110,10 +120,17 @@ export function SendPanelView({ home, unsent, loading, loadError, sending, sendE
   )
 }
 
-function SendDialog({ home, onClose, onResult }: { home: HomeInfo; onClose: () => void; onResult: (r: SendResult | Error) => void }) {
+function SendDialog({ home, saving, onClose, onResult }: { home: HomeInfo; saving: number; onClose: () => void; onResult: (r: SendResult | Error) => void }) {
   const qc = useQueryClient()
   // The list is read again at each opening, so the panel shows what the command would post now.
   const q = useQuery({ queryKey: unsentKey(home.id), queryFn: () => fetchUnsent(home.id), gcTime: 0, staleTime: 0 })
+  // A comment that finished saving while the panel is open is not in the list yet, so the list is read again.
+  const before = useRef(saving)
+  useEffect(() => {
+    if (before.current > 0 && saving === 0) void q.refetch()
+    before.current = saving
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the count of saving comments is the trigger
+  }, [saving])
   const send = useMutation({
     mutationFn: () => sendHome(home.id),
     // Not awaited: the task list read is slow, and the panel must show the answer of the Send at once.
@@ -131,11 +148,12 @@ function SendDialog({ home, onClose, onResult }: { home: HomeInfo; onClose: () =
         unsent={q.data}
         loading={q.isPending}
         loadError={q.error?.message}
+        saving={saving}
         sending={send.isPending}
         sendError={send.error?.message}
         onCancel={onClose}
         // A press while a Send runs does nothing: one Send is one message.
-        onSend={() => !send.isPending && send.mutate()}
+        onSend={() => !send.isPending && saving === 0 && send.mutate()}
       />
     </Modal>
   )
@@ -147,12 +165,15 @@ export function SendBar({ homes }: { homes: readonly HomeInfo[] }) {
   const [failed, setFailed] = useState<string[]>([])
   const [line, setLine] = useState<string>()
   const home = homes.find((h) => h.id === open)
+  const { state } = useCommentQueue()
+  const saving = savingByHome(state)
   return (
     <>
-      <SendBarView homes={homes} failed={failed} line={line} onOpen={(h) => setOpen(h.id)} />
+      <SendBarView homes={homes} failed={failed} saving={saving} line={line} onOpen={(h) => setOpen(h.id)} />
       {home && (
         <SendDialog
           home={home}
+          saving={saving[home.id] ?? 0}
           onClose={() => setOpen(undefined)}
           onResult={(r) => {
             if (r instanceof Error) setFailed((f) => [...new Set([...f, home.id])])

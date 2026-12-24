@@ -120,9 +120,17 @@ The label of a second-mate home is its id without a trailing `-mate`, so a Send 
 
 The reader skips remote homes, so the page has no "read-only because remote" state. The only homes without a comment box are `not-beads` and `no-script`. The note in the page header says that comments are saved and sent in one message WHERE at least one home has comments on, and says that the task data is read-only otherwise.
 
-### D14. Write completion
+### D14. Optimistic writes
 
-A write is done when its own thread list is read again. The task list read is slower, because it runs `bd` and the comment command of every home. The page starts it and does not wait for it, so the form is free at once.
+A comment call takes 1 to 3 seconds, because the command of the home runs `bd`, and the first release held the form until the call and a read of the thread list had ended. The captain measured more than 2 seconds and asked for less than 0.5 seconds. A write now shows on the page in the same tick as the click, with a Saving mark, and the call runs in the background.
+
+- **Where the state lives.** A small queue outside React (`commentQueue.ts`) holds each running write. The page lays the running writes over the stored threads with one pure function (`applyOps`). The stored threads stay as the server sent them, so a refetch cannot hide a running write. The queue lives for the whole page, so a write ends in the same way when the captain closes the drawer or opens another task.
+- **Order.** The queue runs one write at a time for each home. The comments then keep the order of the clicks, and the command of the home takes its lock without a wait. Writes for two homes run at the same time.
+- **A write that works.** The queue patches the stored threads and the Send count of the home with the answer of the Bridge, drops the running write one tick later, and starts a read of the task list and of the thread list in the background. The read makes the page exact and nothing waits for it.
+- **A write that fails.** The queue removes the running write, keeps the text, and adds an error with the reason. The text goes back to its own box: the new-comment box, the reply box of the thread, or the edit box of the comment. A box that is not drawn gets the text when it is drawn again. A box that holds new text keeps it, and the failed text goes before it, so no text is lost when the captain adds another comment while the first one saves.
+- **What a saving comment cannot do.** It has no Edit, Delete or Reply, because the Bridge has no id for it yet. A Send waits for it.
+- **Scope.** Edit, Delete, Mark resolved and Reopen use the same queue. This costs no more code, because each one is one more kind of write for the same function. A failed delete or status change restores the old state and shows the reason. A failed edit gives the new text back in the edit box.
+- **Cost.** A failed write shows for up to 3 seconds as if it had worked. The failure then shows an error and the text comes back. The alternative of waiting for the Bridge is what the captain refused.
 
 ### D15. Markdown display
 

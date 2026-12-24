@@ -17,8 +17,8 @@ const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').r
 const comment = (id: string, patch: Partial<Comment> = {}): Comment => ({ id, text: `Text of ${id}`, state: 'saved', locked: false, created_at: '2026-12-01T08:00:00Z', sent_at: null, edited: false, ...patch })
 const thread = (id: string, patch: Partial<Thread> = {}): Thread => ({ ...comment(id), status: 'open', replies: [], ...patch })
 const home = (id: string, patch: Partial<HomeInfo> = {}): HomeInfo => ({ id, label: id, comments: 'on', unsent: 0, ...patch })
-const noop = async () => true
-const actions: Omit<CommentsViewProps, 'threads'> = { busy: false, onAdd: noop, onEdit: noop, onDelete: noop, onThread: noop }
+const noop = () => undefined
+const actions: Omit<CommentsViewProps, 'threads'> = { back: () => [], take: noop, onAdd: noop, onEdit: noop, onDelete: noop, onThread: noop }
 const view = (threads: Thread[], patch: Partial<CommentsViewProps> = {}) => wrap(<CommentsView threads={threads} {...actions} {...patch} />)
 
 describe('comment rules', () => {
@@ -129,7 +129,7 @@ describe('comments section', () => {
   })
 
   it('shows the error of a failed write', () => {
-    expect(text(view([], { error: 'The comment is sent.' }))).toContain('The comment is sent.')
+    expect(text(view([], { errors: [{ id: 'p-1', title: 'The comment was not saved.', message: 'The comment is sent.' }] }))).toContain('The comment is sent.')
   })
 
   it('shows one line with the reason, and no box, for a home with comments off', () => {

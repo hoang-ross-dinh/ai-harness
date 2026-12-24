@@ -1,7 +1,7 @@
 // The data layer and the pure logic of the task comments: the calls to the Bridge server, the query keys and the texts. The page only
 // draws what these return. Every call goes through the routes of the Bridge: the server runs the comment command, and the page never
 // writes a record.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { tasksKey, type HomeInfo } from './tasks'
 
 export interface Comment {
@@ -12,10 +12,18 @@ export interface Comment {
   created_at: string
   sent_at: string | null
   edited: boolean
+  saving?: boolean // set by the page only, while the write of this comment runs. The server never sends it.
 }
 export interface Thread extends Comment {
   status: 'open' | 'resolved'
   replies: Comment[]
+  statusSaving?: boolean // set by the page only, while a Mark resolved or Reopen runs
+}
+// The answer of an add: the thread of the comment, and the comment itself as stored.
+export interface AddResult {
+  task: string
+  thread: string
+  comment: Comment
 }
 export interface UnsentTask {
   task: string
@@ -66,7 +74,7 @@ export async function fetchThreads(key: string, fetchFn?: typeof fetch): Promise
   const body = await call<{ tasks: { threads: Thread[] }[] }>(`${taskPath(key)}/comments`, undefined, fetchFn)
   return body.tasks[0]?.threads ?? []
 }
-export const addComment = (key: string, text: string, replyTo?: string, fetchFn?: typeof fetch) => call(`${taskPath(key)}/comments`, writeInit('POST', { text, ...(replyTo ? { replyTo } : {}) }), fetchFn)
+export const addComment = (key: string, text: string, replyTo?: string, fetchFn?: typeof fetch) => call<AddResult>(`${taskPath(key)}/comments`, writeInit('POST', { text, ...(replyTo ? { replyTo } : {}) }), fetchFn)
 export const editComment = (key: string, id: string, text: string, fetchFn?: typeof fetch) => call(`${taskPath(key)}/comments/${id}`, writeInit('PUT', { text }), fetchFn)
 export const deleteComment = (key: string, id: string, fetchFn?: typeof fetch) => call(`${taskPath(key)}/comments/${id}`, writeInit('DELETE'), fetchFn)
 export const setThreadStatus = (key: string, id: string, status: 'open' | 'resolved', fetchFn?: typeof fetch) => call(`${taskPath(key)}/threads/${id}`, writeInit('PUT', { status }), fetchFn)
@@ -75,30 +83,17 @@ export const sendHome = (home: string, fetchFn?: typeof fetch) => call<SendResul
 
 export const useThreads = (key: string, enabled: boolean) => useQuery({ queryKey: commentsKey(key), queryFn: () => fetchThreads(key), enabled })
 
-// After any write the stored comments are read again, and so is the task list, because its counts changed. The write is done when
-// the comments are back. The task list read is slower (it runs bd and the comment command of every home), so it does not hold the form.
-export function useCommentWrite(key: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (job: () => Promise<unknown>) => job(),
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: tasksKey })
-      return qc.invalidateQueries({ queryKey: commentsKey(key) })
-    },
-  })
-}
-
 // The counts of one task, from its threads. A thread is open until it is resolved. A comment is unsent while it is saved.
 export function countThreads(threads: readonly Thread[]) {
   let unsent = 0
-  for (const t of threads) for (const c of [t, ...t.replies]) if (c.state === 'saved') unsent++
+  for (const t of threads) for (const c of [t, ...t.replies]) if (c.state === 'saved' && !c.saving) unsent++
   return { threads: threads.length, open: threads.filter((t) => t.status === 'open').length, unsent }
 }
 
 // Edit and Delete follow `locked`, not `state`: a saved comment of an unfinished Send is locked too.
-export const canEdit = (c: Comment) => !c.locked
+export const canEdit = (c: Comment) => !c.locked && !c.saving
 // A thread with a reply cannot be deleted, as the comment command rules.
-export const canDelete = (c: Comment, replies: number) => !c.locked && replies === 0
+export const canDelete = (c: Comment, replies: number) => !c.locked && !c.saving && replies === 0
 
 // The server words the note and names the home. This line is only for a home the page does not know.
 export const OFF_FALLBACK = 'Comments are off for this home. Reload this page.'
@@ -110,8 +105,10 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 export const sendLabel = (home: HomeInfo) => `Send ${plural(home.unsent ?? 0, 'comment')} to ${mateWords(home)}`
 export const NOTHING_UNSENT = 'No unsent comments'
 
-// The homes that the header offers a Send for: comments on and at least one unsent comment.
-export const sendHomes = (homes: readonly HomeInfo[]) => homes.filter((h) => h.comments === 'on' && (h.unsent ?? 0) > 0)
+// The homes that the header offers a Send for: comments on and at least one unsent or saving comment. A home with a comment that
+// still saves is in the list, so the captain sees the comment and knows that Send waits for it.
+export const sendHomes = (homes: readonly HomeInfo[], saving: Readonly<Record<string, number>> = {}) => homes.filter((h) => h.comments === 'on' && ((h.unsent ?? 0) > 0 || (saving[h.id] ?? 0) > 0))
+export const savingNote = (n: number) => `Waiting for ${plural(n, 'comment')} to finish saving.`
 
 const two = (n: number) => String(n).padStart(2, '0')
 // A time of the command is UTC text. It shows as the local hour and minute.

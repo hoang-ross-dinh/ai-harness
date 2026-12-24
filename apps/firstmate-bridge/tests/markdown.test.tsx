@@ -111,10 +111,10 @@ describe('markdown safety', () => {
 describe('places that show markdown', () => {
   const comment = (id: string, t: string): Comment => ({ id, text: t, state: 'saved', locked: false, created_at: '2026-12-01T08:00:00Z', sent_at: null, edited: false })
   const thread = (id: string, t: string): Thread => ({ ...comment(id, t), status: 'open', replies: [comment('c-9', 'A reply with `code`')] })
-  const noop = async () => true
+  const noop = () => undefined
 
   it('draws a comment and a reply as markdown and keeps HTML in them as characters', () => {
-    const h = wrap(<CommentsView threads={[thread('c-1', 'Use **bold** and <b>markup</b>')]} busy={false} onAdd={noop} onEdit={noop} onDelete={noop} onThread={noop} />)
+    const h = wrap(<CommentsView threads={[thread('c-1', 'Use **bold** and <b>markup</b>')]} back={() => []} take={noop} onAdd={noop} onEdit={noop} onDelete={noop} onThread={noop} />)
     expect(h).toContain('<strong>bold</strong>')
     expect(h).toContain('&lt;b&gt;markup&lt;/b&gt;')
     expect(h).toContain('<code>code</code>')

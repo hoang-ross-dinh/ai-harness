@@ -133,6 +133,7 @@ The Bridge never writes a beads store or a firstmate queue. Each write runs the 
 - A home has comments `on` when it is a beads home on this machine and the home holds an executable `bin/fm-bridge-comments.sh`.
 - A beads home without the script shows `no-script`. A markdown home shows `not-beads`. Neither shows a comment box. The page shows a `note` that names the home and says what to do, for example "Comments are off for reef-mate. Its copy of firstmate is too old: bin/fm-bridge-comments.sh is missing or not executable. Update that home, then reload this page." Remote homes are not read at all.
 - The task modal has a Comments section with add, reply, edit, delete, Mark resolved and Reopen. A comment that was sent is locked.
+- A write shows in the same tick as the click, and the call runs in the background. A new comment shows a Saving mark and has no Edit, Delete or Reply until it is saved. If the Bridge refuses a write, the page removes it, puts the text back in its box and shows the reason. Send for a home waits for its saving comments.
 - The header shows one Send button for each home with unsent comments. The dialog lists the comments by task and asks before it sends. One Send posts all unsent comments of the home as one message.
 
 | Route | Answer |

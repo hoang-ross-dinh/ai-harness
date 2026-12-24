@@ -35,3 +35,11 @@
 - [x] 6.2 Add the markdown reader and its renderer, and draw the description, problem, context, comments and Send dialog with it.
 - [x] 6.3 Test the reader, the HTML and link safety, and the places that use it.
 - [x] 6.4 Update the README and the specs.
+
+## 7. Immediate writes (captain review)
+
+- [x] 7.1 Add the write queue, the pure overlay of running writes, and the per-home order.
+- [x] 7.2 Draw the Saving mark, return a failed text to its own box, and show the reason.
+- [x] 7.3 Make Send wait for a saving comment.
+- [x] 7.4 Test the queue with a fake fetch, and measure click to visible on the demo.
+- [x] 7.5 Update the README and the specs.
