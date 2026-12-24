@@ -35,7 +35,7 @@ WHEN a home is a beads home, the server SHALL read its tasks with `bd --readonly
 - **THEN** the list does not show tasks from that file
 
 ### Requirement: Issue mapping
-The server SHALL map each beads issue to the task model with these rules. A `closed` status is Done, `in_progress` is In flight and any other status is Queued. The kind, repo, hold and links come from `metadata.tasks_axi`. The priority comes from `priority` only WHEN `tasks_axi.priority_set` is true or the issue has no `tasks_axi` metadata. Each `blocks` edge is a `blocked-by` dependency, each `parent-child` edge is a `parent` dependency and each `discovered-from` edge is itself. The server SHALL drop an issue whose `tasks_axi.archived` is true. The payload SHALL NOT hold the issue body or the `bridge_comments` metadata.
+The server SHALL map the state of a beads issue to the task model. A `closed` status is Done, `in_progress` is In flight and any other status is Queued. The kind, repo, hold and links come from `metadata.tasks_axi`. The priority comes from `priority` only WHEN `tasks_axi.priority_set` is true or the issue has no `tasks_axi` metadata.
 
 #### Scenario: State
 - **WHEN** issues have the statuses `open`, `in_progress` and `closed`
@@ -56,6 +56,17 @@ The server SHALL map each beads issue to the task model with these rules. A `clo
 #### Scenario: Pull request link
 - **WHEN** an issue has a `tasks_axi` link of kind `pr`
 - **THEN** its task lists that URL as an MR reference
+
+### Requirement: Issue edges and exclusions
+Each `blocks` edge SHALL map to a `blocked-by` dependency, each `parent-child` edge to a `parent` dependency and each `discovered-from` edge to itself. The server SHALL drop an issue whose `tasks_axi.archived` is true. The payload SHALL NOT hold the issue body or the `bridge_comments` metadata.
+
+#### Scenario: Blocked task
+- **WHEN** an issue has a dependency of type `blocks` on another issue
+- **THEN** its task lists that issue as `blocked-by`
+
+#### Scenario: Archived issue
+- **WHEN** an issue has `tasks_axi.archived` set to true
+- **THEN** the list has no task for it
 
 #### Scenario: Dependency
 - **WHEN** issue B has a `blocks` edge to issue A
