@@ -124,6 +124,14 @@ The reader skips remote homes, so the page has no "read-only because remote" sta
 
 A write is done when its own thread list is read again. The task list read is slower, because it runs `bd` and the comment command of every home. The page starts it and does not wait for it, so the form is free at once.
 
+### D15. Markdown display
+
+The captain asked for markdown on show and raw text on edit. The page draws the description, the problem, the context, each comment and each reply from a small reader (`mdparse.ts`) that builds a tree of plain values, and a renderer draws that tree as React elements. No HTML string exists at any step, so raw HTML shows as characters and a link scheme list (`http`, `https`, `mailto`) is the whole link policy. The alternative, a markdown library with an HTML sanitiser, adds a dependency and a second layer that must stay in step. The cost of the own reader is a smaller feature set: no tables, images, nested lists or underscore emphasis. The reader does not parse text over 30000 characters. The edit and compose boxes and the stored text stay raw. The one-line preview of a folded thread stays plain text.
+
+### D16. Description in the task model
+
+A beads issue has a `description`, and the page had no place for it, because the Problem and Context sections come from the board recap. `BacklogTask` and `Task` gain an optional `description`, shown in a Description section above Problem. The earlier rule that the payload holds no issue body is narrowed: only `description` goes out, cut at 20000 characters, because every poll carries it for each task. The description is read-only. The page has no edit for it.
+
 ## Risks / Trade-offs
 
 - **One `bd` process for each read.** A refresh interval of 5 seconds starts one `bd` and one `list` call for each beads home. The first release accepts this. A cache keyed on the graph modification time is the next step.

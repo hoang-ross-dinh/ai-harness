@@ -116,6 +116,8 @@ A route id that is `.`, `..` or does not match `^[A-Za-z0-9][A-Za-z0-9._-]*$` is
 
 Open `http://127.0.0.1:<port>/#/tasks`. The page lists the tasks by state and opens one task in a modal at `#/tasks/<key>`. It reads at the `refresh` interval. The task data is read-only. Only comments can be written.
 
+The description, problem and context of a task and every comment are drawn as markdown. The page reads headings, lists, quotes, fenced code, rules, emphasis, inline code and links. Raw HTML shows as characters, and a link must be `http`, `https` or `mailto`. The edit and compose boxes hold the raw text, and the stored text stays raw. For a beads home the description is the `description` of the issue, cut at 20000 characters, and it has no edit.
+
 To review it locally:
 
 1. Copy `bridge.config.example.yaml` to `bridge.config.yaml` (gitignored). Set `port`, one `allowlist` entry, the same login as `devLogin`, and the firstmate home in `homes`.

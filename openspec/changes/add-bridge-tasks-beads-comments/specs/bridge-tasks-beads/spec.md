@@ -57,8 +57,23 @@ The server SHALL map the state of a beads issue to the task model. A `closed` st
 - **WHEN** an issue has a `tasks_axi` link of kind `pr`
 - **THEN** its task lists that URL as an MR reference
 
+### Requirement: Issue description
+The server SHALL carry the `description` of a beads issue to its task as `description`, cut at 20000 characters. The server SHALL leave `description` out of a task whose issue has none.
+
+#### Scenario: Description present
+- **WHEN** an issue has the description `# Plan`
+- **THEN** its task has the description `# Plan`
+
+#### Scenario: Long description
+- **WHEN** an issue has a description of 20050 characters
+- **THEN** its task has the first 20000 characters
+
+#### Scenario: Notes and design
+- **WHEN** an issue has `notes` and `design`
+- **THEN** the task payload holds neither
+
 ### Requirement: Issue edges and exclusions
-Each `blocks` edge SHALL map to a `blocked-by` dependency, each `parent-child` edge to a `parent` dependency and each `discovered-from` edge to itself. The server SHALL drop an issue whose `tasks_axi.archived` is true. The payload SHALL NOT hold the issue body or the `bridge_comments` metadata.
+Each `blocks` edge SHALL map to a `blocked-by` dependency, each `parent-child` edge to a `parent` dependency and each `discovered-from` edge to itself. The server SHALL drop an issue whose `tasks_axi.archived` is true. The payload SHALL NOT hold the `notes` or `design` of the issue or its `bridge_comments` metadata.
 
 #### Scenario: Blocked task
 - **WHEN** an issue has a dependency of type `blocks` on another issue

@@ -28,3 +28,10 @@
 - [x] 5.3 Update the README. The demo-home builder is a throwaway script outside the repository, so no firstmate path or home lands in a public tree.
 - [x] 5.4 Scan the diff for company data and local paths.
 - [ ] 5.5 Archive this change when it lands.
+
+## 6. Markdown display (captain review)
+
+- [x] 6.1 Carry the beads `description` into the task model and regenerate both package copies.
+- [x] 6.2 Add the markdown reader and its renderer, and draw the description, problem, context, comments and Send dialog with it.
+- [x] 6.3 Test the reader, the HTML and link safety, and the places that use it.
+- [x] 6.4 Update the README and the specs.
