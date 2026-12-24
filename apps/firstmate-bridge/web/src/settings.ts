@@ -19,7 +19,7 @@ export async function fetchSettings(fetchFn: typeof fetch = fetch): Promise<Sett
 
 // Saves a partial change. The server answers 400 for a value outside its choices, and then nothing is stored.
 export async function saveSettings(qc: QueryClient, patch: Partial<Settings>, fetchFn: typeof fetch = fetch): Promise<Settings> {
-  const res = await fetchFn('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) })
+  const res = await fetchFn('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json', 'X-Bridge-Write': '1' }, body: JSON.stringify(patch) })
   if (!res.ok) throw new Error(`settings were not saved: ${res.status}`)
   const settings = ((await res.json()) as SettingsPayload).settings
   qc.setQueryData(settingsKey, settings)

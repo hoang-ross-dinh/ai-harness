@@ -10,8 +10,8 @@ import { safeHome, type Fs } from '../crew/reader.js'
 import { buildTasks, parseBacklog, type BacklogTask, type Task, type TaskHome } from '../crew/records/record-tasks.js'
 import { readBeads, runBd, type RunBd } from './beads.js'
 import { canRun as nodeCanRun, commentScript, type CanRun, type CommentsOff } from './capability.js'
-import { discoverHomes, MAIN_HOME, missing } from './homes.js'
-import { parseTasksToml } from './toml.js'
+import { discoverHomes, MAIN_HOME, missing, type HomeRef } from './homes.js'
+import { parseTasksToml, type TasksToml } from './toml.js'
 
 // A home of the list. `dir` stays on the server: the payload never carries a path.
 export interface HomeEntry {
@@ -34,34 +34,48 @@ export interface TaskReaderDeps {
 }
 
 export function createTaskReader(fs: Fs, jiraBase?: string, { bd = runBd, canRun = nodeCanRun }: TaskReaderDeps = {}) {
-  return async function read(root: unknown): Promise<TasksResult> {
-    const errors = new Set<string>()
-    // A file that is not there is no error: a home may have no backlog or no board yet. A failed read of a file that exists is one.
-    const opt = async (path: string, name: string): Promise<string | undefined> => {
-      try {
-        return await fs.read(path)
-      } catch (e) {
-        if (!missing(e)) errors.add(name)
-        return undefined
-      }
+  // A file that is not there is no error: a home may have no backlog or no board yet. A failed read of a file that exists is one.
+  const optional = (errors: Set<string>) => async (path: string, name: string): Promise<string | undefined> => {
+    try {
+      return await fs.read(path)
+    } catch (e) {
+      if (!missing(e)) errors.add(name)
+      return undefined
     }
+  }
+
+  // The homes with their backend and comment capability. A comment route needs this and not the tasks, so it does not run bd.
+  async function listHomes(root: string, errors: Set<string>) {
+    const opt = optional(errors)
+    const out: { ref: HomeRef; entry: HomeEntry; toml: TasksToml }[] = []
+    for (const ref of await discoverHomes(fs, root, errors)) {
+      const prefix = ref.mate ? `${ref.mate}.` : ''
+      const toml = parseTasksToml((await opt(`${ref.dir}/.tasks.toml`, `${prefix}tasks.toml`)) ?? '')
+      const beads = toml.backend === 'beads'
+      const on = beads && (await canRun(commentScript(ref.dir)))
+      const entry: HomeEntry = { id: ref.id, label: ref.id === MAIN_HOME ? 'first mate' : ref.id, dir: ref.dir, comments: on ? 'on' : 'off', ...(on ? {} : { reason: beads ? 'no-script' : 'not-beads' }) }
+      out.push({ ref, entry, toml })
+    }
+    return out
+  }
+
+  async function homes(root: unknown): Promise<HomeEntry[]> {
+    if (!safeHome(root)) return []
+    return (await listHomes(root, new Set())).map((h) => h.entry)
+  }
+
+  async function read(root: unknown): Promise<TasksResult> {
+    const errors = new Set<string>()
+    const opt = optional(errors)
     if (!safeHome(root)) return { tasks: [], homes: [], errors: ['home'] }
 
-    const homes = await discoverHomes(fs, root, errors)
+    const listed = await listHomes(root, errors)
 
     const taskHomes: TaskHome[] = []
-    const entries: HomeEntry[] = []
-    for (const h of homes) {
+    const entries: HomeEntry[] = listed.map((l) => l.entry)
+    for (const { ref: h, toml } of listed) {
       const prefix = h.mate ? `${h.mate}.` : ''
-      const toml = parseTasksToml((await opt(`${h.dir}/.tasks.toml`, `${prefix}tasks.toml`)) ?? '')
       const beads = toml.backend === 'beads'
-      const entry: HomeEntry = { id: h.id, label: h.id === MAIN_HOME ? 'first mate' : h.id, dir: h.dir, comments: 'off', reason: beads ? 'no-script' : 'not-beads' }
-      if (beads && (await canRun(commentScript(h.dir)))) {
-        entry.comments = 'on'
-        delete entry.reason
-      }
-      entries.push(entry)
-
       let rows: BacklogTask[] | undefined
       let backlog: string | undefined
       if (beads) {
@@ -96,4 +110,6 @@ export function createTaskReader(fs: Fs, jiraBase?: string, { bd = runBd, canRun
     const tasks = buildTasks(taskHomes, recap, { jiraBase }).map((t) => ({ ...t, home: t.mate ?? MAIN_HOME }))
     return { tasks, homes: entries, errors: [...errors].sort() }
   }
+
+  return Object.assign(read, { homes })
 }

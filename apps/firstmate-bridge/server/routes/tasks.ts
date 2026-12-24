@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import type { EnvInfo } from '../env.js'
+import { countComments, type Counts, type RunComments } from '../tasks/comments.js'
 import type { TasksResult } from '../tasks/reader.js'
 
 export type ReadTasks = () => Promise<TasksResult>
@@ -14,13 +15,33 @@ const safely = async (read: ReadTasks): Promise<TasksResult> => {
   }
 }
 
-export const taskRoutes = (read: ReadTasks, { envId }: EnvInfo) =>
+// One `list` call for each comment home gives the counts of the page. WHEN a call fails, that home shows no counts and
+// `errors` names it, so a home with a broken comment store still lists its tasks.
+async function withCounts(result: TasksResult, run?: RunComments) {
+  const { tasks, homes } = result
+  const errors = [...result.errors]
+  const counts = new Map<string, Record<string, Counts> | undefined>()
+  await Promise.all(
+    homes
+      .filter((h) => h.comments === 'on' && run)
+      .map(async (h) => {
+        const r = await run!(h.dir, ['list']).catch(() => undefined)
+        if (r?.status === 200) counts.set(h.id, countComments(r.body))
+        else errors.push(`${h.id === '_main' ? '' : h.id + '.'}comments`)
+      }),
+  )
+  const sum = (id: string) => Object.values(counts.get(id) ?? {}).reduce((n, c) => n + c.unsent, 0)
+  return {
+    // The folder of a home stays on the server: the page names a home by its id.
+    homes: homes.map(({ dir: _dir, ...home }) => ({ ...home, ...(counts.has(home.id) ? { unsent: sum(home.id) } : {}) })),
+    tasks: tasks.map((t) => (counts.has(t.home) ? { ...t, comments: counts.get(t.home)![t.id] ?? { open: 0, unsent: 0 } } : t)),
+    errors: errors.sort(),
+  }
+}
+
+export const taskRoutes = (read: ReadTasks, { envId }: EnvInfo, run?: RunComments) =>
   new Hono()
-    .get('/', async (c) => {
-      const { tasks, homes, errors } = await safely(read)
-      // The folder of a home stays on the server: the page names a home by its id.
-      return c.json({ envId, tasks, homes: homes.map(({ dir: _dir, ...home }) => home), errors })
-    })
+    .get('/', async (c) => c.json({ envId, ...(await withCounts(await safely(read), run)) }))
     // The key is only compared with the keys of the list. It never names a path.
     .get('/:key', async (c) => {
       const key = c.req.param('key')
