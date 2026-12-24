@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { Task } from '../server/crew/records/record-tasks'
-import { addComment, canDelete, canEdit, clock, countThreads, deleteComment, fetchThreads, mateWords, sendHomes, sendLabel, sentLine, setThreadStatus, writeInit, type Comment, type Thread } from '../web/src/comments'
+import { addComment, OFF_FALLBACK, canDelete, canEdit, clock, countThreads, deleteComment, fetchThreads, mateWords, sendHomes, sendLabel, sentLine, setThreadStatus, writeInit, type Comment, type Thread } from '../web/src/comments'
 import { CommentsPanel, CommentsView, COMPOSER_HINT, NO_COMMENTS, type CommentsViewProps } from '../web/src/CommentsSection'
 import { FAILED_NOTE, SendBarView, SendPanelView } from '../web/src/SendBar'
 import { detailRows, TaskDetail } from '../web/src/TaskModal'
@@ -133,10 +133,11 @@ describe('comments section', () => {
   })
 
   it('shows one line with the reason, and no box, for a home with comments off', () => {
-    const off = wrap(<CommentsPanel taskKey="t-one" home={home('m', { comments: 'off', reason: 'not-beads' })} />)
-    expect(text(off).trim()).toBe('This home does not use beads, so it has no comments.')
-    expect(text(wrap(<CommentsPanel taskKey="t-one" home={home('m', { comments: 'off', reason: 'no-script' })} />))).toContain('no comment command')
+    const note = 'Comments are off for m. It keeps its tasks in a markdown backlog, and comments need beads. Set backend = "beads" in its .tasks.toml, then reload this page.'
+    const off = wrap(<CommentsPanel taskKey="t-one" home={home('m', { comments: 'off', reason: 'not-beads', note })} />)
+    expect(text(off).trim()).toBe(note)
     expect(off).not.toContain('textarea')
+    expect(text(wrap(<CommentsPanel taskKey="t-one" home={home('m', { comments: 'off', reason: 'no-script' })} />)).trim()).toBe(OFF_FALLBACK)
   })
 })
 

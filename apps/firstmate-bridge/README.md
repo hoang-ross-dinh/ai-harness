@@ -59,7 +59,7 @@ Every payload carries `envId`, the id of this environment.
 | `GET /api/settings` | `{ envId, settings }` |
 | `PUT /api/settings` | Takes a partial object of settings. Answers 200 with all settings, or 400 and stores nothing when a key or a value is not one of the choices below |
 | `GET /api/settings/stream` | Server-sent events. The first `settings` event is the current state. One more follows each stored change |
-| `GET /api/tasks` | `{ envId, tasks, homes, errors }`, the tasks of all homes, read again at each request. Each task has `home` and, in a home with comments, `comments: { open, unsent }`. `homes` lists each home with `comments: 'on' \| 'off'`, a `reason` when off (`not-beads` or `no-script`) and `unsent` when on |
+| `GET /api/tasks` | `{ envId, tasks, homes, errors }`, the tasks of all homes, read again at each request. Each task has `home` and, in a home with comments, `comments: { open, unsent }`. `homes` lists each home with `comments: 'on' \| 'off'`, a `reason` and a `note` when off (`not-beads` or `no-script`) and `unsent` when on |
 | `GET /api/tasks/<key>` | `{ envId, task }`, or 404 when no task has the key. The key is the task id in the main home and `<mate>:<id>` in a deck home. It is only compared with the keys of the list |
 
 The comment routes are in [Task comments](#task-comments).
@@ -131,7 +131,7 @@ A comment is a note of the captain on one task. It is saved with the task and go
 The Bridge never writes a beads store or a firstmate queue. Each write runs the command `bin/fm-bridge-comments.sh` of the firstmate home, with the comment text on stdin and never in the arguments. The command contract is in the header of that script.
 
 - A home has comments `on` when it is a beads home on this machine and the home holds an executable `bin/fm-bridge-comments.sh`.
-- A beads home without the script shows `no-script`. A markdown home shows `not-beads`. Neither shows a comment box. Remote homes are not read at all.
+- A beads home without the script shows `no-script`. A markdown home shows `not-beads`. Neither shows a comment box. The page shows a `note` that names the home and says what to do, for example "Comments are off for reef-mate. Its copy of firstmate is too old: bin/fm-bridge-comments.sh is missing or not executable. Update that home, then reload this page." Remote homes are not read at all.
 - The task modal has a Comments section with add, reply, edit, delete, Mark resolved and Reopen. A comment that was sent is locked.
 - The header shows one Send button for each home with unsent comments. The dialog lists the comments by task and asks before it sends. One Send posts all unsent comments of the home as one message.
 

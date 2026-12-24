@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { Fs } from '../server/crew/reader.js'
 import { childEnv } from '../server/proc.js'
 import { DESCRIPTION_MAX, mapIssues, parseIssues, readBeads, runBd, type BdCall, type RunBd } from '../server/tasks/beads.js'
+import { offText } from '../server/tasks/capability.js'
 import { createTaskReader } from '../server/tasks/reader.js'
 import { parseTasksToml } from '../server/tasks/toml.js'
 
@@ -184,6 +185,7 @@ describe('task reader on a beads home', () => {
     const fs = memFs({ '/g/.tasks.toml': toml })
     const { homes } = await createTaskReader(fs, undefined, { bd, canRun })('/g')
     expect(homes[0]).toMatchObject({ comments: 'off', reason: 'no-script' })
+    expect(homes[0]!.note).toBe('Comments are off for g. Its copy of firstmate is too old: bin/fm-bridge-comments.sh is missing or not executable. Update that home, then reload this page.')
   })
 
   it('reads a markdown home from its backlog, with comments off and the reason not-beads', async () => {
@@ -191,6 +193,12 @@ describe('task reader on a beads home', () => {
     const { tasks, homes } = await createTaskReader(fs, undefined, { bd: async () => Promise.reject(new Error('must not run')), canRun })('/m')
     expect(tasks.map((t) => t.id)).toEqual(['t-md'])
     expect(homes[0]).toMatchObject({ comments: 'off', reason: 'not-beads' })
+    expect(homes[0]!.note).toBe('Comments are off for m. It keeps its tasks in a markdown backlog, and comments need beads. Set backend = "beads" in its .tasks.toml, then reload this page.')
+  })
+
+  it('names the main home by its role in a comments-off note', () => {
+    expect(offText('no-script', '_main')).toMatch(/^Comments are off for the first mate\. /)
+    expect(offText('not-beads', 'reef-mate')).toMatch(/^Comments are off for reef-mate\. /)
   })
 
   it('reports a failed bd read, lists no task for that home and does not fall back to the backlog', async () => {

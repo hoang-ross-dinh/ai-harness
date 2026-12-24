@@ -17,7 +17,12 @@ The server SHALL read and change comments only by running `<home>/bin/fm-bridge-
 
 #### Scenario: Comments off
 - **WHEN** a request names a home whose comments are off
-- **THEN** the server answers 409 with the reason and starts nothing
+- **THEN** the server answers 409 with the reason and the note of that home, and starts nothing
+
+#### Scenario: Command reports no beads graph
+- **WHEN** the comment command exits with code 3 for a home that the list shows with comments on
+- **THEN** the server answers 409 with the code `not-beads` and a message that names the home and says what to check
+- **THEN** the message holds no folder path
 
 ### Requirement: Comment routes
 The server SHALL offer these routes behind the identity gate: `GET /api/tasks/<key>/comments`, `POST /api/tasks/<key>/comments` with `{ text, replyTo? }`, `PUT /api/tasks/<key>/comments/<id>` with `{ text }`, `DELETE /api/tasks/<key>/comments/<id>`, `PUT /api/tasks/<key>/threads/<id>` with `{ status }` set to `open` or `resolved`, `GET /api/homes/<home>/unsent` and `POST /api/homes/<home>/send`. The server SHALL answer with the JSON of the script without its `schema` and `ok` fields.
@@ -97,7 +102,7 @@ The task modal SHALL show a Comments section between Linked work items and Histo
 
 #### Scenario: Comments off
 - **WHEN** the home of the task has comments off
-- **THEN** the section shows no box, and shows one line that names the reason
+- **THEN** the section shows no box, and shows the note of the home, which names the home, says what is wrong and says what to do
 
 #### Scenario: Plain text
 - **WHEN** a comment text holds markup

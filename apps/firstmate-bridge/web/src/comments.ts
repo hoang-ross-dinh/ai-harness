@@ -100,7 +100,8 @@ export const canEdit = (c: Comment) => !c.locked
 // A thread with a reply cannot be deleted, as the comment command rules.
 export const canDelete = (c: Comment, replies: number) => !c.locked && replies === 0
 
-export const OFF_WORDS = { 'not-beads': 'This home does not use beads, so it has no comments.', 'no-script': 'This home has no comment command, so it has no comments.' } as const
+// The server words the note and names the home. This line is only for a home the page does not know.
+export const OFF_FALLBACK = 'Comments are off for this home. Reload this page.'
 
 export const MAIN_HOME = '_main'
 // "the first mate" for the main home and "the <id> mate" for a second mate.

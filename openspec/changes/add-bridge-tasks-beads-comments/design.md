@@ -19,8 +19,8 @@ The backend of a home is the root `backend` key of `<home>/.tasks.toml`, `beads`
 | Home | Tasks come from | Comments |
 |---|---|---|
 | beads backend, script present | `bd list` | on |
-| beads backend, no executable `bin/fm-bridge-comments.sh` | `bd list` | off: "This home has no comment command." |
-| markdown backend | `data/backlog.md` | off: "This home does not use beads." |
+| beads backend, no executable `bin/fm-bridge-comments.sh` | `bd list` | off, with the note "Comments are off for <home>. Its copy of firstmate is too old…" |
+| markdown backend | `data/backlog.md` | off, with the note "Comments are off for <home>. It keeps its tasks in a markdown backlog…" |
 
 The script path is `<home>/bin/fm-bridge-comments.sh`. A home whose firstmate copy lacks the file, or has it without the execute bit, shows no comment box.
 
@@ -131,6 +131,10 @@ The captain asked for markdown on show and raw text on edit. The page draws the 
 ### D16. Description in the task model
 
 A beads issue has a `description`, and the page had no place for it, because the Problem and Context sections come from the board recap. `BacklogTask` and `Task` gain an optional `description`, shown in a Description section above Problem. The earlier rule that the payload holds no issue body is narrowed: only `description` goes out, cut at 20000 characters, because every poll carries it for each task. The description is read-only. The page has no edit for it.
+
+### D17. Comments-off notes
+
+The server words the note of each off home (`offText`) and sends it in the `homes` payload. The 409 answer of a comment route uses the same text, so the page and the API say the same thing. A note names the home, says what is wrong and says what to do, because a bare "no comment command" does not tell the captain which home or which action. The page keeps one fallback line for a home it does not know. The main home is named "the first mate" and any other home by its id.
 
 ## Risks / Trade-offs
 

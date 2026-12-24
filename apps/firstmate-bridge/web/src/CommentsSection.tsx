@@ -3,7 +3,7 @@
 // Comment text goes through React text only, never through HTML, so markup in a comment shows as characters.
 import { Alert, Button, Flex, Input, Spin, Tag, Typography, theme } from 'antd'
 import { useRef, useState } from 'react'
-import { addComment, canDelete, canEdit, clock, countThreads, deleteComment, editComment, OFF_WORDS, plural, setThreadStatus, useCommentWrite, useThreads, type Comment, type Thread } from './comments'
+import { addComment, canDelete, canEdit, clock, countThreads, deleteComment, editComment, OFF_FALLBACK, plural, setThreadStatus, useCommentWrite, useThreads, type Comment, type Thread } from './comments'
 import { DiskIcon, PlaneIcon } from './icons'
 import { Markdown } from './Markdown'
 import type { HomeInfo } from './tasks'
@@ -224,7 +224,7 @@ export function CommentsPanel({ taskKey, home }: { taskKey: string; home?: HomeI
   const q = useThreads(taskKey, on)
   const write = useCommentWrite(taskKey)
   const [error, setError] = useState<string>()
-  if (!on) return <Typography.Text type="secondary">{OFF_WORDS[home?.reason ?? 'not-beads']}</Typography.Text>
+  if (!on) return <Typography.Text type="secondary">{home?.note ?? OFF_FALLBACK}</Typography.Text>
   const run = async (job: () => Promise<unknown>) => {
     setError(undefined)
     try {

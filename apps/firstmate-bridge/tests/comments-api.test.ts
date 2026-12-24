@@ -126,7 +126,20 @@ describe('comment routes', () => {
     const h = makeHome(false)
     const res = await send(app(h.dir), 'POST', `/api/tasks/${keyOf(h.dir, 't-one')}/comments`, { text: 'x' })
     expect(res.status).toBe(409)
-    expect((await res.json()) as { error: { code: string } }).toMatchObject({ error: { code: 'no-script' } })
+    const { error } = (await res.json()) as { error: { code: string; message: string } }
+    expect(error.code).toBe('no-script')
+    expect(error.message).toBe(`Comments are off for ${h.dir.split('/').pop()}. Its copy of firstmate is too old: bin/fm-bridge-comments.sh is missing or not executable. Update that home, then reload this page.`)
+  })
+
+  it('names the home when the command itself says the home is not beads, and leaks no path', async () => {
+    const h = makeHome()
+    h.reply(3, ERR('not_beads', `home ${h.dir} is not beads`))
+    const res = await send(app(h.dir), 'GET', `/api/tasks/${keyOf(h.dir, 't-one')}/comments`, undefined, GUARD)
+    expect(res.status).toBe(409)
+    const { error } = (await res.json()) as { error: { code: string; message: string } }
+    expect(error.code).toBe('not-beads')
+    expect(error.message).toBe(`Comments are off for ${h.dir.split('/').pop()}. The comment command finds no beads graph there. Check the beads setup of that home, then reload this page.`)
+    expect(error.message).not.toContain(h.dir)
   })
 
   it('gives the command no BEADS_DIR from the server process', async () => {
@@ -250,6 +263,6 @@ describe('task counts', () => {
     const h = makeHome(false)
     const data = (await (await send(app(h.dir), 'GET', '/api/tasks', undefined, login)).json()) as { tasks: { comments?: unknown }[]; homes: { comments: string; reason: string }[] }
     expect(data.tasks.some((t) => t.comments)).toBe(false)
-    expect(data.homes[0]).toMatchObject({ comments: 'off', reason: 'no-script' })
+    expect(data.homes[0]).toMatchObject({ comments: 'off', reason: 'no-script', note: expect.stringContaining('is too old') })
   })
 })

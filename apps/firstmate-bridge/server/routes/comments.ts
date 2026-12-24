@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { COMMENT_ID, TASK_ID, type RunComments } from '../tasks/comments.js'
-import { OFF_TEXT } from '../tasks/capability.js'
+import { homeName, offText } from '../tasks/capability.js'
 import { MAIN_HOME } from '../tasks/homes.js'
 import type { HomeEntry } from '../tasks/reader.js'
 
@@ -32,7 +32,7 @@ export const commentRoutes = ({ homes, run }: CommentDeps) => {
   const home = async (c: Context, id: string): Promise<HomeEntry | Response> => {
     const found = (await homes()).find((h) => h.id === id)
     if (!found) return refuse(c, 404, 'no-home', 'No home has this id.')
-    if (found.comments !== 'on') return refuse(c, 409, found.reason ?? 'comments-off', OFF_TEXT[found.reason ?? 'no-script'])
+    if (found.comments !== 'on') return refuse(c, 409, found.reason ?? 'comments-off', offText(found.reason ?? 'no-script', found.id))
     return found
   }
   // The task of a route: its home and the checked task id.
@@ -44,7 +44,9 @@ export const commentRoutes = ({ homes, run }: CommentDeps) => {
   }
   const send = async (c: Context, h: HomeEntry, args: string[], text?: string) => {
     const r = await run(h.dir, args, text)
-    return c.json(r.body, r.status)
+    // Exit 3 means the command found no beads graph, although the home says it has one. The answer then names the home.
+    const refused = r.status === 409 && (r.body.error as { code?: string } | undefined)?.code === 'not-beads'
+    return refused ? refuse(c, 409, 'not-beads', `Comments are off for ${homeName(h.id)}. The comment command finds no beads graph there. Check the beads setup of that home, then reload this page.`) : c.json(r.body, r.status)
   }
   const cid = (c: Context, name: string): string | undefined => {
     const v = c.req.param(name) ?? ''

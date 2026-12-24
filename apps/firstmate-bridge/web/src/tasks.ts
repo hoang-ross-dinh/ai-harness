@@ -23,6 +23,7 @@ export interface HomeInfo {
   label: string
   comments: 'on' | 'off'
   reason?: 'not-beads' | 'no-script'
+  note?: string // what to tell the captain when comments are off, from the server
   unsent?: number
 }
 

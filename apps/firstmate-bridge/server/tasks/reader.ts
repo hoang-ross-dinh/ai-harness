@@ -9,7 +9,7 @@ import { SAFE_ID } from '../crew/parse.js'
 import { safeHome, type Fs } from '../crew/reader.js'
 import { buildTasks, parseBacklog, type BacklogTask, type Task, type TaskHome } from '../crew/records/record-tasks.js'
 import { readBeads, runBd, type RunBd } from './beads.js'
-import { canRun as nodeCanRun, commentScript, type CanRun, type CommentsOff } from './capability.js'
+import { canRun as nodeCanRun, commentScript, offText, type CanRun, type CommentsOff } from './capability.js'
 import { discoverHomes, MAIN_HOME, missing, type HomeRef } from './homes.js'
 import { parseTasksToml, type TasksToml } from './toml.js'
 
@@ -20,6 +20,7 @@ export interface HomeEntry {
   dir: string
   comments: 'on' | 'off'
   reason?: CommentsOff
+  note?: string // what the captain reads when comments are off
 }
 export type ListedTask = Task & { home: string }
 export interface TasksResult {
@@ -55,7 +56,8 @@ export function createTaskReader(fs: Fs, jiraBase?: string, { bd = runBd, canRun
       const on = beads && (await canRun(commentScript(ref.dir)))
       // The page words a Send as "the <label> mate", so a trailing `-mate` of the id is left out of the label.
       const label = ref.id === MAIN_HOME ? 'first mate' : ref.id.replace(/-mate$/, '') || ref.id
-      const entry: HomeEntry = { id: ref.id, label, dir: ref.dir, comments: on ? 'on' : 'off', ...(on ? {} : { reason: beads ? 'no-script' : 'not-beads' }) }
+      const reason: CommentsOff = beads ? 'no-script' : 'not-beads'
+      const entry: HomeEntry = { id: ref.id, label, dir: ref.dir, comments: on ? 'on' : 'off', ...(on ? {} : { reason, note: offText(reason, ref.id) }) }
       out.push({ ref, entry, toml })
     }
     return out

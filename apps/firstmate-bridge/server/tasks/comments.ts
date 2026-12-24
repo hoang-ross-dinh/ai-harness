@@ -21,7 +21,7 @@ export type RunComments = (home: string, args: string[], text?: string) => Promi
 const fail = (status: CommentResult['status'], code: string, message: string): CommentResult => ({ status, body: { error: { code, message } } })
 // The messages of exit 1 and 3 hold folder names of the home, so the page gets a fixed text.
 const FAILED = fail(502, 'script-failed', 'The comment command failed. The comments are unchanged.')
-const NOT_BEADS = fail(409, 'not-beads', 'This home does not use beads, so it has no comments.')
+const NOT_BEADS = fail(409, 'not-beads', 'Comments are off for this home. The comment command finds no beads graph there.')
 
 const object = (v: unknown): Record<string, unknown> | undefined => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined)
 

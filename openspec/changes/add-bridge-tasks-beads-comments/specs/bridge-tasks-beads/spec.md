@@ -96,11 +96,19 @@ Each `blocks` edge SHALL map to a `blocked-by` dependency, each `parent-child` e
 - **THEN** In flight and Done tasks are newest first and Queued tasks are oldest first
 
 ### Requirement: Comment capability
-The server SHALL report for each home whether comments work there. Comments SHALL be on WHEN the home is a beads home and `<home>/bin/fm-bridge-comments.sh` is an executable regular file. Otherwise comments SHALL be off, with the reason `not-beads` or `no-script`.
+The server SHALL report for each home whether comments work there. Comments SHALL be on WHEN the home is a beads home and `<home>/bin/fm-bridge-comments.sh` is an executable regular file. Otherwise comments SHALL be off, with the reason `not-beads` or `no-script` and a `note`. The note SHALL name the home, say what is wrong and say what to do. The home of the main mate SHALL be named "the first mate".
 
 #### Scenario: Script missing
 - **WHEN** a beads home has no `bin/fm-bridge-comments.sh`
 - **THEN** its tasks list, its comments are off with the reason `no-script`, and no comment route runs for it
+
+#### Scenario: Note for a missing script
+- **WHEN** the beads home `reef-mate` has no comment command
+- **THEN** its note is "Comments are off for reef-mate. Its copy of firstmate is too old: bin/fm-bridge-comments.sh is missing or not executable. Update that home, then reload this page."
+
+#### Scenario: Note for a markdown home
+- **WHEN** the markdown home `cove-mate` is listed
+- **THEN** its note is "Comments are off for cove-mate. It keeps its tasks in a markdown backlog, and comments need beads. Set backend = "beads" in its .tasks.toml, then reload this page."
 
 #### Scenario: Script not executable
 - **WHEN** the file exists without the execute bit
@@ -111,7 +119,7 @@ The server SHALL report for each home whether comments work there. Comments SHAL
 - **THEN** its comments are off with the reason `not-beads`
 
 ### Requirement: Tasks payload
-`GET /api/tasks` SHALL answer `{ envId, tasks, homes, errors }`. Each task SHALL name its home. For a home with comments on, each of its tasks SHALL carry `comments` with the count of open threads and the count of unsent comments. Each entry of `homes` SHALL hold the home id, its label, `comments` as on or off with the reason, and WHEN comments are on the count of unsent comments.
+`GET /api/tasks` SHALL answer `{ envId, tasks, homes, errors }`. Each task SHALL name its home. For a home with comments on, each of its tasks SHALL carry `comments` with the count of open threads and the count of unsent comments. Each entry of `homes` SHALL hold the home id, its label, `comments` as on or off with the reason and the note, and WHEN comments are on the count of unsent comments.
 
 #### Scenario: Counts
 - **WHEN** a task has two open threads and one saved comment
