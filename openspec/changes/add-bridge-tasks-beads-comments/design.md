@@ -110,11 +110,24 @@ The demo defines it by the last comment of an agent. The script stores no commen
 
 ### D11. Review demo
 
-A script builds synthetic homes in a folder the caller names: a beads home with a graph, a markdown home, and a beads home with no comment command. The comment command of a demo home is a small stub that keeps comments in a file of that home, never a firstmate script, so a press of Send cannot reach a real queue.
+A throwaway script outside the repository builds synthetic homes: a beads home with a graph, a markdown home, and a beads home with no comment command. A press of Send in a demo home appends only to the `state/.wake-queue` file of that home, so it cannot reach a real queue. The script is not part of the repository, because it would carry the path of a firstmate checkout.
+
+### D12. Home label
+
+The label of a second-mate home is its id without a trailing `-mate`, so a Send reads "the reef mate" and not "the reef-mate mate". The main home is "first mate". The Send dialog names the same mate in its text.
+
+### D13. Remote homes and the note
+
+The reader skips remote homes, so the page has no "read-only because remote" state. The only homes without a comment box are `not-beads` and `no-script`. The note in the page header says that comments are saved and sent in one message WHERE at least one home has comments on, and says that the task data is read-only otherwise.
+
+### D14. Write completion
+
+A write is done when its own thread list is read again. The task list read is slower, because it runs `bd` and the comment command of every home. The page starts it and does not wait for it, so the form is free at once.
 
 ## Risks / Trade-offs
 
 - **One `bd` process for each read.** A refresh interval of 5 seconds starts one `bd` and one `list` call for each beads home. The first release accepts this. A cache keyed on the graph modification time is the next step.
+- **One `list` call for each comment home at each poll.** `GET /api/tasks` adds the counts through the comment command. The cost grows with the number of homes, and the demo showed about 2.7 seconds for four homes.
 - **No agent comments.** The page shows the captain's comments only, so a thread has no reply from an agent until firstmate stores them.
 - **The script path is a convention.** It depends on every home having its own `bin/`. A home without it shows no comment box, which is safe.
 - **A beads read error hides the home.** The list is empty and the banner shows the error. This is deliberate (D3).

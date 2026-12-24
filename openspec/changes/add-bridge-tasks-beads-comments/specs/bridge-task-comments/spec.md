@@ -151,6 +151,10 @@ The page SHALL show one group in its header for each home that has comments on a
 - **WHEN** the home `harbor` has 5 unsent comments
 - **THEN** the button reads "Send 5 comments to the harbor mate"
 
+#### Scenario: Suffix of a mate id
+- **WHEN** the home `reef-mate` has 1 unsent comment
+- **THEN** the button reads "Send 1 comment to the reef mate"
+
 #### Scenario: Main home label
 - **WHEN** the main home has 2 unsent comments
 - **THEN** the button reads "Send 2 comments to the first mate"
@@ -183,8 +187,12 @@ WHEN the captain presses a Send button, the page SHALL open a panel with the uns
 - **THEN** the page calls the send route once
 
 ### Requirement: Read-only note
-The page SHALL keep a note in the page header that the task data is read-only and that comments are saved with the task and sent to the second mate in one message.
+The page SHALL keep a note in the page header that the task data is read-only. WHERE at least one home has comments on, the note SHALL also say that comments are saved with the task and sent to the second mate in one message.
 
-#### Scenario: Note text
-- **WHEN** the page draws the header
+#### Scenario: Note text with comments
+- **WHEN** the page draws the header and a home has comments on
 - **THEN** the note names the read-only task data and the one-message Send
+
+#### Scenario: Note text without comments
+- **WHEN** no home has comments on
+- **THEN** the note says that the Bridge reads the task data and changes nothing
